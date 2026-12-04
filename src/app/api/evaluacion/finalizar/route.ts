@@ -156,20 +156,25 @@ export async function POST(request: NextRequest) {
       const lista = listaRA(evaluacion);
       const codigosRA = lista.map((r) => r.codigo);
       const multiRA = codigosRA.length > 1;
-      let presentadas: { id: string; codigoRA: string }[] = [];
-      if (multiRA) {
-        const sesionRA = instructorPrueba
-          ? await prisma.sesionEvaluacion.findUnique({
-              where: { cedula_evaluacionId_fichaId: clavePrueba(instructorPrueba, evaluacionId) },
-            })
-          : sesion;
-        presentadas = (sesionRA?.preguntasPresentadas ?? []) as typeof presentadas;
-        if (raSinCobertura(presentadas, codigosRA).length > 0) {
-          return NextResponse.json(
-            { error: "La evaluación cambió o la sesión no es válida. Inicia de nuevo la evaluación." },
-            { status: 409 },
-          );
-        }
+      // The server-side list of presented questions decides what gets graded
+      const sesionPreguntas = instructorPrueba
+        ? await prisma.sesionEvaluacion.findUnique({
+            where: { cedula_evaluacionId_fichaId: clavePrueba(instructorPrueba, evaluacionId) },
+          })
+        : sesion;
+      const presentadas = (sesionPreguntas?.preguntasPresentadas ?? []) as {
+        id: string;
+        codigoRA: string;
+      }[];
+      const hayPresentadas = presentadas.length > 0;
+      if (
+        (multiRA && raSinCobertura(presentadas, codigosRA).length > 0) ||
+        (!instructorPrueba && fichaId && !hayPresentadas)
+      ) {
+        return NextResponse.json(
+          { error: "La evaluación cambió o la sesión no es válida. Inicia de nuevo la evaluación." },
+          { status: 409 },
+        );
       }
       const raPresentado = new Map(presentadas.map((p) => [p.id, p.codigoRA]));
 
@@ -177,7 +182,7 @@ export async function POST(request: NextRequest) {
       const idsRespondidos = Object.keys(respuestasUsuario);
       const preguntasEvaluadas = bancoCompleto
         .filter((q) => idsRespondidos.includes(String(q.id)))
-        .filter((q) => !multiRA || raPresentado.has(String(q.id)))
+        .filter((q) => !hayPresentadas || raPresentado.has(String(q.id)))
         .map((q: any) => ({
           ...q,
           id: String(q.id),
@@ -193,7 +198,7 @@ export async function POST(request: NextRequest) {
       // Total de preguntas que se presentaron al aprendiz (según distribución configurada).
       // Usado como denominador del puntaje para que no responder = 0, no = ignorado.
       const distribucion = (evaluacion.config as any).distribucionPreguntas as Record<string, number> | undefined;
-      const totalEsperado = multiRA
+      const totalEsperado = hayPresentadas
         ? presentadas.length
         : distribucion
           ? Object.values(distribucion).reduce((a, b) => a + b, 0)
@@ -332,6 +337,11 @@ export async function POST(request: NextRequest) {
         }
         throw dbErr;
       }
+
+      // One submission per started attempt: the answer key is returned below
+      await prisma.sesionEvaluacion.delete({
+        where: { cedula_evaluacionId_fichaId: { cedula, evaluacionId, fichaId } },
+      });
 
       // 5. Enviar correo al instructor y al aprendiz (fire-and-forget)
       // Buscar emailPersonal del aprendiz registrado en la ficha

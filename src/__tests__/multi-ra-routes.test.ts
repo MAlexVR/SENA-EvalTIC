@@ -6,7 +6,7 @@ const db = vi.hoisted(() => ({
   evaluacion: { findUnique: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
   resultado: { count: vi.fn(), findFirst: vi.fn(), create: vi.fn() },
   intentoExtra: { findUnique: vi.fn() },
-  sesionEvaluacion: { upsert: vi.fn(), findUnique: vi.fn() },
+  sesionEvaluacion: { upsert: vi.fn(), findUnique: vi.fn(), delete: vi.fn() },
   incidenciaAntiplagio: { count: vi.fn() },
   aprendiz: { findUnique: vi.fn(), findFirst: vi.fn() },
 }));
@@ -179,5 +179,36 @@ describe("saving evaluations", () => {
     expect(ok.status).toBe(200);
     const { data } = db.evaluacion.update.mock.calls[0][0];
     expect(Object.keys(data)).toEqual(["preguntas"]);
+  });
+});
+
+describe("only presented questions are graded", () => {
+  const preparar = () => {
+    db.evaluacion.findUnique.mockResolvedValue(evaluacion(["1", "2", "3", "4"].map((id) => pregunta(id)), []));
+    db.sesionEvaluacion.findUnique.mockResolvedValue({
+      iniciadoEn: new Date(),
+      preguntasPresentadas: [{ id: "1", codigoRA: null }, { id: "2", codigoRA: null }],
+    });
+    db.resultado.count.mockResolvedValue(0);
+    db.resultado.findFirst.mockResolvedValue(null);
+    db.incidenciaAntiplagio.count.mockResolvedValue(0);
+    db.resultado.create.mockResolvedValue({ id: "r1" });
+  };
+  const enviar = async () => {
+    const { POST } = await import("@/app/api/evaluacion/finalizar/route");
+    const respuestasUsuario = Object.fromEntries(
+      ["1", "2", "3", "4"].map((id) => [id, { preguntaId: id, respuestaIds: ["verdadero"] }]),
+    );
+    return POST(json("/api/evaluacion/finalizar", {
+      cedula: "1234", evaluacionId: "ev-1", fichaId: "fi", respuestasUsuario,
+    }));
+  };
+
+  it("ignores single-RA answers that were never shown and consumes the session", async () => {
+    preparar();
+    const body = await (await enviar()).json();
+    expect(body.resultado.puntajeTotal).toBe(100);
+    expect(body.preguntasCompletas).toHaveLength(2);
+    expect(db.sesionEvaluacion.delete).toHaveBeenCalledOnce();
   });
 });

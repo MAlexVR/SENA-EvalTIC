@@ -42,7 +42,7 @@ export function calcularCreditoPregunta(
   if (pregunta.tipo === "seleccion_multiple") {
     const correctas: string[] = pregunta.respuestaCorrecta ?? [];
     if (correctas.length === 0) return 0;
-    const seleccionadas = respuestaApp.respuestaIds ?? [];
+    const seleccionadas = [...new Set(respuestaApp.respuestaIds ?? [])];
     const aciertos = seleccionadas.filter((id) => correctas.includes(id)).length;
     return aciertos / correctas.length;
   }
@@ -128,7 +128,7 @@ export function calcularCreditoPregunta(
     let correctos = 0;
     // Check student's classification
     for (const [catId, elementos] of Object.entries(studentMap)) {
-      for (const elemId of (elementos as string[])) {
+      for (const elemId of new Set(elementos as string[])) {
         if (elementoACategoria[elemId] === catId) correctos++;
       }
     }

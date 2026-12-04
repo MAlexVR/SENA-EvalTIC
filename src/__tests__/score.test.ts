@@ -348,3 +348,15 @@ describe("calcularPuntaje — denominador con totalEsperado", () => {
     expect(res.totalPreguntas).toBe(6);
   });
 });
+
+describe("repeated ids never add credit", () => {
+  it("seleccion_multiple", () => {
+    const p = { id: "m", tipo: "seleccion_multiple", respuestaCorrecta: ["a", "b"] };
+    expect(calcularCreditoPregunta(p, { preguntaId: "m", respuestaIds: ["a", "a", "a"] })).toBe(0.5);
+  });
+
+  it("clasificacion", () => {
+    const p = { id: "c", tipo: "clasificacion", respuestaCorrecta: { x: ["1", "2"] } };
+    expect(calcularCreditoPregunta(p, { preguntaId: "c", clasificacion: { x: ["1", "1", "1"] } })).toBe(0.5);
+  });
+});
