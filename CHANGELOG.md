@@ -5,13 +5,25 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el v
 
 ---
 
-## [Unreleased]
+## [2.0.0] - 2026-12-04
+
+### Added
+- Evaluaciones con varios resultados de aprendizaje de una competencia: campo `codigoRA` por pregunta, selección que cubre todos, mínimo 60 % en cada uno y puntajes por RA en resultados y PDF
+- Soporte para PostgreSQL estándar además de Neon (`DATABASE_URL` / `DATABASE_DRIVER`)
+- Plantillas JSON y guía del banco de preguntas con `codigoRA`
+
+### Fixed
+- Guardar preguntas desde el editor ya no borra la descripción ni las fechas de la evaluación
+- El editor de preguntas conserva `tema` y `codigoRA` al guardar
+- En modo prueba solo el propietario accede a la evaluación, los intentos no colisionan y las fechas inválidas se rechazan
 
 ### Changed
+- El dashboard muestra los indicadores por ficha y evaluación, sin totales globales
+- Next.js 16.5.0, React 19.3.1 y Prisma 7.10.1
 - **Cambio incompatible**: las fichas pertenecen al instructor y se asignan a varias evaluaciones sin volver a registrar aprendices; activación y fechas son por asignación y los intentos extra por aprendiz y evaluación
 - El aprendiz elige la evaluación cuando su ficha tiene varias disponibles
 - Eliminar una evaluación ya no elimina fichas ni aprendices, y se rechaza si tiene resultados
-- Las migraciones se reemplazan por una migración base: se requiere una base de datos vacía
+- Las migraciones se reemplazan por una migración base: se requiere una base de datos vacía y no debe ejecutarse sobre una existente
 
 ---
 

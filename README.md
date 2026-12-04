@@ -1,6 +1,6 @@
 # SENA EvalTIC
 
-![SENA](https://img.shields.io/badge/SENA-CEET-39A900?style=flat-square) ![Version](https://img.shields.io/badge/version-1.5.3-blue?style=flat-square) ![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js) ![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat-square&logo=typescript) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38BDF8?style=flat-square&logo=tailwindcss) ![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma) ![PostgreSQL](https://img.shields.io/badge/Neon-Postgres-4169E1?style=flat-square&logo=postgresql) ![NextAuth](https://img.shields.io/badge/NextAuth-v4-FFCF00?style=flat-square&logo=next.js)
+![SENA](https://img.shields.io/badge/SENA-CEET-39A900?style=flat-square) ![Version](https://img.shields.io/badge/version-2.0.0-blue?style=flat-square) ![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js) ![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat-square&logo=typescript) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38BDF8?style=flat-square&logo=tailwindcss) ![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma) ![PostgreSQL](https://img.shields.io/badge/Neon-Postgres-4169E1?style=flat-square&logo=postgresql) ![NextAuth](https://img.shields.io/badge/NextAuth-v4-FFCF00?style=flat-square&logo=next.js)
 
 Sistema interactivo de evaluación técnica en línea para aprendices del **SENA - Centro de Electricidad, Electrónica y Telecomunicaciones (CEET)**. Permite a los instructores aplicar evaluaciones dinámicas con selección aleatoria de preguntas, control de intentos múltiples, temporizador, generación de informes PDF, notificación por correo electrónico y un **panel de administración completo** para gestionar evaluaciones, fichas de aprendices, resultados e importación masiva desde SOFIA Plus.
 
@@ -13,6 +13,7 @@ Sistema interactivo de evaluación técnica en línea para aprendices del **SENA
 | **Evaluación dinámica**     | Preguntas aleatorias del banco (configurable: sel. única, sel. múltiple, emparejamiento)                                   |
 | **Validación por cédula**   | Flujo de dos pasos: validar cédula + ficha → confirmar datos → iniciar                                                      |
 | **Control de intentos**     | Máx. intentos configurables por evaluación + intentos extra por aprendiz y evaluación; se persisten en Neon Postgres                     |
+| **Varios resultados de aprendizaje** | Una evaluación puede cubrir varios RA de una misma competencia; se aprueba con mínimo 60 % en cada uno |
 | **Sin retroceso**           | Una vez respondida una pregunta y avanzado, no es posible regresar                                                          |
 | **Temporizador**            | Límite configurable en minutos con cuenta regresiva visible                                                                  |
 | **Calificación automática** | Puntaje sobre 100 — nota de corte configurable (65 % por defecto)                                                           |
@@ -38,9 +39,9 @@ Sistema interactivo de evaluación técnica en línea para aprendices del **SENA
 
 | Capa | Tecnología |
 |---|---|
-| Framework | Next.js 16.1 (App Router, Turbopack) + React 19 |
+| Framework | Next.js 16.5 (App Router, Turbopack) + React 19 |
 | Estilos | Tailwind CSS v4 + shadcn/ui (new-york) |
-| Base de datos | Neon Postgres (serverless) vía Prisma 7 + `@prisma/adapter-neon` |
+| Base de datos | PostgreSQL vía Prisma 7: Neon (`@prisma/adapter-neon`) o servidor estándar (`@prisma/adapter-pg`) |
 | Autenticación | NextAuth v4 (CredentialsProvider, JWT) |
 | Estado global | Zustand 5 |
 | Formularios | React Hook Form 7 + Zod 4 |
@@ -172,21 +173,25 @@ El wizard guía cada variable de entorno paso a paso, genera los secrets automá
 ```bash
 git clone <ruta-al-repositorio>
 cd evaluaciones
-npm install
+npm install          # requiere Node.js 22.12 o superior
 ```
 
-### 2. Crear base de datos en Neon
+### 2. Crear la base de datos (Neon o PostgreSQL)
 
-1. Ir a [console.neon.tech](https://console.neon.tech) → **New Project**
-2. Copiar la **Connection string** → usarla como `DATABASE_URL`
+- **Neon**: en [console.neon.tech](https://console.neon.tech) → **New Project**, copiar la **Connection string** y usarla como `DATABASE_URL`.
+- **PostgreSQL estándar** (propio, contenedor, otro proveedor): crear una base vacía y usar su cadena de conexión como `DATABASE_URL`.
+
+El controlador se elige por el host: los terminados en `.neon.tech` usan el controlador HTTP de Neon y los demás `node-postgres`. `DATABASE_DRIVER=neon` o `DATABASE_DRIVER=pg` fuerza la elección.
 
 ### 3. Variables de Entorno
 
 Crear `.env.local` en la raíz del proyecto (ver `.env.example` para plantilla):
 
 ```env
-# Base de datos Neon Postgres
+# Base de datos (Neon o PostgreSQL estándar)
 DATABASE_URL=postgresql://user:pass@ep-xxx.neon.tech/dbname?sslmode=require
+# Opcional: forzar el controlador ("neon" o "pg")
+# DATABASE_DRIVER=pg
 
 # NextAuth
 NEXTAUTH_SECRET=<32-bytes-hex>
@@ -249,13 +254,14 @@ npm start
 Acceso en `/instructor/login`. Incluye enlace **← Volver al inicio** para regresar a la página pública. Solo para instructores registrados.
 
 ### Dashboard
-- **Métricas globales**: total presentaciones / total aprendices, tasa de aprobación, promedio global, evaluaciones activas
-- **Cards por evaluación**: grid con presentaciones, tasa de aprobación y promedio propios de cada evaluación, con indicador de color (verde ≥65 %, ámbar ≥40 %, rojo <40 %) y badge Activa/Inactiva
+- **Indicadores por ficha**: una sección por ficha; no hay totales que mezclen fichas
+- **Cards por evaluación dentro de cada ficha**: presentaron / inscritos, tasa de aprobación y promedio de esa ficha en esa evaluación, con indicador de color (verde ≥65 %, ámbar ≥40 %, rojo <40 %) y badge Activa/Inactiva
 
 ### Evaluaciones
 - Crear/editar evaluaciones con banco de preguntas (subir `.json` o usar el editor visual)
 - Configurar: tiempo límite, % para aprobar, **máx. intentos**, distribución de tipos de pregunta, **umbrales de alerta antiplagio** (Bajo / Medio / Alto — por defecto medio = 2, alto = 3)
 - **Selector de competencia**: desplegable con pares competencia + RA usados anteriormente — al seleccionar uno rellena automáticamente los cuatro campos (código competencia, nombre, código RA y resultado de aprendizaje)
+- **Varios resultados de aprendizaje**: además del RA principal se pueden agregar otros de la misma competencia (códigos únicos). Cada pregunta se asigna a un RA en el editor o con el campo `codigoRA` del JSON
 - **Editor de preguntas** (`/instructor/evaluaciones/[id]/preguntas`): drag-reorder, crear/editar/eliminar preguntas de los 3 tipos
 - **Descargar banco de preguntas**: botón en la sección "Banco de preguntas" al editar y en el editor de preguntas — descarga el banco actual en formato JSON reutilizable
 - **Enviar correo de convocatoria** (botón 🔔 en tabla de evaluaciones): envía el correo de convocatoria **al instructor** para verificar cómo se ve; campo de mensaje personalizado opcional
@@ -304,6 +310,7 @@ Acceso en `/instructor/login`. Incluye enlace **← Volver al inicio** para regr
 4. Ve pantalla de confirmación con nombre, ficha, competencia, RA e intentos restantes
 5. Ingresa (o confirma) su correo
 6. Inicia evaluación → responde preguntas → finaliza
+   Con varios resultados de aprendizaje, la selección incluye preguntas de todos; si el banco o la distribución no alcanzan, la evaluación no inicia y se informa el RA faltante. Las preguntas presentadas y no respondidas cuentan como 0 en su RA, se aprueba con mínimo 60 % en cada uno (el porcentaje mínimo global no aplica) y los puntajes por RA aparecen en resultados y en el PDF.
 7. Ve resultados con PDF descargable, tarjeta de **integridad de sesión** (incidencias antiplagio); el instructor recibe el resultado por correo y el aprendiz recibe una copia en su correo personal (si tiene uno registrado)
 
 **Si el aprendiz ya agotó sus intentos:**
@@ -330,6 +337,7 @@ El banco se sube al crear o editar una evaluación. El archivo debe ser JSON con
 | `texto` | `string` | Sí | Enunciado de la pregunta. También se acepta `"enunciado"` como alias. |
 | `respuestaCorrecta` | `string[]` o `string` | Sí | IDs de las opciones correctas. Se acepta tanto array como string simple. |
 | `retroalimentacion` | `string` | No | Explicación que se muestra al finalizar la evaluación. |
+| `codigoRA` | `string` | Solo con varios RA | Código del resultado de aprendizaje que evalúa la pregunta. Debe ser uno de los configurados; las preguntas sin código no se presentan. |
 | `tema` | `string` | No | Campo informativo; ignorado por el motor de calificación. |
 
 #### `seleccion_unica` — una sola respuesta correcta
@@ -605,7 +613,7 @@ z.number() + onChange={(e) => field.onChange(e.target.valueAsNumber)}
 
 ### Feature Flag `NEXT_PUBLIC_USE_DB_BACKEND`
 - `false` (legacy): lee archivos JSON locales — flujo original sin base de datos
-- `true` (DB): valida aprendiz en roster, cuenta intentos, registra resultado en Neon
+- `true` (DB): valida aprendiz en roster, cuenta intentos, registra resultado en la base de datos
 - Debe ser `NEXT_PUBLIC_` para que sea consistente entre server y client (evita hydration mismatch)
 
 ### Importación SOFIA Plus
@@ -674,7 +682,7 @@ En **Vercel Dashboard → Settings → Environment Variables** agregar:
 
 | Variable | Valor | Cómo obtenerla |
 |---|---|---|
-| `DATABASE_URL` | Connection string de Neon (pooler) | Neon console → Connect → Pooled connection |
+| `DATABASE_URL` | Connection string de Neon (pooler) o de PostgreSQL | Neon console → Connect → Pooled connection |
 | `NEXTAUTH_SECRET` | 32 bytes en hex | `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
 | `NEXTAUTH_URL` | `https://tu-dominio.vercel.app` | URL pública del deploy |
 | `NEXT_PUBLIC_USE_DB_BACKEND` | `true` | Activa el backend Neon |
@@ -693,6 +701,7 @@ Solo se necesitan al correr `npx prisma db seed`. Pueden eliminarse después.
 
 | Variable | Descripción | Default si se omite |
 |---|---|---|
+| `DATABASE_DRIVER` | `neon` o `pg` | Según el host de `DATABASE_URL` |
 | `ENCRYPTION_KEY` | 64 hex chars (32 bytes) para cifrar API keys de Resend en la DB | Sin cifrado — las keys se guardan en texto plano |
 
 Generar `ENCRYPTION_KEY`:
@@ -701,6 +710,21 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
 > Las API keys de Resend **no son variables de entorno globales** — cada instructor las configura desde su perfil (`/instructor/perfil`). El `ENCRYPTION_KEY` solo cifra esas keys antes de guardarlas en la BD.
+
+---
+
+## Despliegue de la versión 2.0.0
+
+La versión 2.0.0 requiere una **base de datos vacía**:
+
+```bash
+npx prisma migrate deploy
+npx prisma db seed
+```
+
+> La migración base **no debe ejecutarse sobre una base de datos existente**: no actualiza ni migra datos de versiones 1.x. Conserva la base anterior y apunta `DATABASE_URL` a una nueva.
+
+El despliegue automático de Vercel desde `main` está desactivado en `vercel.json`.
 
 ---
 
