@@ -557,15 +557,37 @@ export default function ResultadosPage() {
             </CardHeader>
             <CardContent className="flex flex-col items-center justify-center pt-4 pb-8 space-y-6">
               <div
-                className="relative flex items-center justify-center w-40 h-40 rounded-full border-[12px] shadow-inner bg-sena-gray-light/50"
-                style={{ borderColor: aprobado ? "#39A900" : "#EF4444" }}
+                className="relative w-48 h-48"
+                role="img"
+                aria-label={`Calificación final: ${fmtScore(puntajeTotal)} sobre 100`}
               >
-                <span
-                  className="text-5xl font-black"
+                <svg viewBox="0 0 160 160" className="w-full h-full -rotate-90" aria-hidden="true">
+                  <circle cx="80" cy="80" r="70" fill="none" stroke="#E5E7EB" strokeWidth="12" />
+                  <circle
+                    cx="80"
+                    cy="80"
+                    r="70"
+                    fill="none"
+                    stroke={aprobado ? "#39A900" : "#EF4444"}
+                    strokeWidth="12"
+                    strokeLinecap="round"
+                    strokeDasharray={2 * Math.PI * 70}
+                    strokeDashoffset={
+                      2 * Math.PI * 70 * (1 - Math.min(Math.max(puntajeTotal, 0), 100) / 100)
+                    }
+                  />
+                </svg>
+                <div
+                  className="absolute inset-0 flex items-center justify-center"
                   style={{ color: aprobado ? "#39A900" : "#EF4444" }}
                 >
-                  {fmtScore(puntajeTotal)}%
-                </span>
+                  <span className="flex items-baseline tabular-nums">
+                    <span className="text-5xl font-black leading-none">
+                      {fmtScore(puntajeTotal)}
+                    </span>
+                    <span className="ml-0.5 text-2xl font-bold">%</span>
+                  </span>
+                </div>
               </div>
 
               <div className="flex items-center gap-2 font-bold text-lg">

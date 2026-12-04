@@ -71,6 +71,7 @@ export async function POST(request: NextRequest) {
     } = body;
 
     // C3 — Verificar JWT ANTES de cualquier acceso a BD
+    let instructorPrueba: string | null = null;
     if (esPrueba === true) {
       const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET });
       if (!token?.instructorId) {
@@ -79,6 +80,7 @@ export async function POST(request: NextRequest) {
           { status: 401 },
         );
       }
+      instructorPrueba = token.instructorId as string;
     }
 
     // ═══ RAMA DB (feature flag) ═══════════════════════════════════════════════
@@ -97,7 +99,8 @@ export async function POST(request: NextRequest) {
         where: { id: evaluacionId },
       });
 
-      if (!evaluacion) {
+      // Test mode returns the answer key: only the owner may use it
+      if (!evaluacion || (instructorPrueba && evaluacion.instructorId !== instructorPrueba)) {
         return NextResponse.json({ error: "Evaluación no encontrada" }, { status: 404 });
       }
 
@@ -237,7 +240,13 @@ export async function POST(request: NextRequest) {
       }
 
       // B1 — intento calculado server-side (no confiar en el cliente)
-      const intento = intentosUsados + 1;
+      // Highest number + 1: deleted results leave gaps that a count would reuse
+      const ultimo = await prisma.resultado.findFirst({
+        where: { cedula, evaluacionId },
+        orderBy: { intento: "desc" },
+        select: { intento: true },
+      });
+      const intento = (ultimo?.intento ?? 0) + 1;
 
       try {
         await prisma.resultado.create({

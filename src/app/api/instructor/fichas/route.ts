@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { fechaOpcional } from "@/lib/fecha-schema";
 import { prisma } from "@/lib/prisma";
 import { requireInstructor } from "@/lib/auth-utils";
 
@@ -10,8 +11,8 @@ const crearFichaSchema = z
     descripcion: z.string().max(500).optional(),
     // Optional: assign the new ficha to an evaluation right away
     evaluacionId: z.string().max(100).optional().nullable(),
-    fechaInicio: z.string().optional().nullable(),
-    fechaFin: z.string().optional().nullable(),
+    fechaInicio: fechaOpcional,
+    fechaFin: fechaOpcional,
   })
   .refine(
     (d) => {

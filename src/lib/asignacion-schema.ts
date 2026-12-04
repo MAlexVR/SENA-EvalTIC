@@ -1,8 +1,9 @@
 import { z } from "zod";
+import { fechaOpcional } from "./fecha-schema";
 
 export const fechasSchema = z.object({
-  fechaInicio: z.string().optional().nullable(),
-  fechaFin: z.string().optional().nullable(),
+  fechaInicio: fechaOpcional,
+  fechaFin: fechaOpcional,
 });
 
 export const MENSAJE_RANGO_INVALIDO = "fechaFin debe ser igual o posterior a fechaInicio";
