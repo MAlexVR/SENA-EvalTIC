@@ -3,6 +3,14 @@ import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireInstructor } from "@/lib/auth-utils";
+import {
+  resultadosAprendizajeSchema,
+} from "@/lib/ra-schema";
+import {
+  validarRA,
+  validarPreguntasRA,
+  normalizarCodigosRA,
+} from "@/lib/resultados-aprendizaje";
 
 const crearEvaluacionSchema = z.object({
   nombre: z.string().min(3, "Nombre muy corto").max(200),
@@ -11,6 +19,7 @@ const crearEvaluacionSchema = z.object({
   codigoCompetencia: z.string().min(1, "Código de competencia requerido").max(20),
   resultadoAprendizaje: z.string().min(3, "Resultado de aprendizaje muy corto").max(500),
   codigoRA: z.string().min(1, "Código RA requerido").max(20),
+  resultadosAprendizaje: resultadosAprendizajeSchema.optional(),
   preguntas: z.array(
     z.object({ tipo: z.enum(["seleccion_unica","seleccion_multiple","emparejamiento","verdadero_falso","numerica","ordenamiento","completar","clasificacion","hotspot"]) }).passthrough()
   ).optional(),
@@ -67,12 +76,21 @@ export async function POST(req: NextRequest) {
       codigoCompetencia,
       resultadoAprendizaje,
       codigoRA,
+      resultadosAprendizaje = [],
       preguntas,
       fechaInicio,
       fechaFin,
       config,
       maxIntentos,
     } = parsed.data;
+
+    const banco = normalizarCodigosRA(preguntas ?? []);
+    const errorRA =
+      validarRA(codigoRA, resultadosAprendizaje) ??
+      validarPreguntasRA(banco, [codigoRA, ...resultadosAprendizaje.map((r) => r.codigo)]);
+    if (errorRA) {
+      return NextResponse.json({ error: errorRA }, { status: 400 });
+    }
 
     const evaluacion = await prisma.evaluacion.create({
       data: {
@@ -82,7 +100,8 @@ export async function POST(req: NextRequest) {
         codigoCompetencia,
         resultadoAprendizaje,
         codigoRA,
-        preguntas: (preguntas ?? []) as Prisma.InputJsonValue,
+        resultadosAprendizaje,
+        preguntas: banco as Prisma.InputJsonValue,
         activa: false,
         fechaInicio: fechaInicio ? new Date(fechaInicio) : null,
         fechaFin: fechaFin ? new Date(fechaFin) : null,

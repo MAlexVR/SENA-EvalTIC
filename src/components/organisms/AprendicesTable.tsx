@@ -236,7 +236,19 @@ export function AprendicesTable({
         programaFormacion: fichaPrograma,
       };
       const respuestas = resultado.respuestas as Record<string, RespuestaAprendiz>;
-      const evaluacionResultado = calcularPuntaje(preguntas, respuestas, passingScore);
+      const recalculado = calcularPuntaje(preguntas, respuestas, passingScore);
+      // Multi-RA attempts: the stored values are authoritative (unanswered questions count)
+      const evaluacionResultado = resultado.resultadosRA
+        ? {
+            ...recalculado,
+            puntajeTotal: resultado.puntaje,
+            aprobado: resultado.aprobado,
+            preguntasCorrectas: resultado.preguntasCorrectas,
+            totalPreguntas: resultado.totalPreguntas,
+            resultadosRA: resultado.resultadosRA,
+            competencia: resultado.competencia,
+          }
+        : recalculado;
       const bytes = await generatePDF(datosAprendiz, evaluacionResultado, resultado.tiempoUsado, preguntas, respuestas, resultado.incidenciasAntiplagio, umbral);
       const fileName = `Evaluacion_${resultado.nombres.replace(/\s+/g, "")}_${resultado.cedula}_I${resultado.intento}.pdf`;
       savePdf(bytes, fileName);

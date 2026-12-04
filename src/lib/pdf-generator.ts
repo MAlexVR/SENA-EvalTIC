@@ -361,14 +361,14 @@ export async function generatePDF(
     body: [
       [
         "Competencia",
-        APP_CONFIG.competencia.codigo,
-        APP_CONFIG.competencia.nombre,
+        resultado.competencia?.codigo ?? APP_CONFIG.competencia.codigo,
+        n(resultado.competencia?.nombre ?? APP_CONFIG.competencia.nombre),
       ],
-      [
+      ...(resultado.resultadosRA ?? [APP_CONFIG.resultadoAprendizaje]).map((ra) => [
         "Resultado de Aprendizaje",
-        APP_CONFIG.resultadoAprendizaje.codigo,
-        APP_CONFIG.resultadoAprendizaje.nombre,
-      ],
+        ra.codigo,
+        n(ra.nombre),
+      ]),
     ],
     theme: "grid",
     headStyles: {
@@ -465,6 +465,33 @@ export async function generatePDF(
     },
   });
   ctx.y = (doc as unknown as DocWithTable).lastAutoTable.finalY + 8;
+
+  if (resultado.resultadosRA) {
+    ctx.y = checkPage(ctx, 30);
+    autoTable(doc, {
+      startY: ctx.y,
+      head: [["Resultado de Aprendizaje (mínimo 60% en cada uno)", "Puntaje", "Estado"]],
+      body: resultado.resultadosRA.map((ra) => [
+        n(`${ra.codigo} - ${ra.nombre}`),
+        fmtScore(ra.puntaje) + "%",
+        ra.aprobado ? "APROBADO" : "NO APROBADO",
+      ]),
+      theme: "grid",
+      headStyles: { fillColor: SENA_BLUE, textColor: 255, fontSize: 9, ...tbl({}) },
+      bodyStyles: { textColor: 50, fontSize: 8, ...tbl({}) },
+      columnStyles: {
+        0: { cellWidth: CONTENT_W - 55 },
+        1: { cellWidth: 22, halign: "center" },
+        2: { cellWidth: 33, halign: "center" },
+      },
+      margin: { top: HEADER_BOTTOM, left: MARGIN, right: MARGIN, bottom: 22 },
+      didDrawPage: (data) => {
+        addFooter(doc, font);
+        if (data.pageNumber > 1) { addHeader(doc, dateStr, font); addWatermark(doc, watermarkText); }
+      },
+    });
+    ctx.y = (doc as unknown as DocWithTable).lastAutoTable.finalY + 8;
+  }
 
   // Define question structure — used in sections 4 and 5
   type Pregunta = {

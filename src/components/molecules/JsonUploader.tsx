@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Upload, CheckCircle2, AlertCircle, FileJson, X, FileDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { normalizarCodigosRA, validarPreguntasRA } from "@/lib/resultados-aprendizaje";
 import { TIPO_LABELS, type TipoPregunta } from "@/types/preguntas";
 
 const TIPO_COLORS: Record<TipoPregunta, string> = {
@@ -27,6 +28,7 @@ interface JsonUploaderProps {
   onPreguntasLoad: (preguntas: unknown[]) => void;
   onClear?: () => void;
   className?: string;
+  codigosRA?: string[];
 }
 
 function parsePreguntas(json: unknown): unknown[] {
@@ -57,7 +59,7 @@ function getStats(preguntas: unknown[]): ParsedStats {
   };
 }
 
-export function JsonUploader({ onPreguntasLoad, onClear, className }: JsonUploaderProps) {
+export function JsonUploader({ onPreguntasLoad, onClear, className, codigosRA = [] }: JsonUploaderProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [stats, setStats] = useState<ParsedStats | null>(null);
@@ -79,7 +81,9 @@ export function JsonUploader({ onPreguntasLoad, onClear, className }: JsonUpload
     reader.onload = (e) => {
       try {
         const parsed = JSON.parse(e.target?.result as string);
-        const preguntas = parsePreguntas(parsed);
+        const preguntas = normalizarCodigosRA(parsePreguntas(parsed));
+        const errorRA = validarPreguntasRA(preguntas, codigosRA);
+        if (errorRA) throw new Error(errorRA);
         const parsedStats = getStats(preguntas);
         setFileName(file.name);
         setStats(parsedStats);

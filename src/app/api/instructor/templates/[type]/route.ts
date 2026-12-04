@@ -53,6 +53,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
             { id: "d", texto: "Gestionar contraseñas" },
           ],
           respuestaCorrecta: ["a"],
+          codigoRA: "580873",
           retroalimentacion: "El modelo OSI define un marco estándar para las comunicaciones en red dividido en 7 capas.",
         },
         {
@@ -66,6 +67,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
             { id: "d", texto: "FTP" },
           ],
           respuestaCorrecta: ["a", "c"],
+          codigoRA: "580873",
           retroalimentacion: "TCP y UDP operan en la capa de transporte. HTTP y FTP operan en la capa de aplicación.",
         },
         {
@@ -78,6 +80,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
             { izquierda: "Capa de Transporte", derecha: "Control de flujo extremo a extremo" },
             { izquierda: "Capa de Aplicación", derecha: "Interfaz con las aplicaciones del usuario" },
           ],
+          codigoRA: "580873",
           retroalimentacion: "Cada capa del modelo OSI tiene una responsabilidad bien definida en el proceso de comunicación.",
         },
         {
@@ -85,6 +88,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
           tipo: "verdadero_falso",
           texto: "El protocolo UDP garantiza la entrega ordenada de los paquetes.",
           respuestaCorrecta: ["falso"],
+          codigoRA: "580873",
           retroalimentacion: "UDP es un protocolo no orientado a conexión que NO garantiza entrega ni orden. Esa es responsabilidad de TCP.",
         },
         {
@@ -93,6 +97,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
           texto: "¿Cuántas capas tiene el modelo OSI?",
           respuestaCorrecta: 7,
           tolerancia: 0,
+          codigoRA: "580873",
           retroalimentacion: "El modelo OSI está compuesto exactamente por 7 capas: Física, Enlace de datos, Red, Transporte, Sesión, Presentación y Aplicación.",
         },
         {
@@ -107,6 +112,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
             { id: "e5", texto: "Capa de Enlace de datos" },
           ],
           respuestaCorrecta: ["e2", "e5", "e1", "e4", "e3"],
+          codigoRA: "580873",
           retroalimentacion: "El orden correcto de menor a mayor es: Física → Enlace de datos → Red → Transporte → Aplicación.",
         },
         {
@@ -125,6 +131,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
             },
             { tipo: "texto", contenido: " de los datos." },
           ],
+          codigoRA: "580873",
           retroalimentacion: "TCP (Transmission Control Protocol) es orientado a conexión y provee entrega confiable y ordenada.",
         },
         {
@@ -149,6 +156,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
             cat2: ["el2", "el5"],
             cat3: ["el3", "el6"],
           },
+          codigoRA: "580873",
           retroalimentacion: "TCP y UDP son de transporte; HTTP y DNS son de aplicación; IP e ICMP operan en la capa de red.",
         },
         {
@@ -158,6 +166,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
           imagen: "",
           imagenAlt: "Diagrama de red en estrella con router, switch central y cuatro equipos conectados",
           zonaCorrecta: { cx: 50, cy: 20, radio: 12 },
+          codigoRA: "580873",
           retroalimentacion: "El router es el default gateway porque conecta la LAN con redes externas y enruta el tráfico saliente.",
         },
       ],
@@ -177,6 +186,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
       tipo: "verdadero_falso",
       texto: "El protocolo TCP garantiza la entrega ordenada y confiable de los datos.",
       respuestaCorrecta: ["verdadero"],
+      codigoRA: "580873",
       retroalimentacion: "Correcto. TCP es un protocolo orientado a conexión que establece un canal confiable antes de transmitir datos, garantizando orden y entrega.",
     };
 
@@ -195,6 +205,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
       texto: "¿Cuántas capas define el modelo OSI?",
       respuestaCorrecta: 7,
       tolerancia: 0,
+      codigoRA: "580873",
       retroalimentacion: "El modelo OSI define exactamente 7 capas: Física, Enlace de datos, Red, Transporte, Sesión, Presentación y Aplicación.",
     };
 
@@ -219,6 +230,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
         { id: "e5", texto: "Capa de Enlace de datos" },
       ],
       respuestaCorrecta: ["e2", "e5", "e1", "e4", "e3"],
+      codigoRA: "580873",
       retroalimentacion: "El orden correcto de menor a mayor es: Física → Enlace de datos → Red → Transporte → Aplicación.",
     };
 
@@ -247,6 +259,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
         },
         { tipo: "texto", contenido: " de los datos." },
       ],
+      codigoRA: "580873",
       retroalimentacion: "TCP (Transmission Control Protocol) es orientado a conexión y provee entrega confiable y ordenada de los datos.",
     };
 
@@ -281,6 +294,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
         cat2: ["el2", "el5"],
         cat3: ["el3", "el6"],
       },
+      codigoRA: "580873",
       retroalimentacion: "TCP y UDP son protocolos de transporte; HTTP y DNS operan en la capa de aplicación; IP e ICMP pertenecen a la capa de red.",
     };
 
@@ -300,6 +314,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
       imagen: "",
       imagenAlt: "Diagrama de red en estrella con router, switch central y cuatro equipos conectados",
       zonaCorrecta: { cx: 50, cy: 20, radio: 12 },
+      codigoRA: "580873",
       retroalimentacion: "El router es el default gateway porque conecta la LAN con redes externas y enruta el tráfico saliente.",
     };
 

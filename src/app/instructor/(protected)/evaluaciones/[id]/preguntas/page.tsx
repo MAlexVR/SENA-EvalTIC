@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { PreguntasEditor } from '@/components/organisms/PreguntasEditor';
 import { Button } from '@/components/ui/button';
 import { ListChecks, ChevronLeft } from 'lucide-react';
+import { listaRA } from '@/lib/resultados-aprendizaje';
 import type { Pregunta } from '@/types/preguntas';
 
 export const dynamic = 'force-dynamic';
@@ -24,11 +25,15 @@ function normalizePreguntas(raw: unknown[]): Pregunta[] {
     const enunciado: string = p.enunciado ?? p.texto ?? '';
     const id: string = p.id != null ? String(p.id) : String(idx);
 
+    const rest = { ...p };
+    delete rest.texto;
+
     if (p.tipo === 'seleccion_unica') {
       const rc = Array.isArray(p.respuestaCorrecta)
         ? (p.respuestaCorrecta[0] ?? '')
         : (p.respuestaCorrecta ?? '');
       return {
+        ...rest,
         id,
         tipo: 'seleccion_unica',
         enunciado,
@@ -43,6 +48,7 @@ function normalizePreguntas(raw: unknown[]): Pregunta[] {
         ? p.respuestaCorrecta
         : [p.respuestaCorrecta].filter(Boolean);
       return {
+        ...rest,
         id,
         tipo: 'seleccion_multiple',
         enunciado,
@@ -54,6 +60,7 @@ function normalizePreguntas(raw: unknown[]): Pregunta[] {
 
     if (p.tipo === 'emparejamiento') {
       return {
+        ...rest,
         id,
         tipo: 'emparejamiento',
         enunciado,
@@ -73,7 +80,14 @@ export default async function PreguntasPage({ params }: Props) {
 
   const evaluacion = await prisma.evaluacion.findFirst({
     where: { id, instructorId: session.user.instructorId },
-    select: { id: true, nombre: true, preguntas: true },
+    select: {
+      id: true,
+      nombre: true,
+      preguntas: true,
+      codigoRA: true,
+      resultadoAprendizaje: true,
+      resultadosAprendizaje: true,
+    },
   });
 
   if (!evaluacion) notFound();
@@ -109,6 +123,7 @@ export default async function PreguntasPage({ params }: Props) {
         evaluacionId={id}
         evaluacionNombre={evaluacion.nombre}
         initialPreguntas={preguntas}
+        resultadosAprendizaje={listaRA(evaluacion)}
       />
     </div>
   );

@@ -38,6 +38,12 @@ async function main() {
   let skipped = 0;
 
   for (const r of resultados) {
+    // Multi-RA attempts depend on the presented questions: never recalculate them
+    if (r.resultadosRA) {
+      skipped++;
+      continue;
+    }
+
     const respuestas = r.respuestas as Respuestas;
     const idsRespondidos = Object.keys(respuestas);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

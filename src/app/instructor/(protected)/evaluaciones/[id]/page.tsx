@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { requireInstructor } from "@/lib/auth-utils";
 import { prisma } from "@/lib/prisma";
 import { EvaluacionFormTemplate } from "@/components/templates/EvaluacionFormTemplate";
+import { listaRA } from "@/lib/resultados-aprendizaje";
 import { Pencil } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -80,6 +81,7 @@ export default async function EditarEvaluacionPage({ params }: Props) {
         evaluacionId={evaluacion.id}
         defaultValues={defaultValues}
         defaultPreguntas={preguntas}
+        defaultResultadosAprendizaje={listaRA(evaluacion).slice(1)}
       />
     </div>
   );

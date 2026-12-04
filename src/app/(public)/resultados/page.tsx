@@ -530,7 +530,7 @@ export default function ResultadosPage() {
             <p className="text-sm">
               <span className="font-bold text-sena-blue">Competencia: </span>
               <span className="text-sena-gray-dark">
-                {APP_CONFIG.competencia.nombre}
+                {result?.competencia?.nombre ?? APP_CONFIG.competencia.nombre}
               </span>
             </p>
             <p className="text-sm">
@@ -538,11 +538,38 @@ export default function ResultadosPage() {
                 Resultado de aprendizaje:{" "}
               </span>
               <span className="text-sena-gray-dark">
-                {APP_CONFIG.resultadoAprendizaje.nombre}
+                {result?.resultadosRA
+                  ? result.resultadosRA.map((ra) => `${ra.codigo} - ${ra.nombre}`).join("; ")
+                  : APP_CONFIG.resultadoAprendizaje.nombre}
               </span>
             </p>
           </div>
         </div>
+
+        {!anulada && result?.resultadosRA && (
+          <Card className="border-t-[6px] border-t-sena-blue shadow-lg">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-xl font-bold text-sena-blue text-center">
+                Resultados de Aprendizaje
+              </CardTitle>
+              <CardDescription className="text-center">
+                Para aprobar se requiere mínimo 60% en cada uno
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {result.resultadosRA.map((ra) => (
+                <div key={ra.codigo} className="flex items-center justify-between gap-3 text-sm">
+                  <span className="text-sena-blue font-semibold">
+                    {ra.codigo} - {ra.nombre}
+                  </span>
+                  <span className={cn("font-bold shrink-0", ra.aprobado ? "text-sena-green" : "text-red-500")}>
+                    {fmtScore(ra.puntaje)}% — {ra.aprobado ? "Aprobado" : "No aprobado"}
+                  </span>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
           {/* Main Score Card */}

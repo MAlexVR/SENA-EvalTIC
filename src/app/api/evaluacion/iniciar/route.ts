@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { APP_CONFIG } from "@/lib/config";
 import { prepareQuestionsForClient } from "@/lib/question-preparation";
+import { listaRA, raSinCobertura, mensajeSinCobertura } from "@/lib/resultados-aprendizaje";
 import allQuestions from "@/data/preguntas.json";
 import fs from "fs";
 import path from "path";
@@ -115,11 +116,22 @@ export async function POST(request: Request) {
         umbralAntiplagio?: { medio: number; alto: number };
       };
       const banco = evaluacion.preguntas as any[];
+      const codigosRA = listaRA(evaluacion).map((r) => r.codigo);
       const preguntasCliente = prepareQuestionsForClient(
         banco,
         config.distribucionPreguntas,
         config.aleatorizarOpciones,
+        codigosRA,
       );
+      const faltantes =
+        codigosRA.length > 1 ? raSinCobertura(preguntasCliente, codigosRA) : [];
+      if (faltantes.length > 0) {
+        return NextResponse.json({ error: mensajeSinCobertura(faltantes) }, { status: 422 });
+      }
+      const preguntasPresentadas = preguntasCliente.map((p) => ({
+        id: p.id,
+        codigoRA: p.codigoRA ?? null,
+      }));
 
       // A5 — Registrar inicio de sesión en BD para validación server-side del tiempo
       const margenSegundos = 30;
@@ -134,8 +146,8 @@ export async function POST(request: Request) {
             fichaId: fichaDB.id,
           },
         },
-        create: { cedula, evaluacionId, fichaId: fichaDB.id, expiradoEn },
-        update: { iniciadoEn: new Date(), expiradoEn },
+        create: { cedula, evaluacionId, fichaId: fichaDB.id, expiradoEn, preguntasPresentadas },
+        update: { iniciadoEn: new Date(), expiradoEn, preguntasPresentadas },
       });
 
       return NextResponse.json({

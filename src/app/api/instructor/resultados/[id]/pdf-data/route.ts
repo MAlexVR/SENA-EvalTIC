@@ -20,6 +20,8 @@ export async function GET(
         select: {
           preguntas: true,
           config: true,
+          competencia: true,
+          codigoCompetencia: true,
         },
       },
     },
@@ -61,6 +63,10 @@ export async function GET(
       intento: resultado.intento,
       presentadoEn: resultado.presentadoEn.toISOString(),
       respuestas: resultado.respuestas,
+      resultadosRA: resultado.resultadosRA ?? undefined,
+      competencia: resultado.resultadosRA
+        ? { codigo: resultado.evaluacion.codigoCompetencia, nombre: resultado.evaluacion.competencia }
+        : undefined,
       incidenciasAntiplagio: resultado.incidenciasAntiplagio,
     },
     preguntas: preguntasEvaluadas,

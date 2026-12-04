@@ -27,6 +27,7 @@ CREATE TABLE "Evaluacion" (
     "codigoCompetencia" TEXT NOT NULL,
     "resultadoAprendizaje" TEXT NOT NULL,
     "codigoRA" TEXT NOT NULL,
+    "resultadosAprendizaje" JSONB NOT NULL DEFAULT '[]',
     "preguntas" JSONB NOT NULL,
     "activa" BOOLEAN NOT NULL DEFAULT false,
     "fechaInicio" TIMESTAMP(3),
@@ -114,6 +115,7 @@ CREATE TABLE "Resultado" (
     "totalPreguntas" INTEGER NOT NULL,
     "tiempoUsado" INTEGER NOT NULL,
     "respuestas" JSONB NOT NULL,
+    "resultadosRA" JSONB,
     "intento" INTEGER NOT NULL DEFAULT 1,
     "esPrueba" BOOLEAN NOT NULL DEFAULT false,
     "incidenciasAntiplagio" INTEGER NOT NULL DEFAULT 0,
@@ -133,6 +135,7 @@ CREATE TABLE "SesionEvaluacion" (
     "fichaId" TEXT NOT NULL,
     "iniciadoEn" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "expiradoEn" TIMESTAMP(3) NOT NULL,
+    "preguntasPresentadas" JSONB NOT NULL DEFAULT '[]',
 
     CONSTRAINT "SesionEvaluacion_pkey" PRIMARY KEY ("id")
 );

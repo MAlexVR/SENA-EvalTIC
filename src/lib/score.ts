@@ -9,6 +9,9 @@ export interface EvaluacionResultado {
   aprobado: boolean;
   puntajePorTema?: Record<string, number>;
   puntajePorRA?: Record<string, number>;
+  // Set only for multi-RA attempts
+  resultadosRA?: { codigo: string; nombre: string; puntaje: number; aprobado: boolean }[];
+  competencia?: { codigo: string; nombre: string };
 }
 
 // Minimum score required in every RA when an evaluation covers several.

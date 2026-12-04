@@ -3,6 +3,13 @@ import { requireInstructor } from "@/lib/auth-utils";
 import { prisma } from "@/lib/prisma";
 import { prepareQuestionsForClient } from "@/lib/question-preparation";
 
+import {
+  listaRA,
+  raSinCobertura,
+  mensajeSinCobertura,
+  clavePrueba,
+} from "@/lib/resultados-aprendizaje";
+
 type Params = { params: Promise<{ id: string }> };
 
 export async function POST(_req: NextRequest, { params }: Params) {
@@ -30,7 +37,27 @@ export async function POST(_req: NextRequest, { params }: Params) {
     banco,
     config.distribucionPreguntas,
     config.aleatorizarOpciones,
+    listaRA(evaluacion).map((r) => r.codigo),
   );
+
+  const codigosRA = listaRA(evaluacion).map((r) => r.codigo);
+  if (codigosRA.length > 1) {
+    const faltantes = raSinCobertura(preguntasCliente, codigosRA);
+    if (faltantes.length > 0) {
+      return NextResponse.json({ error: mensajeSinCobertura(faltantes) }, { status: 422 });
+    }
+    // Test attempts keep their presented questions under a reserved key
+    const clave = clavePrueba(session.user.instructorId, id);
+    const datos = {
+      expiradoEn: new Date(Date.now() + config.timeLimitMinutes * 60_000),
+      preguntasPresentadas: preguntasCliente.map((p) => ({ id: p.id, codigoRA: p.codigoRA })),
+    };
+    await prisma.sesionEvaluacion.upsert({
+      where: { cedula_evaluacionId_fichaId: clave },
+      create: { ...clave, ...datos },
+      update: datos,
+    });
+  }
 
   return NextResponse.json({
     yaPresento: false,

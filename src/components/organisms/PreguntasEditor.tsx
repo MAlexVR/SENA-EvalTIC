@@ -35,6 +35,9 @@ import {
 import { cn } from "@/lib/utils";
 import type { Pregunta, TipoPregunta, Opcion, Par, PreguntaSeleccionUnica, PreguntaSeleccionMultiple } from "@/types/preguntas";
 import { TIPO_LABELS } from "@/types/preguntas";
+import type { ResultadoAprendizaje } from "@/lib/resultados-aprendizaje";
+
+type MetaPregunta = { codigoRA?: string; tema?: string };
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -215,7 +218,9 @@ function EditPreguntaDialog({
   open,
   onClose,
   onSave,
+  resultadosAprendizaje,
 }: {
+  resultadosAprendizaje: ResultadoAprendizaje[];
   pregunta: Pregunta | null;
   open: boolean;
   onClose: () => void;
@@ -242,13 +247,17 @@ function EditPreguntaDialog({
 
   const handleTypeChange = (tipo: TipoPregunta) => {
     if (!draft) return;
+    const { codigoRA, tema } = draft as unknown as MetaPregunta;
     const base = { id: draft.id, enunciado: draft.enunciado, retroalimentacion: "retroalimentacion" in draft ? draft.retroalimentacion : "" };
     setDraft(newBlankPregunta(tipo));
-    setDraft((prev) => prev ? { ...prev, id: base.id, enunciado: base.enunciado, retroalimentacion: base.retroalimentacion } as unknown as Pregunta : prev);
+    setDraft((prev) => prev ? { ...prev, id: base.id, enunciado: base.enunciado, retroalimentacion: base.retroalimentacion, codigoRA, tema } as unknown as Pregunta : prev);
   };
 
   const validate = (): string | null => {
     if (!(draft.enunciado ?? "").trim()) return "El texto de la pregunta es requerido.";
+    const raActual = (draft as unknown as MetaPregunta).codigoRA;
+    if (resultadosAprendizaje.length > 1 && !resultadosAprendizaje.some((r) => r.codigo === raActual))
+      return "Selecciona el resultado de aprendizaje de la pregunta.";
     if (draft.tipo === "emparejamiento") {
       if (draft.pares.length < 2) return "Se requieren al menos 2 pares.";
       if (draft.pares.some((p) => !p.izquierda.trim() || !p.derecha.trim()))
@@ -1302,6 +1311,27 @@ function EditPreguntaDialog({
             );
           })()}
 
+          {resultadosAprendizaje.length > 1 && (
+            <div className="grid gap-1.5">
+              <Label htmlFor="pregunta-ra" className="text-xs font-semibold text-sena-blue">
+                Resultado de aprendizaje *
+              </Label>
+              <select
+                id="pregunta-ra"
+                className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-sm"
+                value={(draft as unknown as MetaPregunta).codigoRA ?? ""}
+                onChange={(e) => updateDraft({ codigoRA: e.target.value } as unknown as Partial<Pregunta>)}
+              >
+                <option value="">Seleccionar…</option>
+                {resultadosAprendizaje.map((r) => (
+                  <option key={r.codigo} value={r.codigo}>
+                    {r.codigo} - {r.nombre}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           {/* Retroalimentación */}
           <div className="grid gap-1.5">
             <Label className="text-xs font-semibold text-sena-blue">
@@ -1341,6 +1371,7 @@ function EditPreguntaDialog({
 // ── Main component ────────────────────────────────────────────────────────────
 
 interface PreguntasEditorProps {
+  resultadosAprendizaje: ResultadoAprendizaje[];
   evaluacionId: string;
   evaluacionNombre: string;
   initialPreguntas: Pregunta[];
@@ -1350,6 +1381,7 @@ export function PreguntasEditor({
   evaluacionId,
   evaluacionNombre,
   initialPreguntas,
+  resultadosAprendizaje,
 }: PreguntasEditorProps) {
   const [preguntas, setPreguntas] = useState<Pregunta[]>(initialPreguntas);
   const [hasChanges, setHasChanges] = useState(false);
@@ -1466,6 +1498,17 @@ export function PreguntasEditor({
         </Button>
       </div>
 
+      {resultadosAprendizaje.length > 1 && (
+        <p className="text-xs text-sena-gray-dark/60">
+          Preguntas por resultado de aprendizaje:{" "}
+          {resultadosAprendizaje
+            .map((r) => `${r.codigo}: ${preguntas.filter((p) => (p as unknown as MetaPregunta).codigoRA === r.codigo).length}`)
+            .join(" · ")}
+          {" · Sin asignar (no se presentan): "}
+          {preguntas.filter((p) => !(p as unknown as MetaPregunta).codigoRA).length}
+        </p>
+      )}
+
       {/* Question list */}
       {preguntas.length === 0 ? (
         <div className="text-center py-16 text-sena-gray-dark/50 border-2 border-dashed border-sena-gray-dark/10 rounded-xl space-y-2">
@@ -1540,6 +1583,7 @@ export function PreguntasEditor({
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}
         onSave={handleSavePregunta}
+        resultadosAprendizaje={resultadosAprendizaje}
       />
     </div>
   );

@@ -6,6 +6,12 @@ import { APP_CONFIG } from "@/lib/config";
 import { calcularPuntaje } from "@/lib/score";
 import { enviarCorreoResultado, enviarCorreoPrevisualizacion } from "@/lib/email";
 import { sanitizarParaCliente } from "@/lib/question-preparation";
+import {
+  listaRA,
+  raSinCobertura,
+  armarResultadosRA,
+  clavePrueba,
+} from "@/lib/resultados-aprendizaje";
 import allQuestions from "@/data/preguntas.json";
 import fs from "fs";
 import path from "path";
@@ -146,25 +152,55 @@ export async function POST(request: NextRequest) {
       const umbralAltoConfig = (evaluacion.config as any)?.umbralAntiplagio?.alto ?? 3;
       const anuladaComputada = incidenciasServidor >= umbralAltoConfig;
 
+      // Several RA: denominators come from the questions presented in this attempt
+      const lista = listaRA(evaluacion);
+      const codigosRA = lista.map((r) => r.codigo);
+      const multiRA = codigosRA.length > 1;
+      let presentadas: { id: string; codigoRA: string }[] = [];
+      if (multiRA) {
+        const sesionRA = instructorPrueba
+          ? await prisma.sesionEvaluacion.findUnique({
+              where: { cedula_evaluacionId_fichaId: clavePrueba(instructorPrueba, evaluacionId) },
+            })
+          : sesion;
+        presentadas = (sesionRA?.preguntasPresentadas ?? []) as typeof presentadas;
+        if (raSinCobertura(presentadas, codigosRA).length > 0) {
+          return NextResponse.json(
+            { error: "La evaluación cambió o la sesión no es válida. Inicia de nuevo la evaluación." },
+            { status: 409 },
+          );
+        }
+      }
+      const raPresentado = new Map(presentadas.map((p) => [p.id, p.codigoRA]));
+
       // 2. Filtrar solo las preguntas que fueron respondidas y normalizar campos
       const idsRespondidos = Object.keys(respuestasUsuario);
       const preguntasEvaluadas = bancoCompleto
-        .filter((q) => idsRespondidos.includes(q.id.toString()))
+        .filter((q) => idsRespondidos.includes(String(q.id)))
+        .filter((q) => !multiRA || raPresentado.has(String(q.id)))
         .map((q: any) => ({
           ...q,
           id: String(q.id),
           enunciado: q.enunciado ?? q.texto ?? "",
+          ...(multiRA ? { codigoRA: raPresentado.get(String(q.id)) } : {}),
         }));
+      const esperadasPorRA = multiRA
+        ? Object.fromEntries(
+            codigosRA.map((c) => [c, presentadas.filter((p) => p.codigoRA === c).length]),
+          )
+        : undefined;
 
       // Total de preguntas que se presentaron al aprendiz (según distribución configurada).
       // Usado como denominador del puntaje para que no responder = 0, no = ignorado.
       const distribucion = (evaluacion.config as any).distribucionPreguntas as Record<string, number> | undefined;
-      const totalEsperado = distribucion
-        ? Object.values(distribucion).reduce((a, b) => a + b, 0)
-        : preguntasEvaluadas.length;
+      const totalEsperado = multiRA
+        ? presentadas.length
+        : distribucion
+          ? Object.values(distribucion).reduce((a, b) => a + b, 0)
+          : preguntasEvaluadas.length;
 
       // 2b. Si la evaluación fue anulada por antiplagio, forzar puntaje 0
-      const resultado = anuladaComputada
+      const calculado = anuladaComputada
         ? {
             puntajeTotal: 0,
             aprobado: false,
@@ -173,7 +209,21 @@ export async function POST(request: NextRequest) {
             totalPreguntas: totalEsperado,
             puntajePorTema: {},
           }
-        : calcularPuntaje(preguntasEvaluadas, respuestasUsuario as any, passingScore, totalEsperado);
+        : calcularPuntaje(preguntasEvaluadas, respuestasUsuario as any, passingScore, totalEsperado, esperadasPorRA);
+
+      const resultadosRA = multiRA
+        ? armarResultadosRA(
+            lista,
+            (calculado as { puntajePorRA?: Record<string, number> }).puntajePorRA ?? {},
+          )
+        : undefined;
+      const resultado = {
+        ...calculado,
+        ...(resultadosRA && {
+          resultadosRA,
+          competencia: { codigo: evaluacion.codigoCompetencia, nombre: evaluacion.competencia },
+        }),
+      };
 
       // 3. Modo prueba del instructor: calcular pero NO guardar
       if (esPrueba === true) {
@@ -262,6 +312,9 @@ export async function POST(request: NextRequest) {
             totalPreguntas: resultado.totalPreguntas,
             tiempoUsado: tiempoUsadoFinal,
             respuestas: respuestasUsuario as Prisma.InputJsonValue,
+            ...(resultadosRA && {
+              resultadosRA: resultadosRA as unknown as Prisma.InputJsonValue,
+            }),
             intento,
             esPrueba: false,
             incidenciasAntiplagio: incidenciasServidor,

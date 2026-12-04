@@ -134,6 +134,7 @@ El aprendiz elige **exactamente una** opción correcta.
     { "id": "d", "texto": "Cuarta opción de respuesta" }
   ],
   "respuestaCorrecta": ["b"],
+  "codigoRA": "580873",
   "retroalimentacion": "Explicación pedagógica de por qué la opción correcta es la correcta y por qué las demás no lo son."
 }
 ```
@@ -166,6 +167,7 @@ El aprendiz puede elegir **dos o más** opciones correctas.
     { "id": "e", "texto": "Es subjetivo: depende exclusivamente de las opiniones del investigador" }
   ],
   "respuestaCorrecta": ["a", "c", "d"],
+  "codigoRA": "580873",
   "retroalimentacion": "El proceso investigativo se caracteriza por ser consciente, organizado y metodológico. Las opciones b y e son incorrectas porque describen lo opuesto a sus principios fundamentales."
 }
 ```
@@ -208,6 +210,7 @@ El aprendiz asocia cada concepto de la columna izquierda con su definición/desc
       "derecha": "Razonamiento sobre principios lógicos de diseño de arquitecturas de red"
     }
   ],
+  "codigoRA": "580873",
   "retroalimentacion": "Empírico: experiencia directa. Científico: métodos sistemáticos y evidencia. Intuitivo: patrones reconocidos inconscientemente. Filosófico: reflexión lógica y razonamiento abstracto."
 }
 ```
@@ -228,6 +231,14 @@ El aprendiz asocia cada concepto de la columna izquierda con su definición/desc
 
 - Son **enteros positivos únicos** en todo el archivo.
 - Se recomienda numerarlos correlativamente: 1–20 para `seleccion_unica`, 21–40 para `seleccion_multiple`, 41–50 para `emparejamiento`. Esto facilita el mantenimiento, aunque el sistema no requiere este orden.
+
+### 4.1.1 Resultado de aprendizaje (`codigoRA`)
+
+- Código (texto) del resultado de aprendizaje que evalúa la pregunta.
+- Opcional si la evaluación tiene un solo resultado de aprendizaje.
+- Obligatorio si tiene varios: debe ser uno de los códigos configurados en la evaluación. Las preguntas sin `codigoRA` no se presentan y un código desconocido se rechaza al guardar.
+- El banco y la distribución de preguntas deben permitir al menos una pregunta de cada resultado de aprendizaje; de lo contrario la evaluación no inicia.
+- Para aprobar se exige mínimo 60% en cada resultado de aprendizaje.
 
 ### 4.2 Temas (`tema`)
 
@@ -298,6 +309,7 @@ emparejamiento     ≥ 6   (2 por evaluación × 3 de margen)
     { "id": "d", "texto": "" }
   ],
   "respuestaCorrecta": [""],
+  "codigoRA": "580873",
   "retroalimentacion": ""
 }
 ```
@@ -318,6 +330,7 @@ emparejamiento     ≥ 6   (2 por evaluación × 3 de margen)
     { "id": "e", "texto": "" }
   ],
   "respuestaCorrecta": ["", ""],
+  "codigoRA": "580873",
   "retroalimentacion": ""
 }
 ```
@@ -336,6 +349,7 @@ emparejamiento     ≥ 6   (2 por evaluación × 3 de margen)
     { "izquierda": "", "derecha": "" },
     { "izquierda": "", "derecha": "" }
   ],
+  "codigoRA": "580873",
   "retroalimentacion": ""
 }
 ```

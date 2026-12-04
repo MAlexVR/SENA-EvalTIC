@@ -3,6 +3,15 @@ import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireInstructor } from "@/lib/auth-utils";
+import {
+  resultadosAprendizajeSchema,
+} from "@/lib/ra-schema";
+import {
+  listaRA,
+  validarRA,
+  validarPreguntasRA,
+  normalizarCodigosRA,
+} from "@/lib/resultados-aprendizaje";
 
 interface Params {
   params: Promise<{ id: string }>;
@@ -15,6 +24,7 @@ const editarEvaluacionSchema = z.object({
   codigoCompetencia: z.string().min(1).max(20).optional(),
   resultadoAprendizaje: z.string().min(3).max(500).optional(),
   codigoRA: z.string().min(1).max(20).optional(),
+  resultadosAprendizaje: resultadosAprendizajeSchema.optional(),
   preguntas: z.array(
     z.object({ tipo: z.enum(["seleccion_unica","seleccion_multiple","emparejamiento","verdadero_falso","numerica","ordenamiento","completar","clasificacion","hotspot"]) }).passthrough()
   ).optional(),
@@ -82,6 +92,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
       codigoCompetencia,
       resultadoAprendizaje,
       codigoRA,
+      resultadosAprendizaje,
       preguntas,
       fechaInicio,
       fechaFin,
@@ -89,18 +100,38 @@ export async function PUT(req: NextRequest, { params }: Params) {
       maxIntentos,
     } = parsed.data;
 
+    const banco = preguntas && normalizarCodigosRA(preguntas);
+    // Validate the RA list and the bank as they will be after this update
+    if (banco || resultadosAprendizaje || codigoRA) {
+      const [principal, ...adicionales] = listaRA({
+        codigoRA: codigoRA ?? existing.codigoRA,
+        resultadoAprendizaje: resultadoAprendizaje ?? existing.resultadoAprendizaje,
+        resultadosAprendizaje: resultadosAprendizaje ?? existing.resultadosAprendizaje,
+      });
+      const errorRA =
+        validarRA(principal.codigo, adicionales) ??
+        validarPreguntasRA(
+          banco ?? (existing.preguntas as unknown[]),
+          [principal, ...adicionales].map((r) => r.codigo),
+        );
+      if (errorRA) {
+        return NextResponse.json({ error: errorRA }, { status: 400 });
+      }
+    }
+
     const updated = await prisma.evaluacion.update({
       where: { id },
       data: {
         ...(nombre && { nombre }),
-        descripcion: descripcion ?? null,
+        ...(descripcion !== undefined && { descripcion }),
         ...(competencia && { competencia }),
         ...(codigoCompetencia && { codigoCompetencia }),
         ...(resultadoAprendizaje && { resultadoAprendizaje }),
         ...(codigoRA && { codigoRA }),
-        ...(preguntas && { preguntas: preguntas as Prisma.InputJsonValue }),
-        fechaInicio: fechaInicio ? new Date(fechaInicio) : null,
-        fechaFin: fechaFin ? new Date(fechaFin) : null,
+        ...(resultadosAprendizaje && { resultadosAprendizaje }),
+        ...(banco && { preguntas: banco as Prisma.InputJsonValue }),
+        ...(fechaInicio !== undefined && { fechaInicio: fechaInicio ? new Date(fechaInicio) : null }),
+        ...(fechaFin !== undefined && { fechaFin: fechaFin ? new Date(fechaFin) : null }),
         ...(config && { config: config as Prisma.InputJsonValue }),
         ...(typeof maxIntentos === "number" ? { maxIntentos } : {}),
       },

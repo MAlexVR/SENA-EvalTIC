@@ -23,7 +23,7 @@ export async function GET(
     where: { id, cedula, esPrueba: false },
     include: {
       evaluacion: {
-        select: { preguntas: true, config: true },
+        select: { preguntas: true, config: true, competencia: true, codigoCompetencia: true },
       },
     },
   });
@@ -67,6 +67,10 @@ export async function GET(
       intento: resultado.intento,
       presentadoEn: resultado.presentadoEn.toISOString(),
       respuestas: resultado.respuestas,
+      resultadosRA: resultado.resultadosRA ?? undefined,
+      competencia: resultado.resultadosRA
+        ? { codigo: resultado.evaluacion.codigoCompetencia, nombre: resultado.evaluacion.competencia }
+        : undefined,
     },
     preguntas: preguntasEvaluadas.map(sanitizarResultado),
     passingScore,

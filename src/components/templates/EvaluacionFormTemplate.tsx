@@ -21,6 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator";
 import { JsonUploader } from "@/components/molecules/JsonUploader";
 import { Loader2, Save, BookOpen, Settings, CalendarDays, FileQuestion, Clock, Target, RefreshCw, CheckSquare, AlignLeft, Shuffle, ShieldAlert, FileDown, ToggleLeft, Type, ListOrdered, Crosshair, LayoutGrid, Hash } from "lucide-react";
+import { validarRA, type ResultadoAprendizaje } from "@/lib/resultados-aprendizaje";
 import { utcToLocalInput, localInputToISO } from "@/lib/effective-dates";
 
 const evaluacionSchema = z.object({
@@ -58,6 +59,7 @@ interface EvaluacionFormTemplateProps {
   evaluacionId?: string;
   defaultValues?: Partial<EvaluacionFormValues>;
   defaultPreguntas?: unknown[];
+  defaultResultadosAprendizaje?: ResultadoAprendizaje[];
 }
 
 export function EvaluacionFormTemplate({
@@ -65,9 +67,15 @@ export function EvaluacionFormTemplate({
   evaluacionId,
   defaultValues,
   defaultPreguntas,
+  defaultResultadosAprendizaje,
 }: EvaluacionFormTemplateProps) {
   const router = useRouter();
   const [preguntas, setPreguntas] = useState<unknown[]>(defaultPreguntas ?? []);
+  const [adicionales, setAdicionales] = useState<ResultadoAprendizaje[]>(
+    defaultResultadosAprendizaje ?? [],
+  );
+  const editarRA = (indice: number, cambio: Partial<ResultadoAprendizaje>) =>
+    setAdicionales((lista) => lista.map((r, i) => (i === indice ? { ...r, ...cambio } : r)));
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -119,6 +127,12 @@ export function EvaluacionFormTemplate({
 
   const onSubmit = async (values: EvaluacionFormValues) => {
     setError(null);
+    const errorRA = validarRA(values.codigoRA, adicionales);
+    if (errorRA) {
+      setError(errorRA);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
     setIsSaving(true);
 
     const payload = {
@@ -128,6 +142,7 @@ export function EvaluacionFormTemplate({
       codigoCompetencia: values.codigoCompetencia,
       resultadoAprendizaje: values.resultadoAprendizaje,
       codigoRA: values.codigoRA,
+      resultadosAprendizaje: adicionales,
       preguntas: preguntas.length > 0 ? preguntas : [],
       fechaInicio: localInputToISO(values.fechaInicio),
       fechaFin: localInputToISO(values.fechaFin),
@@ -338,6 +353,49 @@ export function EvaluacionFormTemplate({
                 )}
               />
             </div>
+
+            {/* Additional RA of the same competencia */}
+            <div className="space-y-2">
+              {adicionales.map((ra, i) => (
+                <div key={i} className="flex flex-col md:flex-row gap-2">
+                  <Input
+                    aria-label={`Código del resultado de aprendizaje adicional ${i + 1}`}
+                    placeholder="Código RA"
+                    className="md:w-40"
+                    value={ra.codigo}
+                    onChange={(e) => editarRA(i, { codigo: e.target.value })}
+                  />
+                  <Input
+                    aria-label={`Nombre del resultado de aprendizaje adicional ${i + 1}`}
+                    placeholder="Resultado de aprendizaje"
+                    className="flex-1"
+                    value={ra.nombre}
+                    onChange={(e) => editarRA(i, { nombre: e.target.value })}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setAdicionales((lista) => lista.filter((_, j) => j !== i))}
+                  >
+                    Quitar
+                  </Button>
+                </div>
+              ))}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setAdicionales((lista) => [...lista, { codigo: "", nombre: "" }])}
+              >
+                Agregar otro resultado de aprendizaje
+              </Button>
+              {adicionales.length > 0 && (
+                <p className="text-xs text-sena-gray-dark/60">
+                  Cada pregunta debe indicar su codigoRA. Para aprobar se exige mínimo 60% en cada
+                  resultado de aprendizaje (el puntaje mínimo global no se aplica).
+                </p>
+              )}
+            </div>
           </CardContent>
         </Card>
 
@@ -380,7 +438,7 @@ export function EvaluacionFormTemplate({
               </div>
             ) : null}
             <div className={defaultPreguntas && defaultPreguntas.length > 0 && preguntas === defaultPreguntas ? "mt-4" : ""}>
-              <JsonUploader
+              <JsonUploader codigosRA={[form.watch("codigoRA"), ...adicionales.map((r) => r.codigo.trim())].filter(Boolean)}
                 onPreguntasLoad={(p) => setPreguntas(p)}
                 onClear={() => setPreguntas(defaultPreguntas ?? [])}
               />

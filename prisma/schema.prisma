@@ -34,6 +34,8 @@ model Evaluacion {
   codigoCompetencia    String
   resultadoAprendizaje String
   codigoRA             String
+  // Additional RA of the same competencia: [{ codigo, nombre }]
+  resultadosAprendizaje Json       @default("[]")
   preguntas            Json
   activa               Boolean     @default(false)
   fechaInicio          DateTime?
@@ -129,6 +131,8 @@ model Resultado {
   totalPreguntas     Int
   tiempoUsado        Int
   respuestas         Json
+  // Per-RA scores of multi-RA attempts: [{ codigo, nombre, puntaje, aprobado }]
+  resultadosRA       Json?
   intento                Int        @default(1)
   esPrueba               Boolean    @default(false)
   incidenciasAntiplagio  Int        @default(0)
@@ -150,6 +154,8 @@ model SesionEvaluacion {
   fichaId      String
   iniciadoEn   DateTime @default(now())
   expiradoEn   DateTime
+  // Questions shown in this attempt: [{ id, codigoRA }]
+  preguntasPresentadas Json @default("[]")
 
   @@unique([cedula, evaluacionId, fichaId])
 }
