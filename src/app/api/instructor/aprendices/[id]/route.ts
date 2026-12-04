@@ -1,17 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireInstructor } from "@/lib/auth-utils";
 import { prisma } from "@/lib/prisma";
+import { setIntentosExtra } from "@/lib/asignaciones-db";
 import { z } from "zod";
 
 type Params = { params: Promise<{ id: string }> };
 
 async function getAprendizForInstructor(aprendizId: string, instructorId: string) {
   return prisma.aprendiz.findFirst({
-    where: {
-      id: aprendizId,
-      ficha: { evaluacion: { instructorId } },
-    },
-    include: { ficha: { select: { evaluacion: { select: { id: true } } } } },
+    where: { id: aprendizId, ficha: { instructorId } },
   });
 }
 
@@ -24,7 +21,9 @@ const editSchema = z.object({
   emailInstitucional: z.string().email().optional().or(z.literal("")).optional(),
   emailPersonal: z.string().email().optional().or(z.literal("")).optional(),
   tipoDocumento: z.string().min(2).optional(),
-  intentosExtra: z.number().int().min(0).optional(),
+  // Extra attempts apply to one evaluation
+  intentosExtra: z.number().int().min(0).max(20).optional(),
+  evaluacionId: z.string().max(100).optional().nullable(),
 });
 
 export async function PUT(req: NextRequest, { params }: Params) {
@@ -45,7 +44,19 @@ export async function PUT(req: NextRequest, { params }: Params) {
     );
   }
 
-  const { email, emailInstitucional, emailPersonal, ...rest } = parsed.data;
+  const { email, emailInstitucional, emailPersonal, intentosExtra, evaluacionId, ...rest } =
+    parsed.data;
+
+  if (intentosExtra !== undefined && evaluacionId) {
+    const evaluacion = await prisma.evaluacion.findFirst({
+      where: { id: evaluacionId, instructorId: session.user.instructorId },
+      select: { id: true },
+    });
+    if (!evaluacion) {
+      return NextResponse.json({ error: "Evaluación no encontrada" }, { status: 404 });
+    }
+    await setIntentosExtra(id, evaluacionId, intentosExtra);
+  }
   const updated = await prisma.aprendiz.update({
     where: { id },
     data: {
@@ -74,7 +85,7 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
   const resultadosCount = await prisma.resultado.count({
     where: {
       cedula: aprendiz.cedula,
-      evaluacionId: aprendiz.ficha.evaluacion.id,
+      fichaId: aprendiz.fichaId,
       esPrueba: false,
     },
   });

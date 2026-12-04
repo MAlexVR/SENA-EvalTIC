@@ -32,7 +32,7 @@ export default async function DashboardPage() {
         nombre: true,
         activa: true,
         resultados: { where: { esPrueba: false }, select: { puntaje: true, aprobado: true, cedula: true } },
-        fichas: { select: { _count: { select: { aprendices: true } } } },
+        asignaciones: { select: { fichaId: true, ficha: { select: { _count: { select: { aprendices: true } } } } } },
       },
       orderBy: { nombre: "asc" },
     }),
@@ -43,10 +43,13 @@ export default async function DashboardPage() {
   ]);
 
   // Métricas globales
-  const totalAprendices = evaluaciones.reduce(
-    (sum, ev) => sum + ev.fichas.reduce((s, f) => s + f._count.aprendices, 0),
-    0,
+  // A ficha shared by several evaluations counts once
+  const aprendicesPorFicha = new Map(
+    evaluaciones.flatMap((ev) =>
+      ev.asignaciones.map((a) => [a.fichaId, a.ficha._count.aprendices] as const),
+    ),
   );
+  const totalAprendices = [...aprendicesPorFicha.values()].reduce((s, n) => s + n, 0);
   // Presentadores = cédulas únicas con al menos un intento real (excluye modo prueba)
   const totalPresentadores = new Set(
     evaluaciones.flatMap((ev) => ev.resultados.map((r) => r.cedula)),
@@ -65,7 +68,7 @@ export default async function DashboardPage() {
   // Métricas por evaluación
   const statsEvaluaciones = evaluaciones.map((ev) => {
     const presentadores = new Set(ev.resultados.map((r) => r.cedula)).size;
-    const aprendices    = ev.fichas.reduce((s, f) => s + f._count.aprendices, 0);
+    const aprendices    = ev.asignaciones.reduce((s, a) => s + a.ficha._count.aprendices, 0);
     const aprobados     = new Set(ev.resultados.filter((r) => r.aprobado).map((r) => r.cedula)).size;
     const intentos      = ev.resultados.length;
     const tasa          = presentadores > 0 ? Math.round((aprobados / presentadores) * 100) : 0;

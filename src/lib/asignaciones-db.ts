@@ -1,0 +1,80 @@
+/**
+ * Database access for ficha ↔ evaluation assignments.
+ * No nested writes or upserts: the Neon HTTP adapter has no transactions.
+ */
+import { prisma } from "@/lib/prisma";
+import { resolverAsignacion, type Resolucion } from "@/lib/asignaciones";
+
+/** Every active assignment for a ficha number, flagged with the learner's enrollment. */
+async function buscarCandidatas(numero: string, cedula: string) {
+  const asignaciones = await prisma.asignacion.findMany({
+    where: { activa: true, evaluacion: { activa: true }, ficha: { numero } },
+    include: {
+      ficha: {
+        select: {
+          id: true,
+          numero: true,
+          programa: true,
+          aprendices: { where: { cedula } },
+        },
+      },
+      evaluacion: true,
+    },
+    orderBy: { creadoEn: "asc" },
+  });
+
+  return asignaciones.map((a) => ({
+    ...a,
+    inscrito: a.ficha.aprendices.length > 0,
+    aprendiz: a.ficha.aprendices[0],
+  }));
+}
+
+export type CandidataDB = Awaited<ReturnType<typeof buscarCandidatas>>[number];
+
+export async function resolverParaAprendiz(
+  numero: string,
+  cedula: string,
+  seleccionada?: string | null,
+): Promise<Resolucion<CandidataDB>> {
+  const candidatas = await buscarCandidatas(numero, cedula);
+  return resolverAsignacion(candidatas, new Date(), seleccionada);
+}
+
+/** Options shown to the learner when a ficha has several evaluations. */
+export function describirOpciones(opciones: CandidataDB[]) {
+  return opciones.map((o) => ({
+    asignacionId: o.id,
+    evaluacion: o.evaluacion.nombre,
+    competencia: o.evaluacion.competencia,
+    programa: o.ficha.programa,
+  }));
+}
+
+export const MENSAJE_NO_INSCRITO =
+  "No estás registrado en esta ficha. Verifica el número de ficha y tu cédula con tu instructor.";
+export const MENSAJE_SIN_ASIGNACION =
+  "Ficha no válida o sin evaluación activa. Verifica el número con tu instructor.";
+export const MENSAJE_NO_DISPONIBLE =
+  "La evaluación seleccionada ya no está disponible. Vuelve a verificar tu registro.";
+
+export async function getIntentosExtra(aprendizId: string, evaluacionId: string) {
+  const registro = await prisma.intentoExtra.findUnique({
+    where: { aprendizId_evaluacionId: { aprendizId, evaluacionId } },
+  });
+  return registro?.cantidad ?? 0;
+}
+
+export async function setIntentosExtra(
+  aprendizId: string,
+  evaluacionId: string,
+  cantidad: number,
+) {
+  const where = { aprendizId_evaluacionId: { aprendizId, evaluacionId } };
+  const registro = await prisma.intentoExtra.findUnique({ where });
+  if (registro) {
+    await prisma.intentoExtra.update({ where, data: { cantidad } });
+  } else {
+    await prisma.intentoExtra.create({ data: { aprendizId, evaluacionId, cantidad } });
+  }
+}

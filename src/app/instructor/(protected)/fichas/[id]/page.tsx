@@ -11,34 +11,48 @@ export const dynamic = "force-dynamic";
 
 interface Props {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ evaluacionId?: string }>;
 }
 
-export default async function FichaDetailPage({ params }: Props) {
+export default async function FichaDetailPage({ params, searchParams }: Props) {
   const session = await requireInstructor();
   const { id } = await params;
+  const { evaluacionId: solicitada } = await searchParams;
+  const { instructorId } = session.user;
 
   // Fetch ficha with ownership check
   const ficha = await prisma.ficha.findFirst({
-    where: { id, evaluacion: { instructorId: session.user.instructorId } },
+    where: { id, instructorId },
     include: {
-      evaluacion: {
-        select: {
-          id: true,
-          nombre: true,
-          competencia: true,
-          maxIntentos: true,
-          activa: true,
-          fechaInicio: true,
-          fechaFin: true,
-          config: true,
-        },
-      },
+      asignaciones: { orderBy: { creadoEn: "asc" }, select: { evaluacionId: true } },
     },
   });
 
   if (!ficha) notFound();
 
-  const evalConfig = ficha.evaluacion.config as { umbralAntiplagio?: { medio: number; alto: number } } | null;
+  // Assigned evaluations, plus unassigned ones that still hold results
+  const evaluaciones = await prisma.evaluacion.findMany({
+    where: {
+      instructorId,
+      OR: [
+        { asignaciones: { some: { fichaId: id } } },
+        { resultados: { some: { fichaId: id } } },
+      ],
+    },
+    select: { id: true, nombre: true, maxIntentos: true, config: true },
+    orderBy: { creadoEn: "asc" },
+  });
+  const asignadas = new Set(ficha.asignaciones.map((a) => a.evaluacionId));
+  const evaluacion =
+    evaluaciones.find((e) => e.id === solicitada) ??
+    evaluaciones.find((e) => asignadas.has(e.id)) ??
+    evaluaciones[0] ??
+    null;
+  // Every metric below is scoped to one evaluation ("" matches nothing)
+  const evaluacionId = evaluacion?.id ?? "";
+  const maxIntentos = evaluacion?.maxIntentos ?? 0;
+
+  const evalConfig = (evaluacion?.config ?? null) as { umbralAntiplagio?: { medio: number; alto: number } } | null;
   const umbralAntiplagio = {
     medio: evalConfig?.umbralAntiplagio?.medio ?? 3,
     alto: evalConfig?.umbralAntiplagio?.alto ?? 5,
@@ -47,12 +61,13 @@ export default async function FichaDetailPage({ params }: Props) {
   // Fetch aprendices with their result stats
   const aprendicesRaw = await prisma.aprendiz.findMany({
     where: { fichaId: id },
+    include: { intentosExtra: { where: { evaluacionId } } },
     orderBy: [{ apellidos: "asc" }, { nombres: "asc" }],
   });
 
   const resultadosPorCedula = await prisma.resultado.groupBy({
     by: ["cedula"],
-    where: { fichaId: id, esPrueba: false },
+    where: { fichaId: id, evaluacionId, esPrueba: false },
     _count: { id: true },
     _max: { presentadoEn: true },
   });
@@ -62,6 +77,7 @@ export default async function FichaDetailPage({ params }: Props) {
   const todosUltimosResultados = await prisma.resultado.findMany({
     where: {
       fichaId: id,
+      evaluacionId,
       esPrueba: false,
       cedula: { in: aprendicesRaw.map((a) => a.cedula) },
     },
@@ -94,9 +110,9 @@ export default async function FichaDetailPage({ params }: Props) {
       apellidos: a.apellidos,
       email: a.email,
       emailPersonal: a.emailPersonal,
-      intentosExtra: a.intentosExtra,
+      intentosExtra: a.intentosExtra[0]?.cantidad ?? 0,
       intentosUsados: intentosUsadosMap.get(a.cedula) ?? 0,
-      intentosPermitidos: ficha.evaluacion.maxIntentos + a.intentosExtra,
+      intentosPermitidos: maxIntentos + (a.intentosExtra[0]?.cantidad ?? 0),
       ultimoResultado: ultimo
         ? {
             id: ultimo.id,
@@ -112,7 +128,7 @@ export default async function FichaDetailPage({ params }: Props) {
 
   // Fetch resultados for this ficha
   const resultadosRaw = await prisma.resultado.findMany({
-    where: { fichaId: id },
+    where: { fichaId: id, evaluacionId },
     orderBy: { presentadoEn: "desc" },
     take: 200,
   });
@@ -150,7 +166,7 @@ export default async function FichaDetailPage({ params }: Props) {
       ? Math.round(realResultados.reduce((sum, r) => sum + r.puntaje, 0) / totalPresentaciones)
       : 0;
 
-  const exportExcelUrl = `/api/instructor/resultados/export-excel?fichaId=${id}`;
+  const exportExcelUrl = `/api/instructor/resultados/export-excel?fichaId=${id}&evaluacionId=${evaluacionId}`;
 
   return (
     <div className="space-y-6">
@@ -170,7 +186,7 @@ export default async function FichaDetailPage({ params }: Props) {
           </h1>
           <p className="text-sm text-sena-gray-dark/60 mt-0.5 truncate">{ficha.programa}</p>
           <p className="text-xs text-sena-gray-dark/40 mt-0.5 truncate">
-            Evaluación: {ficha.evaluacion.nombre}
+            {evaluacion ? `Evaluación: ${evaluacion.nombre}` : "Sin evaluaciones asignadas"}
           </p>
         </div>
         <Link href="/instructor/fichas">
@@ -180,6 +196,20 @@ export default async function FichaDetailPage({ params }: Props) {
           </Button>
         </Link>
       </div>
+
+      {/* Evaluation selector: metrics are never mixed between evaluations */}
+      {evaluaciones.length > 1 && (
+        <div className="flex flex-wrap gap-2">
+          {evaluaciones.map((e) => (
+            <Link key={e.id} href={`/instructor/fichas/${id}?evaluacionId=${e.id}`}>
+              <Button variant={e.id === evaluacionId ? "default" : "outline"} size="sm">
+                {e.nombre}
+                {!asignadas.has(e.id) && " (sin asignar)"}
+              </Button>
+            </Link>
+          ))}
+        </div>
+      )}
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -215,11 +245,13 @@ export default async function FichaDetailPage({ params }: Props) {
 
       {/* Tabs: Aprendices / Resultados */}
       <FichaDetailClient
+        key={evaluacionId}
         fichaId={id}
+        evaluacionId={asignadas.has(evaluacionId) ? evaluacionId : null}
         fichaNumero={ficha.numero}
         fichaPrograma={ficha.programa}
         aprendices={aprendices}
-        evaluacionMaxIntentos={ficha.evaluacion.maxIntentos}
+        evaluacionMaxIntentos={maxIntentos}
         resultados={resultados}
         exportExcelUrl={exportExcelUrl}
         umbralAntiplagio={umbralAntiplagio}

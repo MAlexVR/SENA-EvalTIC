@@ -4,11 +4,13 @@ import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { Resend } from "resend";
 import { safeDecrypt } from "@/lib/crypto";
+import { getEffectiveDates } from "@/lib/effective-dates";
 
 type Params = { params: Promise<{ id: string }> };
 
 const bodySchema = z.object({
   mensaje: z.string().max(2000).optional(),
+  evaluacionId: z.string().min(1).max(100),
 });
 
 const MESES = [
@@ -81,14 +83,21 @@ export async function POST(req: NextRequest, { params }: Params) {
   const session = await requireInstructor();
   const { id: fichaId } = await params;
 
-  // 1. Verificar que la ficha pertenece al instructor
-  const ficha = await prisma.ficha.findFirst({
-    where: { id: fichaId, evaluacion: { instructorId: session.user.instructorId } },
+  // 1. Parsear body
+  const rawBody = await req.json().catch(() => ({}));
+  const parsed = bodySchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Datos inválidos" }, { status: 400 });
+  }
+  const { mensaje, evaluacionId } = parsed.data;
+
+  // 2. Verificar que la ficha pertenece al instructor y tiene esa evaluación asignada
+  const asignacion = await prisma.asignacion.findFirst({
+    where: { fichaId, evaluacionId, ficha: { instructorId: session.user.instructorId } },
     select: {
-      numero: true,
-      programa: true,
       fechaInicio: true,
       fechaFin: true,
+      ficha: { select: { numero: true, programa: true } },
       evaluacion: {
         select: {
           nombre: true,
@@ -106,9 +115,10 @@ export async function POST(req: NextRequest, { params }: Params) {
     },
   });
 
-  if (!ficha) {
-    return NextResponse.json({ error: "Ficha no encontrada" }, { status: 404 });
+  if (!asignacion) {
+    return NextResponse.json({ error: "Asignación no encontrada" }, { status: 404 });
   }
+  const ficha = { ...asignacion.ficha, evaluacion: asignacion.evaluacion };
 
   const { resendApiKey } = ficha.evaluacion.instructor;
   if (!resendApiKey) {
@@ -117,14 +127,6 @@ export async function POST(req: NextRequest, { params }: Params) {
       { status: 422 },
     );
   }
-
-  // 2. Parsear body
-  const rawBody = await req.json().catch(() => ({}));
-  const parsed = bodySchema.safeParse(rawBody);
-  if (!parsed.success) {
-    return NextResponse.json({ error: "Datos inválidos" }, { status: 400 });
-  }
-  const { mensaje } = parsed.data;
 
   // 3. Obtener aprendices con emailPersonal
   const aprendices = await prisma.aprendiz.findMany({
@@ -147,9 +149,10 @@ export async function POST(req: NextRequest, { params }: Params) {
   const apiKey = safeDecrypt(resendApiKey);
   const resend = new Resend(apiKey);
 
-  // Usar fechas de la ficha si existen, si no las de la evaluación
-  const fechaInicio = formatFechaEsCO(ficha.fechaInicio ?? ficha.evaluacion.fechaInicio);
-  const fechaFin    = formatFechaEsCO(ficha.fechaFin    ?? ficha.evaluacion.fechaFin);
+  // Usar fechas de la asignación si existen, si no las de la evaluación
+  const efectivas = getEffectiveDates(asignacion, asignacion.evaluacion);
+  const fechaInicio = formatFechaEsCO(efectivas.fechaInicio);
+  const fechaFin    = formatFechaEsCO(efectivas.fechaFin);
 
   // 5. Enviar emails uno a uno (Neon HTTP no soporta transacciones, los envíos son independientes)
   let enviados = 0;

@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { APP_CONFIG } from "@/lib/config";
 import { prepareQuestionsForClient } from "@/lib/question-preparation";
-import { getEffectiveDates, isVigente } from "@/lib/effective-dates";
 import allQuestions from "@/data/preguntas.json";
 import fs from "fs";
 import path from "path";
@@ -15,7 +14,7 @@ const COMPLETED_EVALUATIONS_FILE = path.join(
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { cedula, ficha } = body;
+    const { cedula, ficha, asignacionId } = body;
 
     if (!cedula) {
       return NextResponse.json({ error: "Cédula requerida" }, { status: 400 });
@@ -32,73 +31,65 @@ export async function POST(request: Request) {
         );
       }
 
-      // 1. Buscar ficha con evaluación activa (y ficha activa)
-      const fichaDB = await prisma.ficha.findFirst({
-        where: {
-          numero: ficha,
-          activa: true,
-          evaluacion: { activa: true },
-        },
-        include: { evaluacion: true },
-      });
+      const {
+        resolverParaAprendiz,
+        describirOpciones,
+        getIntentosExtra,
+        MENSAJE_NO_INSCRITO,
+        MENSAJE_SIN_ASIGNACION,
+        MENSAJE_NO_DISPONIBLE,
+      } = await import("@/lib/asignaciones-db");
 
-      if (!fichaDB) {
+      // 1-3. Resolver la asignación (vigencia y roster) entre todas las fichas con ese número
+      const resolucion = await resolverParaAprendiz(ficha, cedula, asignacionId);
+
+      if (resolucion.tipo === "sin_asignacion") {
+        return NextResponse.json({ error: MENSAJE_SIN_ASIGNACION }, { status: 404 });
+      }
+      if (resolucion.tipo === "fuera_de_vigencia") {
+        const { reason, fecha } = resolucion.vigencia;
         return NextResponse.json(
           {
             error:
-              "Ficha no válida o sin evaluación activa. Verifica el número con tu instructor.",
-          },
-          { status: 404 },
-        );
-      }
-
-      // 2. Validar fechas de vigencia usando fechas efectivas (ficha overrides evaluación)
-      const now = new Date();
-      const eff = getEffectiveDates(fichaDB, fichaDB.evaluacion);
-      const vigencia = isVigente(eff, now);
-
-      if (!vigencia.ok) {
-        if (vigencia.reason === "antes") {
-          return NextResponse.json(
-            {
-              error: `La evaluación aún no está disponible. Fecha de inicio: ${vigencia.fecha.toLocaleDateString("es-CO")}.`,
-            },
-            { status: 403 },
-          );
-        }
-        return NextResponse.json(
-          {
-            error: `La evaluación finalizó el ${vigencia.fecha.toLocaleDateString("es-CO")}.`,
+              reason === "antes"
+                ? `La evaluación aún no está disponible. Fecha de inicio: ${fecha.toLocaleDateString("es-CO")}.`
+                : `La evaluación finalizó el ${fecha.toLocaleDateString("es-CO")}.`,
           },
           { status: 403 },
         );
       }
-
-      // 3. Validar aprendiz en roster
-      const aprendiz = await prisma.aprendiz.findUnique({
-        where: { cedula_fichaId: { cedula, fichaId: fichaDB.id } },
-      });
-      if (!aprendiz) {
+      if (resolucion.tipo === "no_inscrito") {
         return NextResponse.json(
-          {
-            error:
-              "No estás registrado en esta ficha. Verifica el número de ficha y tu cédula con tu instructor.",
-            notInRoster: true,
-          },
+          { error: MENSAJE_NO_INSCRITO, notInRoster: true },
           { status: 403 },
         );
       }
+      if (resolucion.tipo === "no_disponible") {
+        return NextResponse.json({ error: MENSAJE_NO_DISPONIBLE }, { status: 403 });
+      }
+      if (resolucion.tipo === "elegir") {
+        return NextResponse.json(
+          {
+            error: "Tienes varias evaluaciones disponibles. Selecciona una.",
+            opciones: describirOpciones(resolucion.opciones),
+          },
+          { status: 409 },
+        );
+      }
+
+      const { evaluacion, aprendiz, ficha: fichaDB } = resolucion.asignacion;
+      const evaluacionId = evaluacion.id;
 
       // 4. Contar intentos usados (excluir pruebas del instructor)
       const intentosUsados = await prisma.resultado.count({
-        where: { cedula, evaluacionId: fichaDB.evaluacionId, esPrueba: false },
+        where: { cedula, evaluacionId, esPrueba: false },
       });
       const intentosPermitidos =
-        fichaDB.evaluacion.maxIntentos + aprendiz.intentosExtra;
+        evaluacion.maxIntentos + (await getIntentosExtra(aprendiz.id, evaluacionId));
 
       if (intentosUsados >= intentosPermitidos && process.env.NODE_ENV !== "development") {
         const ultimoIntento = await prisma.resultado.findFirst({
-          where: { cedula, evaluacionId: fichaDB.evaluacionId, esPrueba: false },
+          where: { cedula, evaluacionId, esPrueba: false },
           orderBy: { presentadoEn: "desc" },
         });
         return NextResponse.json({
@@ -116,14 +107,14 @@ export async function POST(request: Request) {
       }
 
       // 4. Preparar preguntas desde la evaluación en DB
-      const config = fichaDB.evaluacion.config as {
+      const config = evaluacion.config as {
         timeLimitMinutes: number;
         passingScorePercentage: number;
         distribucionPreguntas: Record<string, number>;
         aleatorizarOpciones: boolean;
         umbralAntiplagio?: { medio: number; alto: number };
       };
-      const banco = fichaDB.evaluacion.preguntas as any[];
+      const banco = evaluacion.preguntas as any[];
       const preguntasCliente = prepareQuestionsForClient(
         banco,
         config.distribucionPreguntas,
@@ -139,11 +130,11 @@ export async function POST(request: Request) {
         where: {
           cedula_evaluacionId_fichaId: {
             cedula,
-            evaluacionId: fichaDB.evaluacionId,
+            evaluacionId,
             fichaId: fichaDB.id,
           },
         },
-        create: { cedula, evaluacionId: fichaDB.evaluacionId, fichaId: fichaDB.id, expiradoEn },
+        create: { cedula, evaluacionId, fichaId: fichaDB.id, expiradoEn },
         update: { iniciadoEn: new Date(), expiradoEn },
       });
 
@@ -152,7 +143,7 @@ export async function POST(request: Request) {
         preguntas: preguntasCliente,
         tiempoLimite: config.timeLimitMinutes * 60,
         fichaId: fichaDB.id,
-        evaluacionId: fichaDB.evaluacionId,
+        evaluacionId,
         intentoNumero: intentosUsados + 1,
         umbralAntiplagio: config.umbralAntiplagio ?? { medio: 3, alto: 5 },
         aprendizInfo: {
@@ -161,8 +152,8 @@ export async function POST(request: Request) {
           tipoDocumento: aprendiz.tipoDocumento,
           email: aprendiz.email,
           programa: fichaDB.programa,
-          competencia: fichaDB.evaluacion.competencia,
-          resultadoAprendizaje: fichaDB.evaluacion.resultadoAprendizaje,
+          competencia: evaluacion.competencia,
+          resultadoAprendizaje: evaluacion.resultadoAprendizaje,
         },
       });
     }

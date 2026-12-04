@@ -220,9 +220,12 @@ export async function POST(request: NextRequest) {
       if (fichaId) {
         const aprendizData = await prisma.aprendiz.findUnique({
           where: { cedula_fichaId: { cedula, fichaId } },
-          select: { intentosExtra: true },
+          select: { id: true },
         });
-        intentosExtra = aprendizData?.intentosExtra ?? 0;
+        if (aprendizData) {
+          const { getIntentosExtra } = await import("@/lib/asignaciones-db");
+          intentosExtra = await getIntentosExtra(aprendizData.id, evaluacionId);
+        }
       }
 
       const intentosPermitidos = (evaluacion.maxIntentos ?? 1) + intentosExtra;

@@ -12,7 +12,7 @@ Sistema interactivo de evaluación técnica en línea para aprendices del **SENA
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | **Evaluación dinámica**     | Preguntas aleatorias del banco (configurable: sel. única, sel. múltiple, emparejamiento)                                   |
 | **Validación por cédula**   | Flujo de dos pasos: validar cédula + ficha → confirmar datos → iniciar                                                      |
-| **Control de intentos**     | Máx. intentos configurables por evaluación + intentos extra por aprendiz; se persisten en Neon Postgres                     |
+| **Control de intentos**     | Máx. intentos configurables por evaluación + intentos extra por aprendiz y evaluación; se persisten en Neon Postgres                     |
 | **Sin retroceso**           | Una vez respondida una pregunta y avanzado, no es posible regresar                                                          |
 | **Temporizador**            | Límite configurable en minutos con cuenta regresiva visible                                                                  |
 | **Calificación automática** | Puntaje sobre 100 — nota de corte configurable (65 % por defecto)                                                           |
@@ -56,7 +56,7 @@ Sistema interactivo de evaluación técnica en línea para aprendices del **SENA
 
 ```
 prisma/
-├── schema.prisma             # Modelos DB: Instructor, Evaluacion, Ficha, Aprendiz, Resultado
+├── schema.prisma             # Modelos DB: Instructor, Evaluacion, Ficha, Asignacion, Aprendiz, Resultado
 ├── seed.ts                   # Crea el primer instructor + evaluación inicial
 └── migrations/               # Historial de migraciones
 
@@ -83,7 +83,7 @@ src/
 │       │   ├── finalizar/             # Registra resultado (o descarta si esPrueba)
 │       │   ├── validar-aprendiz/      # GET: busca aprendiz en roster por cédula+ficha; retorna ultimoResultadoId si agotó intentos
 │       │   ├── pdf-resultado/[id]/    # GET público: datos PDF del resultado (verificado por cédula)
-│       │   └── validar-ficha/         # GET: valida que la ficha tenga evaluación activa
+│       │   └── validar-ficha/         # GET: valida que la ficha tenga alguna evaluación asignada y vigente
 │       └── instructor/
 │           ├── evaluaciones/          # CRUD + toggle activa
 │           │   └── [id]/
@@ -134,14 +134,18 @@ public/
 ## Modelos de Base de Datos
 
 ```prisma
-Instructor      → tiene Evaluacion[]
-Evaluacion      → tiene Ficha[], Resultado[]  (maxIntentos configurable)
-Ficha           → tiene Aprendiz[], Resultado[]  (cascade delete: eliminar ficha borra aprendices y resultados)
-Aprendiz        → cédula + intentosExtra por ficha
+Instructor      → tiene Evaluacion[], Ficha[]
+Evaluacion      → tiene Asignacion[], Resultado[]  (maxIntentos configurable)
+Ficha           → tiene Aprendiz[], Asignacion[], Resultado[]  (número único por instructor)
+Asignacion      → ficha + evaluación, con activa, fechaInicio y fechaFin
+Aprendiz        → cédula por ficha
+IntentoExtra    → intentos extra por aprendiz y evaluación
 Resultado       → intento (1,2,3...) + esPrueba (true/false)
 AppConfig       → clave/valor para configuración global (ej: senderEmail)
 ```
 
+- **Ficha compartida**: la ficha y sus aprendices se registran una sola vez y se asignan a varias evaluaciones.
+- **Borrados**: quitar una asignación o eliminar una evaluación nunca borra fichas ni aprendices; una evaluación con resultados no se puede eliminar. Eliminar una ficha sí borra sus aprendices y resultados.
 - **Aprendiz**: los aprendices deben estar pre-cargados en la ficha antes de poder presentar la evaluación.
 - **Resultado.intento**: permite múltiples intentos (`@@unique([cedula, evaluacionId, intento])`).
 - **Resultado.esPrueba**: si `true`, el resultado no se registró desde el flujo de aprendiz.
@@ -207,8 +211,8 @@ ENCRYPTION_KEY=<64-hex-chars>
 ### 4. Migrar la base de datos y crear el primer instructor
 
 ```bash
-# Aplica el esquema en Neon (entorno sin TTY como CI o Git Bash)
-npx prisma db push
+# Crea el esquema en una base de datos vacía (migración base)
+npx prisma migrate deploy
 
 # Genera el cliente TypeScript
 npx prisma generate
@@ -217,7 +221,7 @@ npx prisma generate
 npx prisma db seed
 ```
 
-> En entornos interactivos (terminal estándar) puedes usar `npx prisma migrate dev --name init` en lugar de `db push`.
+> La migración base crea el esquema completo desde cero. No migra datos de versiones anteriores: no la apliques sobre una base de datos existente.
 
 **Credenciales del seed:**
 - Email: valor de `INSTRUCTOR_SEED_EMAIL` en `.env.local`
@@ -259,17 +263,19 @@ Acceso en `/instructor/login`. Incluye enlace **← Volver al inicio** para regr
 - Activar/desactivar + fechas de vigencia por evaluación
 
 ### Fichas
-- CRUD completo (crear, editar, eliminar)
+- CRUD completo (crear, editar, eliminar); la ficha y sus aprendices se registran una sola vez
+- **Asignar evaluaciones** a una ficha existente o al crearla, quitar asignaciones sin perder aprendices ni resultados
 - Número de ficha con link al **detalle de ficha** (`/instructor/fichas/[id]`)
-- Activar/desactivar por ficha independientemente de la evaluación
+- Activar/desactivar y fechas de vigencia por asignación (ficha + evaluación)
 
 ### Detalle de Ficha (`/instructor/fichas/[id]`)
+- Selector de evaluación: métricas, intentos y resultados se muestran por evaluación
 - **4 métricas**: total aprendices, presentaciones, tasa aprobación, promedio puntaje
 - **Tab Aprendices**: tabla con cédula, nombre, intentos (X/Y), último resultado e **integridad** (badge Normal/Bajo/Medio/Alto según umbrales configurados)
   - Agregar aprendiz individual
   - Importar desde Excel SOFIA Plus (detección automática de columnas)
   - Descargar plantilla `.xlsx`
-  - Conceder intentos extra (+1) por aprendiz
+  - Conceder intentos extra (+1) por aprendiz en la evaluación seleccionada
   - Editar/eliminar aprendices
   - Descargar informe PDF del último intento por aprendiz (ícono ↓)
   - **Notificar aprendices** (botón 🔔): envía convocatoria solo a los aprendices de esa ficha con mensaje personalizado opcional; el instructor recibe copia del resumen
@@ -293,8 +299,8 @@ Acceso en `/instructor/login`. Incluye enlace **← Volver al inicio** para regr
 ## Flujo del Aprendiz
 
 1. Va a la raíz `/`
-2. Selecciona ficha en el dropdown (solo fichas activas con evaluación dentro de vigencia)
-3. Ingresa su número de cédula → sistema valida contra el roster
+2. Selecciona ficha en el dropdown (solo fichas con alguna evaluación asignada, activa y dentro de vigencia)
+3. Ingresa su número de cédula → sistema valida contra el roster; si tiene varias evaluaciones disponibles, elige una
 4. Ve pantalla de confirmación con nombre, ficha, competencia, RA e intentos restantes
 5. Ingresa (o confirma) su correo
 6. Inicia evaluación → responde preguntas → finaliza

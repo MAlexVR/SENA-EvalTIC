@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
@@ -26,12 +26,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2, PlusCircle } from "lucide-react";
 import { localInputToISO } from "@/lib/effective-dates";
 
+const SIN_ASIGNAR = "ninguna";
+
 const fichaSchema = z
   .object({
     numero: z.string().min(4, "El número de ficha debe tener al menos 4 caracteres"),
     programa: z.string().min(4, "Ingresa el nombre del programa"),
     descripcion: z.string().optional(),
-    evaluacionId: z.string().min(1, "Selecciona una evaluación"),
+    evaluacionId: z.string().optional(),
     fechaInicio: z.string().optional().nullable(),
     fechaFin: z.string().optional().nullable(),
   })
@@ -74,6 +76,9 @@ export function FichaFormInline({ evaluaciones }: FichaFormInlineProps) {
     },
   });
 
+  const evaluacionId = useWatch({ control: form.control, name: "evaluacionId" });
+  const asigna = !!evaluacionId && evaluacionId !== SIN_ASIGNAR;
+
   const onSubmit = async (values: FichaFormValues) => {
     setError(null);
     setSuccess(false);
@@ -85,8 +90,9 @@ export function FichaFormInline({ evaluaciones }: FichaFormInlineProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...values,
-          fechaInicio: localInputToISO(values.fechaInicio),
-          fechaFin: localInputToISO(values.fechaFin),
+          evaluacionId: asigna ? values.evaluacionId : null,
+          fechaInicio: asigna ? localInputToISO(values.fechaInicio) : null,
+          fechaFin: asigna ? localInputToISO(values.fechaFin) : null,
         }),
       });
 
@@ -150,7 +156,7 @@ export function FichaFormInline({ evaluaciones }: FichaFormInlineProps) {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className="font-semibold text-sena-blue text-xs">
-                      Evaluación *
+                      Asignar a evaluación (opcional)
                     </FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
@@ -159,6 +165,7 @@ export function FichaFormInline({ evaluaciones }: FichaFormInlineProps) {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
+                        <SelectItem value={SIN_ASIGNAR}>Sin asignar por ahora</SelectItem>
                         {evaluaciones.map((ev) => (
                           <SelectItem key={ev.id} value={ev.id}>
                             {ev.nombre}
@@ -202,7 +209,8 @@ export function FichaFormInline({ evaluaciones }: FichaFormInlineProps) {
               />
             </div>
 
-            {/* Fechas opcionales por ficha */}
+            {/* Fechas opcionales de la asignación */}
+            {asigna && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
               <FormField
                 control={form.control}
@@ -243,10 +251,11 @@ export function FichaFormInline({ evaluaciones }: FichaFormInlineProps) {
                 )}
               />
             </div>
+            )}
             <div className="mt-4 flex justify-end">
               <Button
                 type="submit"
-                disabled={isSaving || evaluaciones.length === 0}
+                disabled={isSaving}
                 className="bg-sena-green hover:bg-sena-green-dark text-white font-bold gap-2 shadow-sm"
               >
                 {isSaving ? (
@@ -257,11 +266,6 @@ export function FichaFormInline({ evaluaciones }: FichaFormInlineProps) {
                 {isSaving ? "Guardando..." : "Crear ficha"}
               </Button>
             </div>
-            {evaluaciones.length === 0 && (
-              <p className="mt-2 text-xs text-amber-600 text-right">
-                Crea al menos una evaluación antes de registrar fichas.
-              </p>
-            )}
           </form>
         </Form>
       </CardContent>

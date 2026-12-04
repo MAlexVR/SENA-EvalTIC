@@ -46,9 +46,17 @@ interface FormularioRegistroProps {
   fichas?: FichaOption[];
 }
 
-type Step = "lookup" | "found" | "not_found" | "starting";
+type Step = "lookup" | "choose" | "found" | "not_found" | "starting";
+
+interface OpcionEvaluacion {
+  asignacionId: string;
+  evaluacion: string;
+  competencia: string;
+  programa: string;
+}
 
 interface AprendizEncontrado {
+  asignacionId: string;
   nombres: string;
   apellidos: string;
   tipoDocumento: string;
@@ -85,6 +93,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
   const [email, setEmail] = useState("");
   const [startError, setStartError] = useState<string | null>(null);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [opciones, setOpciones] = useState<OpcionEvaluacion[]>([]);
 
   const iniciarEvaluacion = useEvaluacionStore((s) => s.iniciarEvaluacion);
   const setDatosAprendiz = useEvaluacionStore((s) => s.setDatosAprendiz);
@@ -95,15 +104,22 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
   }
 
   // ── Step 1: Lookup ─────────────────────────────────────────────────────────
-  const handleLookup = async () => {
+  const handleLookup = async (asignacionId?: string) => {
     if (!fichaSeleccionada || !cedula.trim()) return;
     setLookupLoading(true);
     setLookupError(null);
     try {
       const res = await fetch(
-        `/api/evaluacion/validar-aprendiz?cedula=${encodeURIComponent(cedula.trim())}&ficha=${encodeURIComponent(fichaSeleccionada)}`
+        `/api/evaluacion/validar-aprendiz?cedula=${encodeURIComponent(cedula.trim())}&ficha=${encodeURIComponent(fichaSeleccionada)}` +
+          (asignacionId ? `&asignacion=${encodeURIComponent(asignacionId)}` : "")
       );
       const data = await res.json();
+
+      if (data.opciones) {
+        setOpciones(data.opciones);
+        setStep("choose");
+        return;
+      }
 
       if (!data.encontrado) {
         setLookupError(data.error ?? "No se encontró el registro");
@@ -137,6 +153,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
         body: JSON.stringify({
           cedula: cedula.trim(),
           ficha: fichaSeleccionada,
+          asignacionId: aprendiz.asignacionId,
         }),
       });
       const data = await res.json();
@@ -298,13 +315,54 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
           )}
 
           <Button
-            onClick={handleLookup}
+            onClick={() => handleLookup()}
             disabled={lookupLoading || !fichaSeleccionada || !cedula.trim()}
             className="w-full bg-sena-green hover:bg-sena-green-dark text-white font-bold py-6 text-base shadow-md gap-2"
           >
             {lookupLoading && <Loader2 className="w-5 h-5 animate-spin" />}
             {lookupLoading ? "Verificando..." : "Buscar mi registro"}
             {!lookupLoading && <ChevronRight className="w-5 h-5" />}
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // ── Render: Choose evaluation (several available) ─────────────────────────
+  if (step === "choose") {
+    return (
+      <Card className="w-full max-w-2xl mx-auto shadow-lg border-t-4 border-t-sena-green animate-slideUpAndFade">
+        <CardHeader className="text-center space-y-2">
+          <CardTitle className="text-xl text-sena-blue font-bold">
+            Selecciona tu evaluación
+          </CardTitle>
+          <CardDescription>
+            La ficha {fichaSeleccionada} tiene varias evaluaciones disponibles.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {opciones.map((o) => (
+            <Button
+              key={o.asignacionId}
+              variant="outline"
+              disabled={lookupLoading}
+              onClick={() => handleLookup(o.asignacionId)}
+              className="w-full h-auto justify-between gap-3 py-3 text-left whitespace-normal border-sena-blue/30"
+            >
+              <span>
+                <span className="block font-bold text-sena-blue">{o.evaluacion}</span>
+                <span className="block text-xs text-sena-gray-dark/60">{o.competencia}</span>
+              </span>
+              <ChevronRight className="w-4 h-4 shrink-0" />
+            </Button>
+          ))}
+          <Button
+            variant="outline"
+            onClick={() => setStep("lookup")}
+            disabled={lookupLoading}
+            className="gap-1"
+          >
+            <ArrowLeft className="w-4 h-4" /> Volver
           </Button>
         </CardContent>
       </Card>

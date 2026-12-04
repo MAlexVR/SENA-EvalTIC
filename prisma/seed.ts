@@ -82,19 +82,28 @@ async function main() {
     });
   }
 
-  const fichaExiste = await prisma.ficha.findFirst({
-    where: { id: "seed-ficha-001" },
+  let ficha = await prisma.ficha.findFirst({
+    where: { instructorId: instructor.id, numero: "2501234" },
   });
-  if (!fichaExiste) {
-    await prisma.ficha.create({
+  if (!ficha) {
+    ficha = await prisma.ficha.create({
       data: {
         id: "seed-ficha-001",
         numero: "2501234",
         programa:
           "Tecnólogo en Implementación de Infraestructura de Tecnologías de la Información y las Comunicaciones",
         descripcion: "Ficha de ejemplo creada por el seed",
-        evaluacionId: evaluacion.id,
+        instructorId: instructor.id,
       },
+    });
+  }
+
+  const asignacionExiste = await prisma.asignacion.findFirst({
+    where: { fichaId: ficha.id, evaluacionId: evaluacion.id },
+  });
+  if (!asignacionExiste) {
+    await prisma.asignacion.create({
+      data: { fichaId: ficha.id, evaluacionId: evaluacion.id },
     });
   }
 

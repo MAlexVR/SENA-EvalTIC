@@ -7,28 +7,15 @@ interface Params {
   params: Promise<{ id: string }>;
 }
 
-const editarFichaSchema = z
-  .object({
-    numero: z.string().min(1).max(20).optional(),
-    programa: z.string().min(3).max(300).optional(),
-    descripcion: z.string().max(500).optional().nullable(),
-    fechaInicio: z.string().optional().nullable(),
-    fechaFin: z.string().optional().nullable(),
-  })
-  .refine(
-    (d) => {
-      if (d.fechaInicio && d.fechaFin) return new Date(d.fechaFin) >= new Date(d.fechaInicio);
-      return true;
-    },
-    { message: "fechaFin debe ser igual o posterior a fechaInicio", path: ["fechaFin"] },
-  );
+const editarFichaSchema = z.object({
+  numero: z.string().min(1).max(20).optional(),
+  programa: z.string().min(3).max(300).optional(),
+  descripcion: z.string().max(500).optional().nullable(),
+});
 
 async function getFichaOrFail(id: string, instructorId: string) {
   return prisma.ficha.findFirst({
-    where: {
-      id,
-      evaluacion: { instructorId },
-    },
+    where: { id, instructorId },
   });
 }
 
@@ -51,7 +38,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
       );
     }
 
-    const { numero, programa, descripcion, fechaInicio, fechaFin } = parsed.data;
+    const { numero, programa, descripcion } = parsed.data;
 
     const updated = await prisma.ficha.update({
       where: { id },
@@ -59,14 +46,14 @@ export async function PUT(req: NextRequest, { params }: Params) {
         ...(numero && { numero }),
         ...(programa && { programa }),
         descripcion: descripcion ?? null,
-        // undefined → no modificar; null/"" → limpiar la fecha (quitar override)
-        fechaInicio: fechaInicio !== undefined ? (fechaInicio ? new Date(fechaInicio) : null) : undefined,
-        fechaFin: fechaFin !== undefined ? (fechaFin ? new Date(fechaFin) : null) : undefined,
       },
     });
 
     return NextResponse.json(updated);
-  } catch {
+  } catch (err: unknown) {
+    if (err && typeof err === "object" && "code" in err && err.code === "P2002") {
+      return NextResponse.json({ error: "Ya existe una ficha con ese número" }, { status: 409 });
+    }
     return NextResponse.json({ error: "Error al actualizar la ficha" }, { status: 500 });
   }
 }

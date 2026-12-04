@@ -55,6 +55,7 @@ interface AprendicesTableProps {
   aprendices: AprendizRow[];
   evaluacionMaxIntentos: number;
   fichaId: string;
+  evaluacionId: string | null;
   fichaNumero: string;
   fichaPrograma: string;
   umbralAntiplagio?: { medio: number; alto: number };
@@ -64,6 +65,7 @@ export function AprendicesTable({
   aprendices,
   evaluacionMaxIntentos,
   fichaId,
+  evaluacionId,
   fichaNumero,
   fichaPrograma,
   umbralAntiplagio,
@@ -103,7 +105,7 @@ export function AprendicesTable({
       const res = await fetch(`/api/instructor/fichas/${fichaId}/notificar`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mensaje: notificarMensaje.trim() || undefined }),
+        body: JSON.stringify({ mensaje: notificarMensaje.trim() || undefined, evaluacionId }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -145,7 +147,7 @@ export function AprendicesTable({
       const res = await fetch(`/api/instructor/aprendices/${editingAprendiz.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(editForm),
+        body: JSON.stringify({ ...editForm, evaluacionId }),
       });
       if (!res.ok) {
         const d = await res.json();
@@ -165,7 +167,7 @@ export function AprendicesTable({
       await fetch(`/api/instructor/aprendices/${a.id}/intentos`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ intentosExtra: a.intentosExtra + 1 }),
+        body: JSON.stringify({ intentosExtra: a.intentosExtra + 1, evaluacionId }),
       });
       router.refresh();
     } finally {
@@ -289,6 +291,7 @@ export function AprendicesTable({
           <Button
             variant="outline"
             size="sm"
+            disabled={!evaluacionId}
             className="gap-1.5 border-sena-blue/30 text-sena-blue hover:bg-sena-blue/5"
             onClick={() => {
               setNotificarResult(null);
@@ -426,7 +429,7 @@ export function AprendicesTable({
                         title="Conceder +1 intento"
                         className="h-8 px-2 text-amber-600 hover:bg-amber-50 text-xs"
                         onClick={() => handleGrantAttempt(a)}
-                        disabled={grantingId === a.id}
+                        disabled={!evaluacionId || grantingId === a.id}
                       >
                         {grantingId === a.id ? <Loader2 size={12} className="animate-spin" /> : "+1"}
                       </Button>
@@ -503,6 +506,7 @@ export function AprendicesTable({
                 onChange={(e) => setEditForm((f) => ({ ...f, emailPersonal: e.target.value }))}
                 placeholder="correo@gmail.com" />
             </div>
+            {evaluacionId && (
             <div className="grid gap-1.5">
               <Label className="text-xs font-semibold text-sena-blue">
                 Intentos extra (sobre el máximo de la evaluación = {evaluacionMaxIntentos})
@@ -515,6 +519,7 @@ export function AprendicesTable({
                 }
               />
             </div>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditingAprendiz(null)} disabled={saving}>

@@ -92,13 +92,13 @@ export async function POST(req: NextRequest, { params }: Params) {
       instructor: {
         select: { email: true, resendApiKey: true },
       },
-      fichas: {
+      asignaciones: {
         take: 1,
+        orderBy: { creadoEn: "asc" },
         select: {
-          numero: true,
-          programa: true,
           fechaInicio: true,
           fechaFin: true,
+          ficha: { select: { numero: true, programa: true } },
         },
       },
     },
@@ -133,9 +133,10 @@ export async function POST(req: NextRequest, { params }: Params) {
   const resend = new Resend(apiKey);
 
   // 4. Enviar correo de convocatoria solo al instructor
-  const ficha = evaluacion.fichas[0];
-  const fechaInicio = formatFechaEsCO(ficha?.fechaInicio ?? evaluacion.fechaInicio);
-  const fechaFin    = formatFechaEsCO(ficha?.fechaFin    ?? evaluacion.fechaFin);
+  const asignacion = evaluacion.asignaciones[0];
+  const ficha = asignacion?.ficha;
+  const fechaInicio = formatFechaEsCO(asignacion?.fechaInicio ?? evaluacion.fechaInicio);
+  const fechaFin    = formatFechaEsCO(asignacion?.fechaFin    ?? evaluacion.fechaFin);
 
   const html = buildHtmlNotificacion({
     nombres:          "Aprendiz Ejemplo",

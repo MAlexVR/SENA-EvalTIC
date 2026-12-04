@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireInstructor } from "@/lib/auth-utils";
 import { prisma } from "@/lib/prisma";
+import { setIntentosExtra } from "@/lib/asignaciones-db";
 import { z } from "zod";
 
 type Params = { params: Promise<{ id: string }> };
 
 const schema = z.object({
   intentosExtra: z.number().int().min(0).max(20),
+  evaluacionId: z.string().min(1).max(100),
 });
 
 export async function PATCH(req: NextRequest, { params }: Params) {
@@ -14,8 +16,8 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   const { id } = await params;
 
   const aprendiz = await prisma.aprendiz.findFirst({
-    where: { id, ficha: { evaluacion: { instructorId: session.user.instructorId } } },
-    select: { id: true, cedula: true, nombres: true, apellidos: true, intentosExtra: true },
+    where: { id, ficha: { instructorId: session.user.instructorId } },
+    select: { id: true, cedula: true, nombres: true, apellidos: true },
   });
 
   if (!aprendiz) {
@@ -31,11 +33,16 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     );
   }
 
-  const updated = await prisma.aprendiz.update({
-    where: { id },
-    data: { intentosExtra: parsed.data.intentosExtra },
-    select: { id: true, cedula: true, nombres: true, apellidos: true, intentosExtra: true },
+  const { intentosExtra, evaluacionId } = parsed.data;
+  const evaluacion = await prisma.evaluacion.findFirst({
+    where: { id: evaluacionId, instructorId: session.user.instructorId },
+    select: { id: true },
   });
+  if (!evaluacion) {
+    return NextResponse.json({ error: "Evaluación no encontrada" }, { status: 404 });
+  }
 
-  return NextResponse.json(updated);
+  await setIntentosExtra(id, evaluacionId, intentosExtra);
+
+  return NextResponse.json({ ...aprendiz, intentosExtra });
 }

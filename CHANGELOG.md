@@ -5,6 +5,16 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el v
 
 ---
 
+## [Unreleased]
+
+### Changed
+- **Cambio incompatible**: las fichas pertenecen al instructor y se asignan a varias evaluaciones sin volver a registrar aprendices; activación y fechas son por asignación y los intentos extra por aprendiz y evaluación
+- El aprendiz elige la evaluación cuando su ficha tiene varias disponibles
+- Eliminar una evaluación ya no elimina fichas ni aprendices, y se rechaza si tiene resultados
+- Las migraciones se reemplazan por una migración base: se requiere una base de datos vacía
+
+---
+
 ## [1.5.3] - 2026-05-22
 
 ### Fixed

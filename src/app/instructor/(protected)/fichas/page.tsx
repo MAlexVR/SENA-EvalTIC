@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { requireInstructor } from "@/lib/auth-utils";
 import { prisma } from "@/lib/prisma";
 import { FichasTable } from "@/components/organisms/FichasTable";
@@ -14,20 +13,21 @@ export const metadata = {
 export default async function FichasPage() {
   const session = await requireInstructor();
 
-  // Get all fichas for evaluaciones owned by this instructor
   const fichas = await prisma.ficha.findMany({
-    where: {
-      evaluacion: { instructorId: session.user.instructorId },
-    },
+    where: { instructorId: session.user.instructorId },
     include: {
-      evaluacion: {
-        select: { id: true, nombre: true, activa: true, fechaInicio: true, fechaFin: true },
+      asignaciones: {
+        orderBy: { creadoEn: "asc" },
+        include: {
+          evaluacion: {
+            select: { id: true, nombre: true, activa: true, fechaInicio: true, fechaFin: true },
+          },
+        },
       },
       _count: { select: { resultados: true, aprendices: true } },
     },
     orderBy: { creadoEn: "desc" },
   });
-  // fichas incluye: fechaInicio, fechaFin a nivel ficha (nuevos campos)
 
   // Get evaluaciones for the select in the form
   const evaluaciones = await prisma.evaluacion.findMany({
@@ -37,15 +37,21 @@ export default async function FichasPage() {
   });
 
   const serializedFichas = fichas.map((f) => ({
-    ...f,
-    creadoEn: f.creadoEn.toISOString(),
-    fechaInicio: f.fechaInicio?.toISOString() ?? null,
-    fechaFin: f.fechaFin?.toISOString() ?? null,
-    evaluacion: {
-      ...f.evaluacion,
-      fechaInicio: f.evaluacion.fechaInicio?.toISOString() ?? null,
-      fechaFin: f.evaluacion.fechaFin?.toISOString() ?? null,
-    },
+    id: f.id,
+    numero: f.numero,
+    programa: f.programa,
+    descripcion: f.descripcion,
+    _count: f._count,
+    asignaciones: f.asignaciones.map((a) => ({
+      activa: a.activa,
+      fechaInicio: a.fechaInicio?.toISOString() ?? null,
+      fechaFin: a.fechaFin?.toISOString() ?? null,
+      evaluacion: {
+        ...a.evaluacion,
+        fechaInicio: a.evaluacion.fechaInicio?.toISOString() ?? null,
+        fechaFin: a.evaluacion.fechaFin?.toISOString() ?? null,
+      },
+    })),
   }));
 
   return (
@@ -55,7 +61,7 @@ export default async function FichasPage() {
         <div>
           <h1 className="text-2xl font-black text-sena-blue">Fichas</h1>
           <p className="text-sm text-sena-gray-dark/60 mt-0.5">
-            Asocia fichas de formación a evaluaciones activas.
+            Registra cada ficha una sola vez y asígnala a las evaluaciones que necesites.
           </p>
         </div>
       </div>
@@ -64,7 +70,7 @@ export default async function FichasPage() {
       <FichaFormInline evaluaciones={evaluaciones} />
 
       {/* Table */}
-      <FichasTable fichas={serializedFichas} />
+      <FichasTable fichas={serializedFichas} evaluaciones={evaluaciones} />
     </div>
   );
 }

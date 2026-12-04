@@ -22,6 +22,7 @@ model Instructor {
   cloudinaryApiKey     String?
   cloudinaryApiSecret  String?
   evaluaciones        Evaluacion[]
+  fichas              Ficha[]
   creadoEn            DateTime     @default(now())
 }
 
@@ -41,27 +42,55 @@ model Evaluacion {
   maxIntentos          Int         @default(1)
   instructor           Instructor  @relation(fields: [instructorId], references: [id])
   instructorId         String
-  fichas               Ficha[]
+  asignaciones         Asignacion[]
+  intentosExtra        IntentoExtra[]
   resultados           Resultado[]
   creadoEn             DateTime    @default(now())
   actualizadoEn        DateTime    @updatedAt
 }
 
+// A ficha and its roster are registered once and assigned to many evaluations
 model Ficha {
-  id           String      @id @default(cuid())
+  id           String       @id @default(cuid())
   numero       String
   programa     String
   descripcion  String?
-  activa       Boolean     @default(true)
-  fechaInicio  DateTime?
-  fechaFin     DateTime?
-  evaluacion   Evaluacion  @relation(fields: [evaluacionId], references: [id], onDelete: Cascade)
-  evaluacionId String
+  instructor   Instructor   @relation(fields: [instructorId], references: [id])
+  instructorId String
+  asignaciones Asignacion[]
   resultados   Resultado[]
   aprendices   Aprendiz[]
-  creadoEn     DateTime    @default(now())
+  creadoEn     DateTime     @default(now())
 
-  @@unique([numero, evaluacionId])
+  @@unique([instructorId, numero])
+  @@index([numero])
+}
+
+// Ficha ↔ evaluation. Deleting either side removes only the assignment.
+model Asignacion {
+  id           String     @id @default(cuid())
+  activa       Boolean    @default(true)
+  fechaInicio  DateTime?
+  fechaFin     DateTime?
+  ficha        Ficha      @relation(fields: [fichaId], references: [id], onDelete: Cascade)
+  fichaId      String
+  evaluacion   Evaluacion @relation(fields: [evaluacionId], references: [id], onDelete: Cascade)
+  evaluacionId String
+  creadoEn     DateTime   @default(now())
+
+  @@unique([fichaId, evaluacionId])
+}
+
+// Extra attempts granted to a learner for one evaluation
+model IntentoExtra {
+  id           String     @id @default(cuid())
+  cantidad     Int        @default(0)
+  aprendiz     Aprendiz   @relation(fields: [aprendizId], references: [id], onDelete: Cascade)
+  aprendizId   String
+  evaluacion   Evaluacion @relation(fields: [evaluacionId], references: [id], onDelete: Cascade)
+  evaluacionId String
+
+  @@unique([aprendizId, evaluacionId])
 }
 
 model Aprendiz {
@@ -73,7 +102,7 @@ model Aprendiz {
   email               String?
   emailInstitucional  String?
   emailPersonal       String?
-  intentosExtra       Int      @default(0)
+  intentosExtra       IntentoExtra[]
   ficha               Ficha    @relation(fields: [fichaId], references: [id], onDelete: Cascade)
   fichaId             String
   creadoEn            DateTime @default(now())

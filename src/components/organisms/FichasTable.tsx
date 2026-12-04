@@ -10,11 +10,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
   DialogContent,
@@ -26,25 +24,15 @@ import { ConfirmDialog } from "@/components/molecules/ConfirmDialog";
 import Link from "next/link";
 import { Pencil, Trash2, Loader2, ExternalLink, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getEffectiveDates, isVigente, utcToLocalInput, localInputToISO } from "@/lib/effective-dates";
+import { AsignacionesCell, type AsignacionRow } from "@/components/molecules/AsignacionesCell";
 
 interface Ficha {
   id: string;
   numero: string;
   programa: string;
   descripcion: string | null;
-  activa: boolean;
-  creadoEn: string;
-  fechaInicio: string | null;
-  fechaFin: string | null;
-  evaluacion: {
-    id: string;
-    nombre: string;
-    activa: boolean;
-    fechaInicio: string | null;
-    fechaFin: string | null;
-  };
-  _count?: {
+  asignaciones: AsignacionRow[];
+  _count: {
     resultados: number;
     aprendices: number;
   };
@@ -52,44 +40,17 @@ interface Ficha {
 
 interface FichasTableProps {
   fichas: Ficha[];
+  evaluaciones: { id: string; nombre: string }[];
 }
 
-type EstadoBadge = {
-  label: string;
-  variant: "default" | "secondary" | "destructive" | "outline";
-  className?: string;
-};
-
-function getEstado(ficha: Ficha): EstadoBadge {
-  if (!ficha.activa) {
-    return { label: "Inactiva", variant: "outline", className: "text-sena-gray-dark/50" };
-  }
-  if (!ficha.evaluacion.activa) {
-    return { label: "Eval. inactiva", variant: "outline", className: "text-sena-gray-dark/50" };
-  }
-  const now = new Date();
-  const eff = getEffectiveDates(ficha, ficha.evaluacion);
-  const vigencia = isVigente(eff, now);
-  if (!vigencia.ok) {
-    if (vigencia.reason === "antes") {
-      return { label: "Programada", variant: "outline", className: "border-amber-400 text-amber-600" };
-    }
-    return { label: "Vencida", variant: "destructive" };
-  }
-  return { label: "Activa", variant: "default", className: "bg-sena-green text-white" };
-}
-
-export function FichasTable({ fichas }: FichasTableProps) {
+export function FichasTable({ fichas, evaluaciones }: FichasTableProps) {
   const router = useRouter();
   const [deleting, setDeleting] = useState<string | null>(null);
-  const [toggling, setToggling] = useState<string | null>(null);
   const [editingFicha, setEditingFicha] = useState<Ficha | null>(null);
   const [editForm, setEditForm] = useState({
     numero: "",
     programa: "",
     descripcion: "",
-    fechaInicio: "",
-    fechaFin: "",
   });
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -101,41 +62,18 @@ export function FichasTable({ fichas }: FichasTableProps) {
       numero: ficha.numero,
       programa: ficha.programa,
       descripcion: ficha.descripcion ?? "",
-      // Convertir ISO UTC → hora local del browser para datetime-local
-      fechaInicio: utcToLocalInput(ficha.fechaInicio),
-      fechaFin: utcToLocalInput(ficha.fechaFin),
     });
-  };
-
-  const handleToggleActive = async (ficha: Ficha) => {
-    setToggling(ficha.id);
-    try {
-      await fetch(`/api/instructor/fichas/${ficha.id}/toggle-active`, {
-        method: "PATCH",
-      });
-      router.refresh();
-    } finally {
-      setToggling(null);
-    }
   };
 
   const handleEdit = async () => {
     if (!editingFicha) return;
-    if (editForm.fechaInicio && editForm.fechaFin && editForm.fechaFin < editForm.fechaInicio) {
-      setSaveError("La fecha de fin debe ser igual o posterior a la de inicio.");
-      return;
-    }
     setSaving(true);
     setSaveError(null);
     try {
       const res = await fetch(`/api/instructor/fichas/${editingFicha.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...editForm,
-          fechaInicio: localInputToISO(editForm.fechaInicio),
-          fechaFin: localInputToISO(editForm.fechaFin),
-        }),
+        body: JSON.stringify(editForm),
       });
       if (!res.ok) {
         const data = await res.json();
@@ -168,7 +106,7 @@ export function FichasTable({ fichas }: FichasTableProps) {
     return (
       <div className="text-center py-16 text-sena-gray-dark/50">
         <p className="font-semibold">No hay fichas registradas.</p>
-        <p className="text-sm mt-1">Crea una ficha y asóciala a una evaluación.</p>
+        <p className="text-sm mt-1">Crea una ficha y asígnala a una evaluación.</p>
       </div>
     );
   }
@@ -181,9 +119,7 @@ export function FichasTable({ fichas }: FichasTableProps) {
             <TableRow className="bg-sena-gray-light/50 hover:bg-sena-gray-light/50">
               <TableHead className="font-bold text-sena-blue">Número</TableHead>
               <TableHead className="font-bold text-sena-blue">Programa</TableHead>
-              <TableHead className="font-bold text-sena-blue text-center">Estado</TableHead>
-              <TableHead className="font-bold text-sena-blue text-center">Activa</TableHead>
-              <TableHead className="font-bold text-sena-blue hidden md:table-cell">Evaluación</TableHead>
+              <TableHead className="font-bold text-sena-blue">Evaluaciones asignadas</TableHead>
               <TableHead className="font-bold text-sena-blue text-center hidden md:table-cell">Aprendices</TableHead>
               <TableHead className="font-bold text-sena-blue text-center hidden md:table-cell">Resultados</TableHead>
               <TableHead className="font-bold text-sena-blue text-right">Acciones</TableHead>
@@ -191,13 +127,12 @@ export function FichasTable({ fichas }: FichasTableProps) {
           </TableHeader>
           <TableBody>
             {fichas.map((ficha) => {
-              const estado = getEstado(ficha);
               return (
                 <TableRow
                   key={ficha.id}
                   className={cn(
                     "transition-colors",
-                    (deleting === ficha.id || toggling === ficha.id) &&
+                    deleting === ficha.id &&
                       "opacity-40 pointer-events-none"
                   )}
                 >
@@ -215,49 +150,22 @@ export function FichasTable({ fichas }: FichasTableProps) {
                       {ficha.programa}
                     </p>
                   </TableCell>
-                  <TableCell className="text-center">
-                    <Badge
-                      variant={estado.variant}
-                      className={cn("text-xs", estado.className)}
-                    >
-                      {estado.label}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <Switch
-                      checked={ficha.activa}
-                      onCheckedChange={() => handleToggleActive(ficha)}
-                      disabled={toggling === ficha.id}
-                      title={ficha.activa ? "Desactivar ficha" : "Activar ficha"}
-                      className="data-[state=checked]:bg-sena-green"
+                  <TableCell>
+                    <AsignacionesCell
+                      fichaId={ficha.id}
+                      fichaNumero={ficha.numero}
+                      asignaciones={ficha.asignaciones}
+                      evaluaciones={evaluaciones}
                     />
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell">
-                    <div>
-                      <p className="text-xs text-sena-gray-dark/60 max-w-[200px] truncate">
-                        {ficha.evaluacion.nombre}
-                      </p>
-                      {(ficha.evaluacion.fechaInicio || ficha.evaluacion.fechaFin) && (
-                        <p className="text-xs text-sena-gray-dark/40 mt-0.5">
-                          {ficha.evaluacion.fechaInicio
-                            ? new Date(ficha.evaluacion.fechaInicio).toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" })
-                            : "sin inicio"}
-                          {" – "}
-                          {ficha.evaluacion.fechaFin
-                            ? new Date(ficha.evaluacion.fechaFin).toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" })
-                            : "sin fin"}
-                        </p>
-                      )}
-                    </div>
                   </TableCell>
                   <TableCell className="hidden md:table-cell text-center">
                     <span className="font-bold text-sena-blue">
-                      {ficha._count?.aprendices ?? 0}
+                      {ficha._count.aprendices}
                     </span>
                   </TableCell>
                   <TableCell className="hidden md:table-cell text-center">
                     <span className="font-bold text-sena-blue">
-                      {ficha._count?.resultados ?? 0}
+                      {ficha._count.resultados}
                     </span>
                   </TableCell>
                   <TableCell className="text-right">
@@ -358,30 +266,6 @@ export function FichasTable({ fichas }: FichasTableProps) {
                   setEditForm((f) => ({ ...f, descripcion: e.target.value }))
                 }
                 placeholder="Nota adicional..."
-              />
-            </div>
-            <div className="grid gap-1.5">
-              <Label className="font-semibold text-sena-blue text-xs">
-                Inicio de vigencia (opcional — sobreescribe evaluación)
-              </Label>
-              <Input
-                type="datetime-local"
-                value={editForm.fechaInicio}
-                onChange={(e) =>
-                  setEditForm((f) => ({ ...f, fechaInicio: e.target.value }))
-                }
-              />
-            </div>
-            <div className="grid gap-1.5">
-              <Label className="font-semibold text-sena-blue text-xs">
-                Fin de vigencia (opcional — sobreescribe evaluación)
-              </Label>
-              <Input
-                type="datetime-local"
-                value={editForm.fechaFin}
-                onChange={(e) =>
-                  setEditForm((f) => ({ ...f, fechaFin: e.target.value }))
-                }
               />
             </div>
           </div>

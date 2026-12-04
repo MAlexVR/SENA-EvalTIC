@@ -2,7 +2,7 @@ import { FormularioRegistro } from "@/components/templates/FormularioRegistro";
 import { ShieldCheckIcon, TimerIcon, AlertTriangle } from "lucide-react";
 import { APP_CONFIG } from "@/lib/config";
 import { prisma } from "@/lib/prisma";
-import { getEffectiveDates, isVigente } from "@/lib/effective-dates";
+import { fichasDisponibles } from "@/lib/asignaciones";
 
 export const dynamic = "force-dynamic";
 
@@ -10,46 +10,18 @@ export default async function LandingPage() {
   let fichas: { numero: string; programa: string }[] = [];
 
   if (APP_CONFIG.useDatabaseBackend) {
-    const now = new Date();
-    // WHERE ampliado: incluye fichas donde la evaluación esté vigente
-    // O donde la ficha tenga fechas propias vigentes (override)
-    const rawFichas = await prisma.ficha.findMany({
-      where: {
-        activa: true,
-        evaluacion: { activa: true },
-        OR: [
-          // Evaluación dentro de vigencia (comportamiento previo)
-          {
-            evaluacion: {
-              AND: [
-                { OR: [{ fechaInicio: null }, { fechaInicio: { lte: now } }] },
-                { OR: [{ fechaFin: null }, { fechaFin: { gte: now } }] },
-              ],
-            },
-          },
-          // Ficha con al menos una fecha propia (post-filter isVigente decide la vigencia exacta)
-          {
-            OR: [
-              { fechaInicio: { not: null } },
-              { fechaFin: { not: null } },
-            ],
-          },
-        ],
-      },
+    // Fechas efectivas (asignación sobre evaluación) se filtran en JS
+    const asignaciones = await prisma.asignacion.findMany({
+      where: { activa: true, evaluacion: { activa: true } },
       select: {
-        numero: true,
-        programa: true,
         fechaInicio: true,
         fechaFin: true,
+        ficha: { select: { numero: true, programa: true } },
         evaluacion: { select: { fechaInicio: true, fechaFin: true } },
       },
-      orderBy: { numero: "asc" },
+      orderBy: { creadoEn: "asc" },
     });
-
-    // Post-filter JS con fechas efectivas para afinar (ej: ficha.fechaFin < now aunque eval vigente)
-    fichas = rawFichas
-      .filter((f) => isVigente(getEffectiveDates(f, f.evaluacion), now).ok)
-      .map(({ numero, programa }) => ({ numero, programa }));
+    fichas = fichasDisponibles(asignaciones, new Date());
   }
 
   return (

@@ -35,7 +35,7 @@ interface Evaluacion {
   fechaInicio: string | null;
   fechaFin: string | null;
   _count: {
-    fichas: number;
+    asignaciones: number;
     resultados: number;
   };
 }
@@ -81,7 +81,11 @@ export function EvaluacionesTable({ evaluaciones }: EvaluacionesTableProps) {
 
   const handleDelete = async (id: string) => {
     setDeleting(id);
-    await fetch(`/api/instructor/evaluaciones/${id}`, { method: "DELETE" });
+    const res = await fetch(`/api/instructor/evaluaciones/${id}`, { method: "DELETE" });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      alert(data.error ?? "No se pudo eliminar la evaluación");
+    }
     router.refresh();
     setDeleting(null);
   };
@@ -192,7 +196,7 @@ export function EvaluacionesTable({ evaluaciones }: EvaluacionesTableProps) {
               <TableCell className="text-center">
                 <span className="inline-flex items-center gap-1 text-sm font-bold text-sena-blue">
                   <Users2 size={14} className="text-sena-green" />
-                  {ev._count.fichas}
+                  {ev._count.asignaciones}
                 </span>
               </TableCell>
               <TableCell className="text-center">
@@ -263,7 +267,7 @@ export function EvaluacionesTable({ evaluaciones }: EvaluacionesTableProps) {
                       </Button>
                     }
                     title="¿Eliminar evaluación?"
-                    description={`Esta acción eliminará "${ev.nombre}" y todas sus fichas y resultados asociados. No se puede deshacer.`}
+                    description={`Esta acción eliminará "${ev.nombre}" y la quitará de sus fichas asignadas. Las fichas y sus aprendices se conservan; si tiene resultados registrados no se eliminará.`}
                     confirmLabel="Sí, eliminar"
                     onConfirm={() => handleDelete(ev.id)}
                   />

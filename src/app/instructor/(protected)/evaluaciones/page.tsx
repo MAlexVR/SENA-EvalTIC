@@ -13,7 +13,7 @@ export default async function EvaluacionesPage() {
   const evaluaciones = await prisma.evaluacion.findMany({
     where: { instructorId: session.user.instructorId },
     include: {
-      _count: { select: { fichas: true, resultados: true } },
+      _count: { select: { asignaciones: true, resultados: true } },
     },
     orderBy: { creadoEn: "desc" },
   });

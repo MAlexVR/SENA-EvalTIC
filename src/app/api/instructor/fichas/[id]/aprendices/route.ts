@@ -9,15 +9,12 @@ type Params = { params: Promise<{ id: string }> };
 
 async function getFichaForInstructor(fichaId: string, instructorId: string) {
   return prisma.ficha.findFirst({
-    where: { id: fichaId, evaluacion: { instructorId } },
-    select: {
-      id: true,
-      evaluacion: { select: { id: true, maxIntentos: true } },
-    },
+    where: { id: fichaId, instructorId },
+    select: { id: true },
   });
 }
 
-// ─── GET: list aprendices con resultados ─────────────────────────────────────
+// ─── GET: list aprendices ────────────────────────────────────────────────────
 
 export async function GET(_req: NextRequest, { params }: Params) {
   const session = await requireInstructor();
@@ -28,65 +25,13 @@ export async function GET(_req: NextRequest, { params }: Params) {
     return NextResponse.json({ error: "Ficha no encontrada" }, { status: 404 });
   }
 
+  // Attempts are per evaluation: see the ficha detail page
   const aprendices = await prisma.aprendiz.findMany({
     where: { fichaId: id },
     orderBy: [{ apellidos: "asc" }, { nombres: "asc" }],
   });
 
-  // Contar intentos por aprendiz en una sola query
-  const resultados = await prisma.resultado.findMany({
-    where: { fichaId: id, esPrueba: false },
-    select: {
-      cedula: true,
-      intento: true,
-      puntaje: true,
-      aprobado: true,
-      presentadoEn: true,
-    },
-    orderBy: { intento: "desc" },
-  });
-
-  const resultadosPorCedula = new Map<
-    string,
-    { intento: number; puntaje: number; aprobado: boolean; presentadoEn: Date }[]
-  >();
-  for (const r of resultados) {
-    if (!resultadosPorCedula.has(r.cedula)) {
-      resultadosPorCedula.set(r.cedula, []);
-    }
-    resultadosPorCedula.get(r.cedula)!.push(r);
-  }
-
-  const aprendicesConResultados = aprendices.map((a) => {
-    const misResultados = resultadosPorCedula.get(a.cedula) ?? [];
-    const ultimoResultado = misResultados[0] ?? null;
-    return {
-      id: a.id,
-      cedula: a.cedula,
-      tipoDocumento: a.tipoDocumento,
-      nombres: a.nombres,
-      apellidos: a.apellidos,
-      email: a.email,
-      emailInstitucional: a.emailInstitucional,
-      emailPersonal: a.emailPersonal,
-      intentosExtra: a.intentosExtra,
-      intentosUsados: misResultados.length,
-      intentosPermitidos: ficha.evaluacion.maxIntentos + a.intentosExtra,
-      ultimoResultado: ultimoResultado
-        ? {
-            intento: ultimoResultado.intento,
-            puntaje: ultimoResultado.puntaje,
-            aprobado: ultimoResultado.aprobado,
-            presentadoEn: ultimoResultado.presentadoEn.toISOString(),
-          }
-        : null,
-    };
-  });
-
-  return NextResponse.json({
-    aprendices: aprendicesConResultados,
-    evaluacionMaxIntentos: ficha.evaluacion.maxIntentos,
-  });
+  return NextResponse.json({ aprendices });
 }
 
 // ─── POST: add single or bulk ────────────────────────────────────────────────
@@ -99,7 +44,6 @@ const singleSchema = z.object({
   email: z.string().email().optional().or(z.literal("")),
   emailInstitucional: z.string().email().optional().or(z.literal("")),
   emailPersonal: z.string().email().optional().or(z.literal("")),
-  intentosExtra: z.number().int().min(0).default(0),
 });
 
 const bulkSchema = z.object({
@@ -178,7 +122,7 @@ export async function POST(req: NextRequest, { params }: Params) {
     );
   }
 
-  const { cedula, tipoDocumento, nombres, apellidos, email, emailInstitucional, emailPersonal, intentosExtra } =
+  const { cedula, tipoDocumento, nombres, apellidos, email, emailInstitucional, emailPersonal } =
     parsed.data;
 
   const existing = await prisma.aprendiz.findFirst({
@@ -200,7 +144,6 @@ export async function POST(req: NextRequest, { params }: Params) {
       email: email?.trim() || null,
       emailInstitucional: emailInstitucional?.trim() || null,
       emailPersonal: emailPersonal?.trim() || null,
-      intentosExtra,
       fichaId: id,
     },
   });

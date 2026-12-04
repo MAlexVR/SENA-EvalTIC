@@ -58,8 +58,16 @@ export default async function ResultadosPage({ searchParams }: Props) {
     }),
     prisma.ficha.findMany({
       where: {
-        evaluacion: { instructorId: session.user.instructorId },
-        ...(sp.evaluacionId ? { evaluacionId: sp.evaluacionId } : {}),
+        instructorId: session.user.instructorId,
+        // Unassigned fichas keep their results, so match both
+        ...(sp.evaluacionId
+          ? {
+              OR: [
+                { asignaciones: { some: { evaluacionId: sp.evaluacionId } } },
+                { resultados: { some: { evaluacionId: sp.evaluacionId } } },
+              ],
+            }
+          : {}),
       },
       select: { id: true, numero: true, programa: true },
       orderBy: { numero: "asc" },

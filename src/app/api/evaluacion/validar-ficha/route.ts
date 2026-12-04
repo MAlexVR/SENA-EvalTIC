@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { APP_CONFIG } from "@/lib/config";
-import { getEffectiveDates, isVigente } from "@/lib/effective-dates";
+import { resolverAsignacion } from "@/lib/asignaciones";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -19,51 +19,48 @@ export async function GET(req: NextRequest) {
   try {
     const { prisma } = await import("@/lib/prisma");
 
-    const ficha = await prisma.ficha.findFirst({
-      where: {
-        numero,
-        activa: true,
-        evaluacion: { activa: true },
-      },
+    const asignaciones = await prisma.asignacion.findMany({
+      where: { activa: true, evaluacion: { activa: true }, ficha: { numero } },
       select: {
         id: true,
-        programa: true,
         fechaInicio: true,
         fechaFin: true,
+        ficha: { select: { programa: true } },
         evaluacion: { select: { nombre: true, fechaInicio: true, fechaFin: true } },
       },
     });
 
-    if (!ficha) {
-      return NextResponse.json({ valida: false });
-    }
+    // Sin roster aquí: todas las asignaciones con ese número cuentan
+    const resolucion = resolverAsignacion(
+      asignaciones.map((a) => ({ ...a, inscrito: true })),
+      new Date(),
+    );
 
-    // Validar fechas de vigencia usando fechas efectivas (ficha overrides evaluación)
-    const now = new Date();
-    const eff = getEffectiveDates(ficha, ficha.evaluacion);
-    const vigencia = isVigente(eff, now);
-
-    if (!vigencia.ok) {
-      if (vigencia.reason === "antes") {
-        return NextResponse.json({
-          valida: false,
-          error: `Disponible desde el ${vigencia.fecha.toLocaleDateString("es-CO")}`,
-          fechaEfectivaInicio: eff.fechaInicio?.toISOString() ?? null,
-          fechaEfectivaFin: eff.fechaFin?.toISOString() ?? null,
-        });
-      }
+    if (resolucion.tipo === "fuera_de_vigencia") {
+      const { reason, fecha } = resolucion.vigencia;
       return NextResponse.json({
         valida: false,
-        error: `Venció el ${vigencia.fecha.toLocaleDateString("es-CO")}`,
-        fechaEfectivaInicio: eff.fechaInicio?.toISOString() ?? null,
-        fechaEfectivaFin: eff.fechaFin?.toISOString() ?? null,
+        error:
+          reason === "antes"
+            ? `Disponible desde el ${fecha.toLocaleDateString("es-CO")}`
+            : `Venció el ${fecha.toLocaleDateString("es-CO")}`,
       });
+    }
+
+    const asignacion =
+      resolucion.tipo === "ok"
+        ? resolucion.asignacion
+        : resolucion.tipo === "elegir"
+          ? resolucion.opciones[0]
+          : null;
+    if (!asignacion) {
+      return NextResponse.json({ valida: false });
     }
 
     return NextResponse.json({
       valida: true,
-      programa: ficha.programa,
-      evaluacion: ficha.evaluacion.nombre,
+      programa: asignacion.ficha.programa,
+      evaluacion: asignacion.evaluacion.nombre,
     });
   } catch (error) {
     console.error("Error al validar ficha:", error);

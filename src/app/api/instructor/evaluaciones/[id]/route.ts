@@ -122,6 +122,17 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
       return NextResponse.json({ error: "No encontrada" }, { status: 404 });
     }
 
+    // Results are never removed implicitly; fichas and rosters are never touched
+    const resultados = await prisma.resultado.count({ where: { evaluacionId: id } });
+    if (resultados > 0) {
+      return NextResponse.json(
+        {
+          error: `No se puede eliminar: la evaluación tiene ${resultados} resultado(s) registrado(s). Puedes desactivarla.`,
+        },
+        { status: 409 },
+      );
+    }
+
     await prisma.evaluacion.delete({ where: { id } });
 
     return NextResponse.json({ ok: true });

@@ -39,6 +39,8 @@ interface ResultadoRow {
 
 interface FichaDetailClientProps {
   fichaId: string;
+  /** Assigned evaluation being viewed; null hides per-evaluation actions */
+  evaluacionId: string | null;
   fichaNumero: string;
   fichaPrograma: string;
   aprendices: AprendizRow[];
@@ -56,6 +58,7 @@ function formatTime(seconds: number) {
 
 export function FichaDetailClient({
   fichaId,
+  evaluacionId,
   fichaNumero,
   fichaPrograma,
   aprendices,
@@ -139,6 +142,7 @@ export function FichaDetailClient({
           aprendices={aprendices}
           evaluacionMaxIntentos={evaluacionMaxIntentos}
           fichaId={fichaId}
+          evaluacionId={evaluacionId}
           fichaNumero={fichaNumero}
           fichaPrograma={fichaPrograma}
           umbralAntiplagio={umbralAntiplagio}

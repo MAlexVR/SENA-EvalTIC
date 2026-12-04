@@ -8,7 +8,8 @@ const crearFichaSchema = z
     numero: z.string().min(1, "Número de ficha requerido").max(20),
     programa: z.string().min(3, "Nombre de programa muy corto").max(300),
     descripcion: z.string().max(500).optional(),
-    evaluacionId: z.string().min(1, "evaluacionId requerido").max(100),
+    // Optional: assign the new ficha to an evaluation right away
+    evaluacionId: z.string().max(100).optional().nullable(),
     fechaInicio: z.string().optional().nullable(),
     fechaFin: z.string().optional().nullable(),
   })
@@ -28,11 +29,11 @@ export async function GET(req: NextRequest) {
 
     const fichas = await prisma.ficha.findMany({
       where: {
-        evaluacion: { instructorId: session.user.instructorId },
-        ...(evaluacionId ? { evaluacionId } : {}),
+        instructorId: session.user.instructorId,
+        ...(evaluacionId ? { asignaciones: { some: { evaluacionId } } } : {}),
       },
       include: {
-        evaluacion: { select: { id: true, nombre: true } },
+        asignaciones: { include: { evaluacion: { select: { id: true, nombre: true } } } },
         _count: { select: { resultados: true } },
       },
       orderBy: { creadoEn: "desc" },
@@ -60,12 +61,13 @@ export async function POST(req: NextRequest) {
     const { numero, programa, descripcion, evaluacionId, fechaInicio, fechaFin } = parsed.data;
 
     // Verificar que la evaluación pertenece al instructor
-    const evaluacion = await prisma.evaluacion.findFirst({
-      where: { id: evaluacionId, instructorId: session.user.instructorId },
-    });
-
-    if (!evaluacion) {
-      return NextResponse.json({ error: "Evaluación no encontrada" }, { status: 404 });
+    if (evaluacionId) {
+      const evaluacion = await prisma.evaluacion.findFirst({
+        where: { id: evaluacionId, instructorId: session.user.instructorId },
+      });
+      if (!evaluacion) {
+        return NextResponse.json({ error: "Evaluación no encontrada" }, { status: 404 });
+      }
     }
 
     const ficha = await prisma.ficha.create({
@@ -73,12 +75,22 @@ export async function POST(req: NextRequest) {
         numero,
         programa,
         descripcion: descripcion ?? null,
-        evaluacionId,
-        // fechaInicio/fechaFin: string ISO → Date, vacío/null → null (sin override)
-        fechaInicio: fechaInicio ? new Date(fechaInicio) : null,
-        fechaFin: fechaFin ? new Date(fechaFin) : null,
+        instructorId: session.user.instructorId,
       },
     });
+
+    // Two separate writes: the Neon HTTP adapter has no transactions
+    if (evaluacionId) {
+      await prisma.asignacion.create({
+        data: {
+          fichaId: ficha.id,
+          evaluacionId,
+          // fechaInicio/fechaFin: string ISO → Date, vacío/null → null (sin override)
+          fechaInicio: fechaInicio ? new Date(fechaInicio) : null,
+          fechaFin: fechaFin ? new Date(fechaFin) : null,
+        },
+      });
+    }
 
     return NextResponse.json(ficha, { status: 201 });
   } catch (err: unknown) {
@@ -89,7 +101,7 @@ export async function POST(req: NextRequest) {
       (err as { code: string }).code === "P2002"
     ) {
       return NextResponse.json(
-        { error: "Ya existe una ficha con ese número para esta evaluación" },
+        { error: "Ya existe una ficha con ese número. Asígnala a la evaluación desde la tabla." },
         { status: 409 },
       );
     }

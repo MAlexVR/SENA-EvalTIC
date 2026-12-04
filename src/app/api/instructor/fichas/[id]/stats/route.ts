@@ -4,26 +4,24 @@ import { prisma } from "@/lib/prisma";
 
 type Params = { params: Promise<{ id: string }> };
 
-export async function GET(_req: NextRequest, { params }: Params) {
+// Metrics of one ficha for one evaluation (?evaluacionId=, default: first assigned)
+export async function GET(req: NextRequest, { params }: Params) {
   const session = await requireInstructor();
   const { id } = await params;
+  const solicitada = new URL(req.url).searchParams.get("evaluacionId");
 
   const ficha = await prisma.ficha.findFirst({
-    where: { id, evaluacion: { instructorId: session.user.instructorId } },
+    where: { id, instructorId: session.user.instructorId },
     select: {
-      id: true,
-      numero: true,
-      programa: true,
-      activa: true,
-      evaluacion: {
+      asignaciones: {
+        orderBy: { creadoEn: "asc" },
         select: {
-          id: true,
-          nombre: true,
-          competencia: true,
-          maxIntentos: true,
           activa: true,
           fechaInicio: true,
           fechaFin: true,
+          evaluacion: {
+            select: { id: true, nombre: true, competencia: true, maxIntentos: true },
+          },
         },
       },
     },
@@ -33,12 +31,18 @@ export async function GET(_req: NextRequest, { params }: Params) {
     return NextResponse.json({ error: "Ficha no encontrada" }, { status: 404 });
   }
 
+  const asignacion = solicitada
+    ? ficha.asignaciones.find((a) => a.evaluacion.id === solicitada)
+    : ficha.asignaciones[0];
+
   const [totalAprendices, resultados] = await Promise.all([
     prisma.aprendiz.count({ where: { fichaId: id } }),
-    prisma.resultado.findMany({
-      where: { fichaId: id, esPrueba: false },
-      select: { cedula: true, puntaje: true, aprobado: true },
-    }),
+    asignacion
+      ? prisma.resultado.findMany({
+          where: { fichaId: id, evaluacionId: asignacion.evaluacion.id, esPrueba: false },
+          select: { cedula: true, puntaje: true, aprobado: true },
+        })
+      : Promise.resolve([]),
   ]);
 
   const totalPresentaciones = resultados.length;
@@ -67,14 +71,13 @@ export async function GET(_req: NextRequest, { params }: Params) {
     aprendicesAprobados,
     tasaAprobacion,
     promedioPuntaje,
-    evaluacion: {
-      id: ficha.evaluacion.id,
-      nombre: ficha.evaluacion.nombre,
-      competencia: ficha.evaluacion.competencia,
-      maxIntentos: ficha.evaluacion.maxIntentos,
-      activa: ficha.evaluacion.activa,
-      fechaInicio: ficha.evaluacion.fechaInicio?.toISOString() ?? null,
-      fechaFin: ficha.evaluacion.fechaFin?.toISOString() ?? null,
-    },
+    evaluacion: asignacion
+      ? {
+          ...asignacion.evaluacion,
+          activa: asignacion.activa,
+          fechaInicio: asignacion.fechaInicio?.toISOString() ?? null,
+          fechaFin: asignacion.fechaFin?.toISOString() ?? null,
+        }
+      : null,
   });
 }
