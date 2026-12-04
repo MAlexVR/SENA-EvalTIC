@@ -1,5 +1,5 @@
 import { PrismaClient } from "@/generated/prisma/client";
-import { PrismaNeonHttp } from "@prisma/adapter-neon";
+import { createDatabaseAdapter } from "@/lib/db-adapter";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
@@ -18,8 +18,8 @@ function createPrismaClient(): PrismaClient {
     });
   }
 
-  // PrismaNeonHttp usa el protocolo HTTP de Neon, ideal para serverless (Vercel)
-  const adapter = new PrismaNeonHttp(connectionString, {});
+  // Neon (HTTP) o PostgreSQL estándar según DATABASE_URL / DATABASE_DRIVER
+  const adapter = createDatabaseAdapter(connectionString);
 
   return new PrismaClient({
     adapter,

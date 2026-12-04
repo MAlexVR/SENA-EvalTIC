@@ -1,16 +1,16 @@
 import { config } from "dotenv";
 config({ path: ".env.local" });
 import { PrismaClient } from "../src/generated/prisma/client";
-import { PrismaNeonHttp } from "@prisma/adapter-neon";
+import { createDatabaseAdapter } from "../src/lib/db-adapter";
 import bcrypt from "bcryptjs";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const preguntasData = require("../src/data/preguntas.json");
 
 if (!process.env.DATABASE_URL) {
-  throw new Error("DATABASE_URL no está definido en .env.local");
+  throw new Error("DATABASE_URL no está definido (entorno o .env.local)");
 }
-const adapter = new PrismaNeonHttp(process.env.DATABASE_URL, {});
+const adapter = createDatabaseAdapter(process.env.DATABASE_URL);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const prisma = new PrismaClient({ adapter } as any);
 
@@ -18,7 +18,7 @@ async function main() {
   const seedPassword = process.env.INSTRUCTOR_SEED_PASSWORD;
   if (!seedPassword) {
     throw new Error(
-      "❌ INSTRUCTOR_SEED_PASSWORD no está definido en .env.local\n" +
+      "❌ INSTRUCTOR_SEED_PASSWORD no está definido (entorno o .env.local)\n" +
         "   Agrega: INSTRUCTOR_SEED_PASSWORD=tu-contraseña-segura"
     );
   }
@@ -26,7 +26,7 @@ async function main() {
   const seedEmail = process.env.INSTRUCTOR_SEED_EMAIL;
   if (!seedEmail) {
     throw new Error(
-      "❌ INSTRUCTOR_SEED_EMAIL no está definido en .env.local\n" +
+      "❌ INSTRUCTOR_SEED_EMAIL no está definido (entorno o .env.local)\n" +
         "   Agrega: INSTRUCTOR_SEED_EMAIL=tu-email@organizacion.edu.co"
     );
   }
