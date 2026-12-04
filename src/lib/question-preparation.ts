@@ -5,6 +5,7 @@ export function prepareQuestionsForClient(
   banco: any[],
   dist: Record<string, number>,
   aleatorizarOpciones: boolean,
+  codigosRA: string[] = [],
 ): any[] {
   const tiposValidos = Object.keys(dist);
   const porTipo: Record<string, any[]> = {};
@@ -21,7 +22,19 @@ export function prepareQuestionsForClient(
     if (!cantidad || cantidad <= 0) continue;
     const disponibles = porTipo[tipo] ?? [];
     const shuffled = shuffleArray([...disponibles]);
-    seleccionadas.push(...shuffled.slice(0, cantidad));
+    if (codigosRA.length < 2) {
+      seleccionadas.push(...shuffled.slice(0, cantidad));
+      continue;
+    }
+    // Each pick goes to the RA with the fewest questions so far, across types.
+    for (let i = 0; i < cantidad && shuffled.length > 0; i++) {
+      const conteo = (ra: string) => seleccionadas.filter((p) => p.codigoRA === ra).length;
+      const porMenor = shuffleArray(codigosRA).sort((a, b) => conteo(a) - conteo(b));
+      const ra = porMenor.find((c) => shuffled.some((p) => p.codigoRA === c));
+      const indice = shuffled.findIndex((p) => p.codigoRA === ra);
+      if (indice < 0) break;
+      seleccionadas.push(...shuffled.splice(indice, 1));
+    }
   }
 
   return shuffleArray(seleccionadas).map((p: any) => {

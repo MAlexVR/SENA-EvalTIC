@@ -8,7 +8,11 @@ export interface EvaluacionResultado {
   totalPreguntas: number;
   aprobado: boolean;
   puntajePorTema?: Record<string, number>;
+  puntajePorRA?: Record<string, number>;
 }
+
+// Minimum score required in every RA when an evaluation covers several.
+export const PUNTAJE_MINIMO_RA = 60;
 
 // -------------------------------------------------------------------------
 // Crédito por pregunta (0..1)
@@ -138,6 +142,7 @@ export function calcularPuntaje(
   respuestasUsuario: Record<string, RespuestaAprendiz>,
   scoreParaAprobar: number,
   totalEsperado?: number,
+  esperadasPorRA?: Record<string, number>,
 ): EvaluacionResultado {
   let sumaCreditos = 0;
   let preguntasCompletas = 0;
@@ -167,7 +172,22 @@ export function calcularPuntaje(
   // cuenten como 0, en vez de ignorarse y elevar artificialmente el puntaje.
   const total = totalEsperado ?? preguntas.length;
   const puntajeBase100 = total > 0 ? (sumaCreditos / total) * 100 : 0;
-  const aprobado = puntajeBase100 >= scoreParaAprobar;
+
+  // With several RA, passing depends on each RA instead of the global score.
+  let puntajePorRA: Record<string, number> | undefined;
+  if (esperadasPorRA && Object.keys(esperadasPorRA).length > 1) {
+    puntajePorRA = {};
+    for (const [codigoRA, esperadas] of Object.entries(esperadasPorRA)) {
+      const creditos = preguntas
+        .filter((p) => p.codigoRA === codigoRA)
+        .reduce((s, p) => s + calcularCreditoPregunta(p, respuestasUsuario[String(p.id)]), 0);
+      const puntaje = esperadas > 0 ? (creditos / esperadas) * 100 : 0;
+      puntajePorRA[codigoRA] = parseFloat(puntaje.toFixed(2));
+    }
+  }
+  const aprobado = puntajePorRA
+    ? Object.values(puntajePorRA).every((p) => p >= PUNTAJE_MINIMO_RA)
+    : puntajeBase100 >= scoreParaAprobar;
 
   const temasResult: Record<string, number> = {};
   Object.keys(puntajePorTema).forEach((t) => {
@@ -186,5 +206,6 @@ export function calcularPuntaje(
     totalPreguntas: total,
     aprobado,
     puntajePorTema: temasResult,
+    puntajePorRA,
   };
 }
