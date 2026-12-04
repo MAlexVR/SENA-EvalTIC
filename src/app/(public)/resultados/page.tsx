@@ -609,7 +609,13 @@ export default function ResultadosPage() {
                   style={{ color: aprobado ? "#39A900" : "#EF4444" }}
                 >
                   <span className="flex items-baseline tabular-nums">
-                    <span className="text-5xl font-black leading-none">
+                    <span
+                      className={cn(
+                        "font-black leading-none",
+                        // Decimals need a smaller size to stay clear of the ring
+                        fmtScore(puntajeTotal).toString().length > 3 ? "text-4xl" : "text-5xl",
+                      )}
+                    >
                       {fmtScore(puntajeTotal)}
                     </span>
                     <span className="ml-0.5 text-2xl font-bold">%</span>
