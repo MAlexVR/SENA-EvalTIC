@@ -7,6 +7,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el v
 
 ## [2.0.1] - 2026-12-04
 
+### Seguridad y correcciones
+- El informe PDF del instructor usa la nota guardada; antes podía mostrar una mayor.
+- La exportación CSV neutraliza celdas que una hoja de cálculo ejecutaría como fórmula.
+
 ### Fixed
 - Los correos (instructor, aprendiz y vista previa), las exportaciones CSV/Excel y las tablas de resultados muestran el puntaje por resultado de aprendizaje
 - La tasa de aprobación es siempre aprendices aprobados sobre aprendices que presentaron, sin resultados de prueba

@@ -27,6 +27,7 @@ import { Pencil, Trash2, Loader2, PlusCircle, Eraser, FileDown, ShieldAlert, Bel
 import { Textarea } from "@/components/ui/textarea";
 import { generatePDF, savePdf } from "@/lib/pdf-generator";
 import { calcularPuntaje } from "@/lib/score";
+import { conValoresGuardados } from "@/lib/informe";
 import { DatosAprendiz, RespuestaAprendiz } from "@/stores/evaluacion-store";
 import { cn, fmtScore } from "@/lib/utils";
 
@@ -237,19 +238,9 @@ export function AprendicesTable({
       };
       const respuestas = resultado.respuestas as Record<string, RespuestaAprendiz>;
       const recalculado = calcularPuntaje(preguntas, respuestas, passingScore);
-      // Multi-RA attempts: the stored values are authoritative (unanswered questions count)
       const evaluacionResultado = {
-        // Multi-RA attempts: the stored values are authoritative (unanswered questions count)
-        ...(resultado.resultadosRA
-          ? {
-              ...recalculado,
-              puntajeTotal: resultado.puntaje,
-              aprobado: resultado.aprobado,
-              preguntasCorrectas: resultado.preguntasCorrectas,
-              totalPreguntas: resultado.totalPreguntas,
-              resultadosRA: resultado.resultadosRA,
-            }
-          : recalculado),
+        ...conValoresGuardados(recalculado, resultado),
+        ...(resultado.resultadosRA && { resultadosRA: resultado.resultadosRA }),
         competencia: resultado.competencia,
         aprendizajes: resultado.aprendizajes,
       };
