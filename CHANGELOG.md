@@ -7,6 +7,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el v
 
 ## [2.0.1] - 2026-12-04
 
+### Correos
+- El sistema ya no envía correos a los aprendices: se retiran el correo de resultado, la convocatoria por ficha y por evaluación (botones y endpoints `notificar`) y la vista previa del modo prueba
+- Las notificaciones de resultados al instructor se mantienen
+
 ### Presentación
 - La portada ya no muestra una duración ni un número de preguntas fijos.
 - Informe PDF: tildes corregidas y un solo pie por página.
@@ -17,7 +21,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el v
 - La exportación CSV neutraliza celdas que una hoja de cálculo ejecutaría como fórmula.
 
 ### Fixed
-- Los correos (instructor, aprendiz y vista previa), las exportaciones CSV/Excel y las tablas de resultados muestran el puntaje por resultado de aprendizaje
+- El correo al instructor, las exportaciones CSV/Excel y las tablas de resultados muestran el puntaje por resultado de aprendizaje
 - La tasa de aprobación es siempre aprendices aprobados sobre aprendices que presentaron, sin resultados de prueba
 - La exportación CSV y el listado de resultados excluyen los resultados de prueba
 - La pantalla de evaluación, la página de resultados y el informe PDF muestran la competencia y los resultados de aprendizaje reales de la evaluación

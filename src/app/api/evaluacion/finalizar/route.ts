@@ -4,7 +4,7 @@ import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { APP_CONFIG } from "@/lib/config";
 import { calcularPuntaje } from "@/lib/score";
-import { enviarCorreoResultado, enviarCorreoPrevisualizacion } from "@/lib/email";
+import { enviarCorreoResultado } from "@/lib/email";
 import { sanitizarParaCliente } from "@/lib/question-preparation";
 import {
   listaRA,
@@ -231,27 +231,6 @@ export async function POST(request: NextRequest) {
 
       // 3. Modo prueba del instructor: calcular pero NO guardar
       if (esPrueba === true) {
-        // JWT ya fue verificado al inicio del handler (C3)
-        const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET });
-
-        // Fire-and-forget: vista previa del correo al aprendiz enviada al instructor
-        void enviarCorreoPrevisualizacion({
-          instructorId: token!.instructorId as string,
-          evaluacionId,
-          fichaId: fichaId ?? null,
-          nombres: nombres ?? "Aprendiz",
-          apellidos: apellidos ?? "Prueba",
-          tipoDocumento: tipoDocumento ?? "CC",
-          cedula,
-          puntajeTotal: resultado.puntajeTotal,
-          preguntasCorrectas: resultado.preguntasCorrectas,
-          totalPreguntas: resultado.totalPreguntas,
-          aprobado: resultado.aprobado,
-          resultadosRA,
-          tiempoUsado: tiempoUsado ?? 0,
-          incidenciasAntiplagio: incidenciasAntiplagio ?? 0,
-        });
-
         return NextResponse.json({
           resultado,
           preguntasCompletas: preguntasEvaluadas.map(sanitizarResultado),
@@ -343,55 +322,24 @@ export async function POST(request: NextRequest) {
         where: { cedula_evaluacionId_fichaId: { cedula, evaluacionId, fichaId } },
       });
 
-      // 5. Enviar correo al instructor y al aprendiz (fire-and-forget)
-      // Buscar emailPersonal del aprendiz registrado en la ficha
-      ;(async () => {
-        try {
-          const aprendizData = fichaId
-            ? await prisma.aprendiz.findFirst({
-                where: { cedula, fichaId },
-                select: { emailPersonal: true },
-              })
-            : null;
-
-          const evaluacionData = await prisma.evaluacion.findUnique({
-            where: { id: evaluacionId },
-            select: { maxIntentos: true, config: true },
-          });
-
-          const emailAprendiz = aprendizData?.emailPersonal ?? null;
-          const maxIntentosEval = evaluacionData?.maxIntentos ?? 1;
-          const umbralAntiplagio = {
-            medio: (evaluacionData?.config as any)?.umbralAntiplagio?.medio ?? 3,
-            alto:  (evaluacionData?.config as any)?.umbralAntiplagio?.alto  ?? 5,
-          };
-
-          await enviarCorreoResultado({
-            evaluacionId,
-            fichaId,
-            cedula,
-            tipoDocumento: tipoDocumento ?? "CC",
-            nombres: nombres ?? "",
-            apellidos: apellidos ?? "",
-            email: email ?? "",
-            emailAprendiz,
-            tiempoUsado: tiempoUsadoFinal,
-            intento,
-            maxIntentos: maxIntentosEval,
-            incidenciasAntiplagio: incidenciasServidor,
-            resultado: {
-              puntajeTotal: resultado.puntajeTotal,
-              preguntasCorrectas: resultado.preguntasCorrectas,
-              totalPreguntas: resultado.totalPreguntas,
-              aprobado: resultado.aprobado,
-              resultadosRA,
-            },
-            umbralAntiplagio,
-          });
-        } catch (err) {
-          console.error("Email dispatch error:", err);
-        }
-      })();
+      // 5. Notificar por correo al instructor (fire-and-forget; nunca al aprendiz)
+      void enviarCorreoResultado({
+        evaluacionId,
+        fichaId,
+        cedula,
+        tipoDocumento: tipoDocumento ?? "CC",
+        nombres: nombres ?? "",
+        apellidos: apellidos ?? "",
+        email: email ?? "",
+        tiempoUsado: tiempoUsadoFinal,
+        resultado: {
+          puntajeTotal: resultado.puntajeTotal,
+          preguntasCorrectas: resultado.preguntasCorrectas,
+          totalPreguntas: resultado.totalPreguntas,
+          aprobado: resultado.aprobado,
+          resultadosRA,
+        },
+      });
 
       return NextResponse.json({
         resultado,

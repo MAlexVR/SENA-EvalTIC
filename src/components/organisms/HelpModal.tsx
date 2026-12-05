@@ -63,7 +63,7 @@ export function HelpModal({ open, onOpenChange }: HelpModalProps) {
             {
               step: 6,
               title: "Recepción de Resultados",
-              desc: "Si la evaluación cubre varios resultados de aprendizaje, verá el puntaje de cada uno y para aprobar necesita mínimo 60% en todos. Podrá descargar el comprobante en PDF detallando las respuestas y el resultado global. El mismo comprobante será remitido por correo electrónico.",
+              desc: "Si la evaluación cubre varios resultados de aprendizaje, verá el puntaje de cada uno y para aprobar necesita mínimo 60% en todos. Podrá descargar el comprobante en PDF detallando las respuestas y el resultado global.",
             },
           ].map((item) => (
             <div key={item.step} className="flex gap-3">

@@ -164,7 +164,7 @@ export default function PerfilPage() {
             Notificaciones de resultados
           </CardTitle>
           <CardDescription className="text-xs">
-            Cuando un aprendiz complete una evaluación, recibirás una copia de sus resultados en tu
+            Cuando un aprendiz complete una evaluación, recibirás sus resultados en tu
             correo institucional.
           </CardDescription>
         </CardHeader>

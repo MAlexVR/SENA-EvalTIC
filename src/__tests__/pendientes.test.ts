@@ -143,7 +143,7 @@ describe("exports", () => {
   });
 });
 
-describe("result emails", () => {
+describe("instructor result email", () => {
   beforeEach(() => {
     db.evaluacion.findUnique.mockResolvedValue({
       nombre: "Ev",
@@ -165,32 +165,18 @@ describe("result emails", () => {
     expect(html).toContain("RA2 - Segundo");
   };
 
-  it("instructor and learner emails show each RA", async () => {
+  it("shows each RA", async () => {
     const { enviarCorreoResultado } = await import("@/lib/email");
     await enviarCorreoResultado({
       ...base,
       email: "a@example.com",
-      emailAprendiz: "a@example.com",
       evaluacionId: "ev-1",
       fichaId: "fi-1",
       tiempoUsado: 1,
       resultado: { ...puntajes, resultadosRA },
     });
-    expect(send).toHaveBeenCalledTimes(2);
+    expect(send).toHaveBeenCalledTimes(1);
     send.mock.calls.forEach(([m]) => comprobar(m.html));
-  });
-
-  it("preview email shows each RA", async () => {
-    const { enviarCorreoPrevisualizacion } = await import("@/lib/email");
-    await enviarCorreoPrevisualizacion({
-      ...base,
-      ...puntajes,
-      resultadosRA,
-      instructorId: "inst-1",
-      evaluacionId: "ev-1",
-      tiempoUsado: 1,
-    });
-    comprobar(send.mock.calls[0][0].html);
   });
 });
 

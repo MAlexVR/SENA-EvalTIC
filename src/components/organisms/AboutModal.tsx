@@ -66,8 +66,8 @@ export function AboutModal({ open, onOpenChange }: AboutModalProps) {
           <p className="text-[11px] text-sena-gray-dark leading-relaxed bg-sena-gray-light/20 px-3 py-3 rounded-xl border border-sena-gray-light/50">
             Plataforma web para la gestión ágil de evaluaciones técnicas en
             línea por ficha, con uno o varios resultados de aprendizaje, control mediante temporizador,
-            generación automatizada de reportes digitales (PDF) y envío seguro
-            por correo electrónico a los aprendices y al instructor encargado.
+            generación automatizada de reportes digitales (PDF) y notificación
+            por correo electrónico al instructor encargado.
           </p>
 
           <div className="bg-sena-green/10 rounded-xl p-3 border border-sena-green/20 mt-2 text-left">

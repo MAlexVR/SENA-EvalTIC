@@ -39,8 +39,6 @@ export default function ResultadosPage() {
   const [mounted, setMounted] = useState(false);
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const [showDetail, setShowDetail] = useState(false);
-  // El correo al instructor ahora se envía server-side en /api/evaluacion/finalizar
-  // No se necesita estado de email en el cliente
 
   const {
     datosAprendiz,
@@ -70,8 +68,6 @@ export default function ResultadosPage() {
 
   // Use the server-computed result stored by finalizarEvaluacion — authoritative denominator
   const result = mounted && estado === "resultados" ? storeResultado : null;
-
-  // El correo al instructor se envía automáticamente server-side en finalizar/route.ts
 
   // In test mode build a synthetic DatosAprendiz from aprendizInfo
   const effectiveDatos = datosAprendiz ?? (testMode && aprendizInfo

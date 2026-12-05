@@ -2,7 +2,7 @@
 
 ![SENA](https://img.shields.io/badge/SENA-CEET-39A900?style=flat-square) ![Version](https://img.shields.io/badge/version-2.0.1-blue?style=flat-square) ![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js) ![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat-square&logo=typescript) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38BDF8?style=flat-square&logo=tailwindcss) ![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma) ![PostgreSQL](https://img.shields.io/badge/Neon-Postgres-4169E1?style=flat-square&logo=postgresql) ![NextAuth](https://img.shields.io/badge/NextAuth-v4-FFCF00?style=flat-square&logo=next.js)
 
-Sistema interactivo de evaluación técnica en línea para aprendices del **SENA - Centro de Electricidad, Electrónica y Telecomunicaciones (CEET)**. Permite a los instructores aplicar evaluaciones dinámicas con selección aleatoria de preguntas, control de intentos múltiples, temporizador, generación de informes PDF, notificación por correo electrónico y un **panel de administración completo** para gestionar evaluaciones, fichas de aprendices, resultados e importación masiva desde SOFIA Plus.
+Sistema interactivo de evaluación técnica en línea para aprendices del **SENA - Centro de Electricidad, Electrónica y Telecomunicaciones (CEET)**. Permite a los instructores aplicar evaluaciones dinámicas con selección aleatoria de preguntas, control de intentos múltiples, temporizador, generación de informes PDF, notificación por correo electrónico al instructor y un **panel de administración completo** para gestionar evaluaciones, fichas de aprendices, resultados e importación masiva desde SOFIA Plus.
 
 ---
 
@@ -18,7 +18,7 @@ Sistema interactivo de evaluación técnica en línea para aprendices del **SENA
 | **Temporizador**            | Límite configurable en minutos con cuenta regresiva visible                                                                  |
 | **Calificación automática** | Puntaje sobre 100 — nota de corte configurable (65 % por defecto)                                                           |
 | **Informe PDF**             | Generado en el cliente; incluye iconos SVG vectorizados, respuestas correctas, retroalimentación y desglose                 |
-| **Notificaciones por correo** | Convocatoria a aprendices por ficha o por evaluación completa (con mensaje personalizado); resultado automático al instructor y al aprendiz al finalizar; vista previa del correo al instructor en modo prueba |
+| **Notificaciones por correo** | Resultado automático al instructor al finalizar cada evaluación; el sistema no envía correos a los aprendices |
 | **Interfaz Móvil**          | Diseño responsive con modales optimizados para pantallas pequeñas                                                           |
 | **Panel del instructor**    | Dashboard con métricas, gestión completa de evaluaciones, fichas, aprendices, resultados y exportación Excel                |
 | **Modo prueba**             | El instructor puede presentar la evaluación en modo prueba — los resultados no se guardan                                   |
@@ -66,7 +66,7 @@ src/
 │   ├── (public)/             # Rutas del aprendiz (Header + Footer)
 │   │   ├── page.tsx          # Registro: validar cédula+ficha → confirmar → iniciar
 │   │   ├── evaluacion/       # Interfaz de la evaluación (con banner modo prueba)
-│   │   └── resultados/       # Resumen, PDF y correo
+│   │   └── resultados/       # Resumen y PDF
 │   ├── instructor/
 │   │   ├── (auth)/login/     # Página de inicio de sesión
 │   │   └── (protected)/      # Panel protegido por middleware
@@ -89,13 +89,11 @@ src/
 │           ├── evaluaciones/          # CRUD + toggle activa
 │           │   └── [id]/
 │           │       ├── prueba/        # POST: inicia modo prueba (sin guardar resultado)
-│           │       ├── notificar/     # POST: correo de convocatoria al instructor (vista previa)
 │           │       ├── preguntas/     # GET: descarga banco de preguntas en formato JSON
 │           │       └── competencias/  # GET: competencias y RAs usados anteriormente
 │           ├── fichas/
 │           │   └── [id]/
-│           │       ├── aprendices/    # GET list + POST single/bulk import
-│           │       └── notificar/     # POST: convocatoria a los aprendices de la ficha
+│           │       └── aprendices/    # GET list + POST single/bulk import
 │           ├── aprendices/
 │           │   └── [id]/
 │           │       ├── route.ts       # PUT editar, DELETE eliminar
@@ -115,7 +113,7 @@ src/
 │   ├── auth.ts               # authOptions (NextAuth, maxAge 8h, cookies seguras)
 │   ├── auth-utils.ts         # requireInstructor() — guard server-side
 │   ├── crypto.ts             # AES-256-GCM: encryptValue/safeDecrypt para API keys
-│   ├── email.ts              # enviarCorreoResultado() — función interna (no endpoint público)
+│   ├── email.ts              # enviarCorreoResultado() — correo al instructor (no endpoint público)
 │   ├── config.ts             # APP_CONFIG (feature flag, parámetros)
 │   ├── score.ts              # calcularPuntaje()
 │   └── shuffle.ts            # shuffleQuestions()
@@ -263,8 +261,7 @@ Acceso en `/instructor/login`. Incluye enlace **← Volver al inicio** para regr
 - **Varios resultados de aprendizaje**: además del RA principal se pueden agregar otros de la misma competencia (códigos únicos). Cada pregunta se asigna a un RA en el editor o con el campo `codigoRA` del JSON
 - **Editor de preguntas** (`/instructor/evaluaciones/[id]/preguntas`): drag-reorder, crear/editar/eliminar preguntas de los 3 tipos
 - **Descargar banco de preguntas**: botón en la sección "Banco de preguntas" al editar y en el editor de preguntas — descarga el banco actual en formato JSON reutilizable
-- **Enviar correo de convocatoria** (botón 🔔 en tabla de evaluaciones): envía el correo de convocatoria **al instructor** para verificar cómo se ve; campo de mensaje personalizado opcional
-- **Modo prueba** (botón ⚗): el instructor presenta la evaluación sin guardar resultado; muestra banner ámbar; envía al instructor una vista previa del correo de resultado (independientemente del flag de notificaciones)
+- **Modo prueba** (botón ⚗): el instructor presenta la evaluación sin guardar resultado; muestra banner ámbar y no envía correos
 - Activar/desactivar + fechas de vigencia por evaluación
 
 ### Fichas
@@ -283,7 +280,6 @@ Acceso en `/instructor/login`. Incluye enlace **← Volver al inicio** para regr
   - Conceder intentos extra (+1) por aprendiz en la evaluación seleccionada
   - Editar/eliminar aprendices
   - Descargar informe PDF del último intento por aprendiz (ícono ↓)
-  - **Notificar aprendices** (botón 🔔): envía convocatoria solo a los aprendices de esa ficha con mensaje personalizado opcional; el instructor recibe copia del resumen
 - **Tab Resultados**: tabla de presentaciones + columna de integridad antiplagio + exportar Excel
 
 ### Resultados
@@ -296,7 +292,7 @@ Acceso en `/instructor/login`. Incluye enlace **← Volver al inicio** para regr
 - Cada instructor gestiona sus propias evaluaciones
 
 ### Configuración del sistema _(solo admin)_
-- Editar el correo remitente (`from`) de los emails de resultados
+- Editar el correo remitente (`from`) de los correos de resultados al instructor
 - Almacenado en `AppConfig` DB — editable sin redespliegue
 
 ---
@@ -310,7 +306,7 @@ Acceso en `/instructor/login`. Incluye enlace **← Volver al inicio** para regr
 5. Ingresa (o confirma) su correo
 6. Inicia evaluación → responde preguntas → finaliza
    Con varios resultados de aprendizaje, la selección incluye preguntas de todos; si el banco o la distribución no alcanzan, la evaluación no inicia y se informa el RA faltante. Las preguntas presentadas y no respondidas cuentan como 0 en su RA, se aprueba con mínimo 60 % en cada uno (el porcentaje mínimo global no aplica) y los puntajes por RA aparecen en resultados y en el PDF.
-7. Ve resultados con PDF descargable, tarjeta de **integridad de sesión** (incidencias antiplagio); el instructor recibe el resultado por correo y el aprendiz recibe una copia en su correo personal (si tiene uno registrado)
+7. Ve resultados con PDF descargable, tarjeta de **integridad de sesión** (incidencias antiplagio); el instructor recibe el resultado por correo (al aprendiz no se le envía ningún correo)
 
 **Si el aprendiz ya agotó sus intentos:**
 En el paso 4 se muestra el mensaje de intentos agotados y, si existe un resultado previo, aparece el botón **"Descargar mi informe (último intento)"** que genera el PDF directamente en el cliente sin necesidad de cuenta. La seguridad se garantiza verificando que la cédula ingresada coincida con la del resultado en la BD.
@@ -553,8 +549,8 @@ El listado se importa en el detalle de una ficha (**Tab Aprendices → Importar 
 | Columna | Descripción | Notas |
 |---|---|---|
 | `email` | Correo (cualquier tipo) | Alias genérico — se usa si no hay columnas específicas |
-| `Correo Institucional` | Correo `@soy.sena.edu.co` | Tiene prioridad sobre `email` para notificaciones institucionales |
-| `Correo Personal` | Correo personal del aprendiz | Se usa para enviar el resultado al finalizar la evaluación |
+| `Correo Institucional` | Correo `@soy.sena.edu.co` | Tiene prioridad sobre `email` al guardar el correo del aprendiz |
+| `Correo Personal` | Correo personal del aprendiz | Dato de contacto; no se le envían correos |
 
 #### Compatibilidad con SOFIA Plus
 

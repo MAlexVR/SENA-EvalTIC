@@ -479,7 +479,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
             <div className="space-y-1.5">
               <Label className="font-semibold text-sena-blue text-sm">
                 Correo electrónico{" "}
-                <span className="font-normal text-sena-gray-dark/50">(opcional — para recibir resultados)</span>
+                <span className="font-normal text-sena-gray-dark/50">(opcional)</span>
               </Label>
               <Input
                 type="email"

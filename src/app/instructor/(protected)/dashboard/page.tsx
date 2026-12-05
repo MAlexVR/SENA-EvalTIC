@@ -58,7 +58,7 @@ export default async function DashboardPage() {
           <AlertDescription className="text-xs flex items-center justify-between gap-4">
             <span>
               {!instructorConfig?.emailNotificaciones
-                ? "Las notificaciones de resultados por correo están desactivadas. Los resultados de tus aprendices no se enviarán automáticamente."
+                ? "Las notificaciones de resultados por correo están desactivadas. Los resultados de tus aprendices no se te enviarán automáticamente."
                 : "Tienes las notificaciones activadas pero no has configurado tu API Key de Resend. Los correos no se enviarán."}
             </span>
             <Link

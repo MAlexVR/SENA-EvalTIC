@@ -17,7 +17,6 @@ vi.mock("@/lib/config", () => ({
 }));
 vi.mock("@/lib/email", () => ({
   enviarCorreoResultado: vi.fn(),
-  enviarCorreoPrevisualizacion: vi.fn(),
 }));
 vi.mock("@/lib/auth-utils", () => ({
   requireInstructor: async () => ({ user: { instructorId: "inst-1" } }),
