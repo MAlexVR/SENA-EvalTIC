@@ -268,11 +268,15 @@ export async function POST(request: NextRequest) {
       let guardado = false;
       try {
         // A3+B1 — Verificar límite de intentos y calcular intentoNumero server-side
-        const intentosUsados = await prisma.resultado.count({
-          where: { cedula, evaluacionId, esPrueba: false },
-        });
+        // One read gives both the used count and the next number: if two submits see
+      // the same snapshot they pick the same number and the unique index rejects one.
+      const previos = await prisma.resultado.findMany({
+        where: { cedula, evaluacionId },
+        select: { intento: true, esPrueba: true },
+      });
+      const intentosUsados = previos.filter((r) => !r.esPrueba).length;
 
-        let intentosExtra = 0;
+      let intentosExtra = 0;
         const aprendizData = await prisma.aprendiz.findUnique({
           where: { cedula_fichaId: { cedula, fichaId } },
           select: { id: true },
@@ -291,13 +295,8 @@ export async function POST(request: NextRequest) {
         }
 
         // B1 — intento calculado server-side (no confiar en el cliente)
-        // Highest number + 1: deleted results leave gaps that a count would reuse
-        const ultimo = await prisma.resultado.findFirst({
-          where: { cedula, evaluacionId },
-          orderBy: { intento: "desc" },
-          select: { intento: true },
-        });
-        const intento = (ultimo?.intento ?? 0) + 1;
+      // Highest number + 1: deleted results leave gaps that a count would reuse
+      const intento = Math.max(0, ...previos.map((r) => r.intento)) + 1;
 
         await prisma.resultado.create({
           data: {

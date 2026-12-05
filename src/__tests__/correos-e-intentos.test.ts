@@ -6,7 +6,7 @@ const db = vi.hoisted(() => ({
   ficha: { findUnique: vi.fn() },
   instructor: { findUnique: vi.fn() },
   appConfig: { findUnique: vi.fn() },
-  resultado: { count: vi.fn(), findFirst: vi.fn(), create: vi.fn() },
+  resultado: { count: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn() },
   intentoExtra: { findUnique: vi.fn() },
   sesionEvaluacion: { upsert: vi.fn(), findUnique: vi.fn(), deleteMany: vi.fn(), create: vi.fn() },
   incidenciaAntiplagio: { count: vi.fn() },
@@ -88,6 +88,7 @@ beforeEach(() => {
   db.instructor.findUnique.mockResolvedValue(evaluacion.instructor);
   db.aprendiz.findFirst.mockResolvedValue({ emailPersonal: "personal@example.com" });
   db.resultado.count.mockResolvedValue(0);
+  db.resultado.findMany.mockResolvedValue([]);
   db.resultado.findFirst.mockResolvedValue(null);
   db.resultado.create.mockResolvedValue({ id: "r1" });
   db.incidenciaAntiplagio.count.mockResolvedValue(0);
@@ -161,8 +162,15 @@ describe("one result per started attempt", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it("takes the limit and the attempt number from a single read", async () => {
+    await finalizar();
+    expect(db.resultado.findMany).toHaveBeenCalledOnce();
+    expect(db.resultado.count).not.toHaveBeenCalled();
+    expect(db.resultado.create.mock.calls[0][0].data.intento).toBe(1);
+  });
+
   it("keeps the session when no attempts are left", async () => {
-    db.resultado.count.mockResolvedValue(1);
+    db.resultado.findMany.mockResolvedValue([{ intento: 1, esPrueba: false }]);
     expect((await finalizar()).status).toBe(403);
     expect(db.sesionEvaluacion.create).toHaveBeenCalledWith({ data: sesion });
     expect(db.resultado.create).not.toHaveBeenCalled();

@@ -4,7 +4,7 @@ import { NextRequest } from "next/server";
 const db = vi.hoisted(() => ({
   asignacion: { findMany: vi.fn() },
   evaluacion: { findUnique: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
-  resultado: { count: vi.fn(), findFirst: vi.fn(), create: vi.fn() },
+  resultado: { count: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn() },
   intentoExtra: { findUnique: vi.fn() },
   sesionEvaluacion: { upsert: vi.fn(), findUnique: vi.fn(), deleteMany: vi.fn() },
   incidenciaAntiplagio: { count: vi.fn() },
@@ -93,6 +93,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   db.sesionEvaluacion.deleteMany.mockResolvedValue({ count: 1 });
   db.resultado.count.mockResolvedValue(0);
+  db.resultado.findMany.mockResolvedValue([]);
   db.resultado.findFirst.mockResolvedValue(null);
   db.incidenciaAntiplagio.count.mockResolvedValue(0);
 });
@@ -190,6 +191,7 @@ describe("only presented questions are graded", () => {
       preguntasPresentadas: [{ id: "1", codigoRA: null }, { id: "2", codigoRA: null }],
     });
     db.resultado.count.mockResolvedValue(0);
+    db.resultado.findMany.mockResolvedValue([]);
     db.resultado.findFirst.mockResolvedValue(null);
     db.incidenciaAntiplagio.count.mockResolvedValue(0);
     db.resultado.create.mockResolvedValue({ id: "r1" });
