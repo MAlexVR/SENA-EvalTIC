@@ -68,5 +68,11 @@
   },
   "engines": {
     "node": ">=22.12"
+  },
+  "overrides": {
+    "effect": "^3.22.6",
+    "@ts-morph/common": {
+      "minimatch": "^11.0.10"
+    }
   }
 }
