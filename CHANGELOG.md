@@ -5,6 +5,26 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el v
 
 ---
 
+## [2.0.1] - 2026-12-04
+
+### Fixed
+- Los correos (instructor, aprendiz y vista previa), las exportaciones CSV/Excel y las tablas de resultados muestran el puntaje por resultado de aprendizaje
+- La tasa de aprobación es siempre aprendices aprobados sobre aprendices que presentaron, sin resultados de prueba
+- La exportación CSV y el listado de resultados excluyen los resultados de prueba
+- La pantalla de evaluación, la página de resultados y el informe PDF muestran la competencia y los resultados de aprendizaje reales de la evaluación
+- `setup-wizard.ps1` crea el esquema con `prisma migrate deploy` y detecta los comandos que fallan
+- Informe PDF: el encabezado de una pregunta ya no queda separado de su respuesta
+- Ajustes visuales en móvil y en las tablas, y error de hidratación en el editor de preguntas
+
+### Removed
+- Endpoints sin consumidores: `/api/instructor/stats`, `/api/instructor/fichas/[id]/stats` y `/api/send-email`
+
+### Security
+- `xlsx` 0.20.3 desde la distribución oficial de SheetJS (la versión de npm no tiene corrección)
+- Versiones corregidas de `effect` y `minimatch` mediante `overrides`
+
+---
+
 ## [2.0.0] - 2026-12-04
 
 ### Added
