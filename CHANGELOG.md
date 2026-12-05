@@ -14,6 +14,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el v
 ### Intentos
 - Varios envíos simultáneos de un mismo intento guardan un solo resultado; los demás reciben 409 (también un envío sin sesión activa, que antes respondía 400)
 - El modo prueba siempre reemplaza su sesión al iniciar y la consume al finalizar, así nunca califica preguntas de una versión anterior
+- Se elimina `prisma/recalculate-puntaje.ts`, que podía subir notas ya guardadas al ignorar las preguntas sin responder
 
 ### Presentación
 - La portada ya no muestra una duración ni un número de preguntas fijos.
