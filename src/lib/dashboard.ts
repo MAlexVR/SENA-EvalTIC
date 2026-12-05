@@ -1,4 +1,5 @@
 /** Dashboard indicators, always computed for one ficha and one evaluation. */
+import { resumenAprobacion } from "@/lib/aprobacion";
 
 interface FichaResumen {
   numero: string;
@@ -47,8 +48,7 @@ export function indicadoresPorFicha(evaluaciones: EvaluacionDashboard[]) {
     );
     for (const [fichaId, ficha] of involucradas) {
       const resultados = ev.resultados.filter((r) => r.fichaId === fichaId);
-      const presentaron = new Set(resultados.map((r) => r.cedula)).size;
-      const aprobados = new Set(resultados.filter((r) => r.aprobado).map((r) => r.cedula)).size;
+      const { presentaron, aprobados, tasa } = resumenAprobacion(resultados);
       const suma = resultados.reduce((s, r) => s + r.puntaje, 0);
       const grupo = fichas.get(fichaId) ?? {
         id: fichaId,
@@ -63,7 +63,7 @@ export function indicadoresPorFicha(evaluaciones: EvaluacionDashboard[]) {
         inscritos: ficha._count.aprendices,
         presentaron,
         aprobados,
-        tasa: presentaron > 0 ? Math.round((aprobados / presentaron) * 100) : 0,
+        tasa,
         promedio: resultados.length > 0 ? Math.round(suma / resultados.length) : 0,
       });
       fichas.set(fichaId, grupo);

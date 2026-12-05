@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { ResultadoBadge } from "@/components/molecules/ResultadoBadge";
+import { ResultadosRADetalle } from "@/components/molecules/ResultadosRADetalle";
 import { ChevronLeft, ChevronRight, Clock } from "lucide-react";
 import { cn, fmtScore } from "@/lib/utils";
 
@@ -27,6 +28,7 @@ interface Resultado {
   totalPreguntas: number;
   tiempoUsado: number;
   presentadoEn: string;
+  resultadosRA?: unknown;
   ficha: {
     numero: string;
     programa: string;
@@ -138,7 +140,8 @@ export function ResultadosTable({ resultados, page, totalPages, total }: Resulta
                   <p className="text-[10px] text-sena-gray-dark/50">
                     {fmtScore(r.puntaje / 100 * r.totalPreguntas)}/{r.totalPreguntas}
                   </p>
-                </TableCell>
+                  <ResultadosRADetalle valor={r.resultadosRA} />
+                    </TableCell>
                 <TableCell className="text-center">
                   <ResultadoBadge aprobado={r.aprobado} size="sm" />
                 </TableCell>

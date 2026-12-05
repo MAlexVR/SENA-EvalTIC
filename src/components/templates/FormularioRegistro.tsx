@@ -224,6 +224,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
         puntajePorTema: {},
         resultadosRA: resultado.resultadosRA,
         competencia: resultado.competencia,
+        aprendizajes: resultado.aprendizajes,
       };
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const respuestas = resultado.respuestas as Record<string, any>;

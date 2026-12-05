@@ -8,6 +8,7 @@ import {
   raSinCobertura,
   mensajeSinCobertura,
   clavePrueba,
+  datosCurriculares,
 } from "@/lib/resultados-aprendizaje";
 
 type Params = { params: Promise<{ id: string }> };
@@ -76,6 +77,7 @@ export async function POST(_req: NextRequest, { params }: Params) {
       programa: evaluacion.nombre,
       competencia: evaluacion.competencia,
       resultadoAprendizaje: evaluacion.resultadoAprendizaje,
+      curriculo: datosCurriculares(evaluacion),
     },
   });
 }

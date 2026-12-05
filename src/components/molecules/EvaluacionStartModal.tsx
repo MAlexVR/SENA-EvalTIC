@@ -8,17 +8,23 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { APP_CONFIG } from "@/lib/config";
+import type { AprendizInfo } from "@/stores/evaluacion-store";
 import { BookOpen, Target, AlertTriangle, ShieldAlert } from "lucide-react";
 
 interface EvaluacionStartModalProps {
   open: boolean;
   onStart: () => void;
+  curriculo?: AprendizInfo["curriculo"];
 }
 
 export function EvaluacionStartModal({
   open,
   onStart,
+  curriculo,
 }: EvaluacionStartModalProps) {
+  // Legacy (JSON) mode has no evaluation record: APP_CONFIG describes it
+  const competencia = curriculo?.competencia ?? APP_CONFIG.competencia;
+  const aprendizajes = curriculo?.aprendizajes ?? [APP_CONFIG.resultadoAprendizaje];
   return (
     <Dialog open={open} onOpenChange={() => {}}>
       <DialogContent
@@ -42,27 +48,24 @@ export function EvaluacionStartModal({
             <Target className="w-5 h-5 text-sena-green shrink-0 mt-0.5" />
             <div className="text-sm">
               <p className="font-bold text-sena-blue">
-                Competencia ({APP_CONFIG.competencia.codigo})
+                Competencia ({competencia.codigo})
               </p>
-              <p className="text-sena-gray-dark/80 mt-1">
-                {APP_CONFIG.competencia.nombre}
-              </p>
+              <p className="text-sena-gray-dark/80 mt-1">{competencia.nombre}</p>
             </div>
           </div>
 
-          {/* Resultado de Aprendizaje */}
-          <div className="flex gap-3 items-start bg-sena-gray-light/50 rounded-lg p-4">
-            <BookOpen className="w-5 h-5 text-sena-green shrink-0 mt-0.5" />
-            <div className="text-sm">
-              <p className="font-bold text-sena-blue">
-                Resultado de Aprendizaje (
-                {APP_CONFIG.resultadoAprendizaje.codigo})
-              </p>
-              <p className="text-sena-gray-dark/80 mt-1">
-                {APP_CONFIG.resultadoAprendizaje.nombre}
-              </p>
+          {/* Resultados de Aprendizaje */}
+          {aprendizajes.map((ra) => (
+            <div key={ra.codigo} className="flex gap-3 items-start bg-sena-gray-light/50 rounded-lg p-4">
+              <BookOpen className="w-5 h-5 text-sena-green shrink-0 mt-0.5" />
+              <div className="text-sm">
+                <p className="font-bold text-sena-blue">
+                  Resultado de Aprendizaje ({ra.codigo})
+                </p>
+                <p className="text-sena-gray-dark/80 mt-1">{ra.nombre}</p>
+              </div>
             </div>
-          </div>
+          ))}
 
           {/* Integrity monitoring notice */}
           <div className="flex gap-3 items-start bg-blue-50 border border-blue-200 rounded-lg p-4">

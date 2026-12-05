@@ -19,6 +19,7 @@ export interface AprendizInfo {
   programa: string;
   competencia: string;
   resultadoAprendizaje: string;
+  curriculo?: Pick<EvaluacionResultado, "competencia" | "aprendizajes">;
 }
 
 export interface RespuestaAprendiz {

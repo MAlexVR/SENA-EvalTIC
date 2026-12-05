@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { requireInstructor } from "@/lib/auth-utils";
 import { prisma } from "@/lib/prisma";
+import { resumenAprobacion } from "@/lib/aprobacion";
 import { InstructorStatCard } from "@/components/molecules/InstructorStatCard";
 import { FichaDetailClient } from "@/components/organisms/FichaDetailClient";
 import { Button } from "@/components/ui/button";
@@ -149,21 +150,20 @@ export default async function FichaDetailPage({ params, searchParams }: Props) {
     esPrueba: r.esPrueba,
     presentadoEn: r.presentadoEn.toISOString(),
     incidenciasAntiplagio: r.incidenciasAntiplagio,
+    resultadosRA: r.resultadosRA,
   }));
 
-  // Stats
-  const realResultados = resultados.filter((r) => !r.esPrueba);
-  const totalPresentaciones = realResultados.length;
-
-  const aprobadosCedulas = new Set(
-    realResultados.filter((r) => r.aprobado).map((r) => r.cedula)
-  );
-  const aprendicesAprobados = aprobadosCedulas.size;
-  const tasaAprobacion =
-    aprendices.length > 0 ? Math.round((aprendicesAprobados / aprendices.length) * 100) : 0;
+  // Stats: every real attempt, not only the rows listed below
+  const intentos = await prisma.resultado.findMany({
+    where: { fichaId: id, evaluacionId, esPrueba: false },
+    select: { cedula: true, puntaje: true, aprobado: true },
+  });
+  const totalPresentaciones = intentos.length;
+  const aprobacion = resumenAprobacion(intentos);
+  const sinDatos = aprobacion.presentaron === 0;
   const promedioPuntaje =
     totalPresentaciones > 0
-      ? Math.round(realResultados.reduce((sum, r) => sum + r.puntaje, 0) / totalPresentaciones)
+      ? Math.round(intentos.reduce((sum, r) => sum + r.puntaje, 0) / totalPresentaciones)
       : 0;
 
   const exportExcelUrl = `/api/instructor/resultados/export-excel?fichaId=${id}&evaluacionId=${evaluacionId}`;
@@ -229,10 +229,10 @@ export default async function FichaDetailPage({ params, searchParams }: Props) {
         />
         <InstructorStatCard
           title="Tasa aprobación"
-          value={`${tasaAprobacion}%`}
+          value={sinDatos ? "—" : `${aprobacion.tasa}%`}
           icon={TrendingUp}
-          color={tasaAprobacion >= 65 ? "green" : tasaAprobacion >= 40 ? "amber" : "red"}
-          description={`${aprendicesAprobados} de ${aprendices.length} aprendices`}
+          color={sinDatos ? "blue" : aprobacion.tasa >= 65 ? "green" : aprobacion.tasa >= 40 ? "amber" : "red"}
+          description={`${aprobacion.aprobados} de ${aprobacion.presentaron} que presentaron`}
         />
         <InstructorStatCard
           title="Promedio"

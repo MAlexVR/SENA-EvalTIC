@@ -12,6 +12,8 @@ export interface EvaluacionResultado {
   // Set only for multi-RA attempts
   resultadosRA?: { codigo: string; nombre: string; puntaje: number; aprobado: boolean }[];
   competencia?: { codigo: string; nombre: string };
+  // Every RA of the evaluation, single-RA ones included
+  aprendizajes?: { codigo: string; nombre: string }[];
 }
 
 // Minimum score required in every RA when an evaluation covers several.

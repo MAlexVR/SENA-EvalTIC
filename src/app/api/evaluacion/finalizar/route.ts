@@ -11,6 +11,7 @@ import {
   raSinCobertura,
   armarResultadosRA,
   clavePrueba,
+  datosCurriculares,
 } from "@/lib/resultados-aprendizaje";
 import allQuestions from "@/data/preguntas.json";
 import fs from "fs";
@@ -224,10 +225,8 @@ export async function POST(request: NextRequest) {
         : undefined;
       const resultado = {
         ...calculado,
-        ...(resultadosRA && {
-          resultadosRA,
-          competencia: { codigo: evaluacion.codigoCompetencia, nombre: evaluacion.competencia },
-        }),
+        ...datosCurriculares(evaluacion),
+        ...(resultadosRA && { resultadosRA }),
       };
 
       // 3. Modo prueba del instructor: calcular pero NO guardar
@@ -248,6 +247,7 @@ export async function POST(request: NextRequest) {
           preguntasCorrectas: resultado.preguntasCorrectas,
           totalPreguntas: resultado.totalPreguntas,
           aprobado: resultado.aprobado,
+          resultadosRA,
           tiempoUsado: tiempoUsado ?? 0,
           incidenciasAntiplagio: incidenciasAntiplagio ?? 0,
         });
@@ -384,6 +384,7 @@ export async function POST(request: NextRequest) {
               preguntasCorrectas: resultado.preguntasCorrectas,
               totalPreguntas: resultado.totalPreguntas,
               aprobado: resultado.aprobado,
+              resultadosRA,
             },
             umbralAntiplagio,
           });

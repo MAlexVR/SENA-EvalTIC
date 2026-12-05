@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { AprendicesTable, type AprendizRow } from "@/components/organisms/AprendicesTable";
 import { ExcelUploader } from "@/components/molecules/ExcelUploader";
 import { ResultadoBadge } from "@/components/molecules/ResultadoBadge";
+import { ResultadosRADetalle } from "@/components/molecules/ResultadosRADetalle";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
@@ -35,6 +36,7 @@ interface ResultadoRow {
   esPrueba: boolean;
   presentadoEn: string;
   incidenciasAntiplagio: number;
+  resultadosRA?: unknown;
 }
 
 interface FichaDetailClientProps {
@@ -221,6 +223,7 @@ export function FichaDetailClient({
                       <p className="text-[10px] text-sena-gray-dark/50">
                         {fmtScore(r.puntaje / 100 * r.totalPreguntas)}/{r.totalPreguntas}
                       </p>
+                      <ResultadosRADetalle valor={r.resultadosRA} />
                     </TableCell>
                     <TableCell className="text-center">
                       <ResultadoBadge aprobado={r.aprobado} size="sm" />

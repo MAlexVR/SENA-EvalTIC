@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { APP_CONFIG } from "@/lib/config";
 import { prepareQuestionsForClient } from "@/lib/question-preparation";
-import { listaRA, raSinCobertura, mensajeSinCobertura } from "@/lib/resultados-aprendizaje";
+import { listaRA, raSinCobertura, mensajeSinCobertura, datosCurriculares } from "@/lib/resultados-aprendizaje";
 import allQuestions from "@/data/preguntas.json";
 import fs from "fs";
 import path from "path";
@@ -166,6 +166,7 @@ export async function POST(request: Request) {
           programa: fichaDB.programa,
           competencia: evaluacion.competencia,
           resultadoAprendizaje: evaluacion.resultadoAprendizaje,
+          curriculo: datosCurriculares(evaluacion),
         },
       });
     }

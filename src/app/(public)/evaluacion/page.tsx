@@ -408,6 +408,7 @@ export default function EvaluacionPage() {
       )}>
         <EvaluacionStartModal
           open={showStartModal}
+          curriculo={aprendizInfo?.curriculo}
           onStart={() => { setShowStartModal(false); requestFullscreen(); }}
         />
 
@@ -469,7 +470,9 @@ export default function EvaluacionPage() {
               <div className="text-sm">
                 <span className="font-bold text-sena-blue">Resultado de Aprendizaje:</span>
                 <p className="text-sena-gray-dark/80 mt-0.5">
-                  {aprendizInfo?.resultadoAprendizaje ?? APP_CONFIG.resultadoAprendizaje.nombre}
+                  {aprendizInfo?.curriculo?.aprendizajes?.map((ra) => ra.nombre).join("; ") ??
+                    aprendizInfo?.resultadoAprendizaje ??
+                    APP_CONFIG.resultadoAprendizaje.nombre}
                 </p>
               </div>
             </div>

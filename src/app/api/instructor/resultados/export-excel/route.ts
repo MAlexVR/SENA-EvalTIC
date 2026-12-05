@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireInstructor } from "@/lib/auth-utils";
 import { prisma } from "@/lib/prisma";
+import { resumenAprobacion } from "@/lib/aprobacion";
+import { textoResultadosRA } from "@/lib/resultados-aprendizaje";
 
 export async function GET(req: NextRequest) {
   try {
@@ -13,12 +15,11 @@ export async function GET(req: NextRequest) {
   const aprobado =
     aprobadoParam === "true" ? true : aprobadoParam === "false" ? false : undefined;
 
-  const resultados = await prisma.resultado.findMany({
+  const todos = await prisma.resultado.findMany({
     where: {
       esPrueba: false,
       ...(evaluacionId ? { evaluacionId } : {}),
       ...(fichaId ? { fichaId } : {}),
-      ...(aprobado !== undefined ? { aprobado } : {}),
       evaluacion: { instructorId: session.user.instructorId },
     },
     include: {
@@ -28,12 +29,12 @@ export async function GET(req: NextRequest) {
     orderBy: { presentadoEn: "desc" },
   });
 
+  // The state filter applies to the rows; the approval rate needs every attempt
+  const resultados =
+    aprobado === undefined ? todos : todos.filter((r) => r.aprobado === aprobado);
+
   const totalPresentaciones = resultados.length;
-  const aprobados = resultados.filter((r) => r.aprobado).length;
-  const tasaAprobacion =
-    totalPresentaciones > 0
-      ? Math.round((aprobados / totalPresentaciones) * 100)
-      : 0;
+  const aprobacion = resumenAprobacion(todos);
   const promedioPuntaje =
     totalPresentaciones > 0
       ? Math.round(resultados.reduce((acc, r) => acc + r.puntaje, 0) / totalPresentaciones)
@@ -58,6 +59,7 @@ export async function GET(req: NextRequest) {
     "Total Preg.",
     "Tiempo (min)",
     "Fecha",
+    "Resultados por RA",
   ];
 
   const rows = resultados.map((r) => [
@@ -76,6 +78,7 @@ export async function GET(req: NextRequest) {
     r.totalPreguntas,
     (r.tiempoUsado / 60).toFixed(1),
     new Date(r.presentadoEn).toLocaleString("es-CO"),
+    textoResultadosRA(r.resultadosRA),
   ]);
 
   const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
@@ -83,19 +86,21 @@ export async function GET(req: NextRequest) {
     { wch: 14 }, { wch: 10 }, { wch: 20 }, { wch: 20 }, { wch: 28 },
     { wch: 10 }, { wch: 40 }, { wch: 40 }, { wch: 8 },  { wch: 10 },
     { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 12 }, { wch: 22 },
+    { wch: 60 },
   ];
 
   // ── Hoja 2: Resumen ───────────────────────────────────────────────────────
   const summaryData = [
     ["Métrica", "Valor"],
     ["Total presentaciones", totalPresentaciones],
-    ["Aprobados", aprobados],
-    ["No aprobados", totalPresentaciones - aprobados],
-    ["Tasa aprobación", `${tasaAprobacion}%`],
+    ["Aprendices que presentaron", aprobacion.presentaron],
+    ["Aprendices aprobados", aprobacion.aprobados],
+    ["Aprendices no aprobados", aprobacion.presentaron - aprobacion.aprobados],
+    ["Tasa aprobación", `${aprobacion.tasa}%`],
     ["Promedio puntaje", `${promedioPuntaje}%`],
   ];
   const wsSummary = XLSX.utils.aoa_to_sheet(summaryData);
-  wsSummary["!cols"] = [{ wch: 22 }, { wch: 14 }];
+  wsSummary["!cols"] = [{ wch: 28 }, { wch: 14 }];
 
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Resultados");

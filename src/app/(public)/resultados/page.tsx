@@ -99,6 +99,8 @@ export default function ResultadosPage() {
 
   // Para evaluaciones anuladas, forzar puntaje 0 independientemente del cálculo cliente
   const anuladaResult = {
+    // An annulled attempt keeps its competencia and RA in the report
+    ...result,
     puntajeTotal: 0,
     aprobado: false,
     preguntasCorrectas: 0,
@@ -117,6 +119,13 @@ export default function ResultadosPage() {
     aprobado,
     puntajePorTema,
   } = displayResult;
+
+  // Legacy (JSON) mode has no evaluation record: APP_CONFIG describes it
+  const competencia =
+    result?.competencia ?? aprendizInfo?.curriculo?.competencia ?? APP_CONFIG.competencia;
+  const aprendizajes = result?.resultadosRA ??
+    result?.aprendizajes ??
+    aprendizInfo?.curriculo?.aprendizajes ?? [APP_CONFIG.resultadoAprendizaje];
 
   // Bar chart data
   const temasData = puntajePorTema
@@ -530,7 +539,7 @@ export default function ResultadosPage() {
             <p className="text-sm">
               <span className="font-bold text-sena-blue">Competencia: </span>
               <span className="text-sena-gray-dark">
-                {result?.competencia?.nombre ?? APP_CONFIG.competencia.nombre}
+                {competencia.codigo} - {competencia.nombre}
               </span>
             </p>
             <p className="text-sm">
@@ -538,9 +547,7 @@ export default function ResultadosPage() {
                 Resultado de aprendizaje:{" "}
               </span>
               <span className="text-sena-gray-dark">
-                {result?.resultadosRA
-                  ? result.resultadosRA.map((ra) => `${ra.codigo} - ${ra.nombre}`).join("; ")
-                  : APP_CONFIG.resultadoAprendizaje.nombre}
+                {aprendizajes.map((ra) => `${ra.codigo} - ${ra.nombre}`).join("; ")}
               </span>
             </p>
           </div>

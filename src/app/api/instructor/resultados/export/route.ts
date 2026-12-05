@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireInstructor } from "@/lib/auth-utils";
+import { textoResultadosRA } from "@/lib/resultados-aprendizaje";
 
 export async function GET(req: NextRequest) {
   try {
@@ -14,6 +15,7 @@ export async function GET(req: NextRequest) {
       aprobadoParam === "true" ? true : aprobadoParam === "false" ? false : undefined;
 
     const where = {
+      esPrueba: false,
       evaluacion: { instructorId: session.user.instructorId },
       ...(evaluacionId ? { evaluacionId } : {}),
       ...(fichaId ? { fichaId } : {}),
@@ -45,6 +47,7 @@ export async function GET(req: NextRequest) {
       "totalPreguntas",
       "tiempoMinutos",
       "presentadoEn",
+      "resultadosPorRA",
     ];
 
     const rows = resultados.map((r) => [
@@ -62,6 +65,7 @@ export async function GET(req: NextRequest) {
       r.totalPreguntas,
       (r.tiempoUsado / 60).toFixed(1),
       new Date(r.presentadoEn).toLocaleString("es-CO"),
+      textoResultadosRA(r.resultadosRA),
     ]);
 
     const csvContent = [headers, ...rows]

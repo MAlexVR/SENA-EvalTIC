@@ -1,5 +1,6 @@
 /** Learning outcomes (RA) of an evaluation: the primary one plus an optional list. */
 import { PUNTAJE_MINIMO_RA } from "@/lib/score";
+import { fmtScore } from "@/lib/utils";
 
 export interface ResultadoAprendizaje {
   codigo: string;
@@ -26,6 +27,31 @@ export function listaRA(evaluacion: EvaluacionConRA): ResultadoAprendizaje[] {
     { codigo: evaluacion.codigoRA, nombre: evaluacion.resultadoAprendizaje },
     ...adicionales,
   ];
+}
+
+/** Real competencia and RA of an evaluation, for screens and reports. */
+export function datosCurriculares(
+  evaluacion: EvaluacionConRA & { competencia: string; codigoCompetencia: string },
+) {
+  return {
+    competencia: { codigo: evaluacion.codigoCompetencia, nombre: evaluacion.competencia },
+    aprendizajes: listaRA(evaluacion),
+  };
+}
+
+/** Per-RA scores stored on a result; empty for single-RA attempts. */
+export function leerResultadosRA(valor: unknown): ResultadoRA[] {
+  return Array.isArray(valor) ? (valor as ResultadoRA[]) : [];
+}
+
+export function textoResultadoRA({ puntaje, aprobado }: ResultadoRA): string {
+  return `${fmtScore(puntaje)}% (${aprobado ? "Aprobado" : "No aprobado"})`;
+}
+
+export function textoResultadosRA(valor: unknown): string {
+  return leerResultadosRA(valor)
+    .map((ra) => `${ra.codigo}: ${textoResultadoRA(ra)}`)
+    .join("; ");
 }
 
 export function validarRA(

@@ -364,7 +364,7 @@ export async function generatePDF(
         resultado.competencia?.codigo ?? APP_CONFIG.competencia.codigo,
         n(resultado.competencia?.nombre ?? APP_CONFIG.competencia.nombre),
       ],
-      ...(resultado.resultadosRA ?? [APP_CONFIG.resultadoAprendizaje]).map((ra) => [
+      ...(resultado.resultadosRA ?? resultado.aprendizajes ?? [APP_CONFIG.resultadoAprendizaje]).map((ra) => [
         "Resultado de Aprendizaje",
         ra.codigo,
         n(ra.nombre),

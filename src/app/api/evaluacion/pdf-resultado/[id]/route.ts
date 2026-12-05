@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { APP_CONFIG } from "@/lib/config";
+import { datosCurriculares } from "@/lib/resultados-aprendizaje";
 import { sanitizarParaCliente } from "@/lib/question-preparation";
 
 /**
@@ -23,7 +24,15 @@ export async function GET(
     where: { id, cedula, esPrueba: false },
     include: {
       evaluacion: {
-        select: { preguntas: true, config: true, competencia: true, codigoCompetencia: true },
+        select: {
+          preguntas: true,
+          config: true,
+          competencia: true,
+          codigoCompetencia: true,
+          codigoRA: true,
+          resultadoAprendizaje: true,
+          resultadosAprendizaje: true,
+        },
       },
     },
   });
@@ -68,9 +77,7 @@ export async function GET(
       presentadoEn: resultado.presentadoEn.toISOString(),
       respuestas: resultado.respuestas,
       resultadosRA: resultado.resultadosRA ?? undefined,
-      competencia: resultado.resultadosRA
-        ? { codigo: resultado.evaluacion.codigoCompetencia, nombre: resultado.evaluacion.competencia }
-        : undefined,
+      ...datosCurriculares(resultado.evaluacion),
     },
     preguntas: preguntasEvaluadas.map(sanitizarResultado),
     passingScore,

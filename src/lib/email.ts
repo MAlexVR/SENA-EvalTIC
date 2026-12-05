@@ -5,6 +5,7 @@
 import { Resend } from "resend";
 import { prisma } from "@/lib/prisma";
 import { safeDecrypt } from "@/lib/crypto";
+import { textoResultadoRA, type ResultadoRA } from "@/lib/resultados-aprendizaje";
 
 interface EnviarCorreoResultadoParams {
   evaluacionId: string;
@@ -24,6 +25,7 @@ interface EnviarCorreoResultadoParams {
     preguntasCorrectas: number;
     totalPreguntas: number;
     aprobado: boolean;
+    resultadosRA?: ResultadoRA[];
   };
   umbralAntiplagio?: { medio: number; alto: number };
 }
@@ -55,6 +57,19 @@ function nivelAntiplagio(
   return { label: "Alto", color: "#dc2626" };
 }
 
+function tablaRA(resultadosRA?: ResultadoRA[]): string {
+  if (!resultadosRA?.length) return "";
+  const filas = resultadosRA
+    .map(
+      (ra) =>
+        `<tr><td style="padding: 7px 0; border-bottom: 1px solid #e5e7eb;">${escapeHtml(ra.codigo)} - ${escapeHtml(ra.nombre)}</td><td style="padding: 7px 0 7px 12px; border-bottom: 1px solid #e5e7eb; text-align: right; white-space: nowrap; font-weight: 600; color: ${ra.aprobado ? "#39A900" : "#EF4444"};">${textoResultadoRA(ra)}</td></tr>`,
+    )
+    .join("");
+  return `
+        <h2 style="color: #00324D; border-bottom: 2px solid #39A900; padding-bottom: 5px; font-size: 15px;">Resultados de Aprendizaje (mínimo 60% en cada uno)</h2>
+        <table style="width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 20px;"><tbody>${filas}</tbody></table>`;
+}
+
 // ── Template email al instructor ──────────────────────────────────────────────
 
 function buildHtmlInstructor(params: {
@@ -70,9 +85,10 @@ function buildHtmlInstructor(params: {
   totalPreguntas: number;
   aprobado: boolean;
   tiempoUsado: number;
+  resultadosRA?: ResultadoRA[];
 }): string {
   const { nombres, apellidos, tipoDocumento, cedula, email, fichaNumero, fichaPrograma,
-    puntajeTotal, preguntasCorrectas, totalPreguntas, aprobado, tiempoUsado } = params;
+    puntajeTotal, preguntasCorrectas, totalPreguntas, aprobado, tiempoUsado, resultadosRA } = params;
   const estadoTexto = aprobado ? "APROBADO" : "NO APROBADO";
   const colorEstado = aprobado ? "#39A900" : "#EF4444";
 
@@ -98,6 +114,7 @@ function buildHtmlInstructor(params: {
           <div style="font-size: 48px; font-weight: bold; color: ${colorEstado};">${puntajeTotal}%</div>
           <div style="font-size: 18px; font-weight: bold; color: ${colorEstado}; margin-top: 5px;">${estadoTexto}</div>
         </div>
+        ${tablaRA(resultadosRA)}
         <table style="width: 100%; border-collapse: collapse;">
           <tbody>
             <tr><td style="padding: 8px 0; border-bottom: 1px solid #e5e7eb;"><strong>Aciertos:</strong></td><td style="padding: 8px 0; border-bottom: 1px solid #e5e7eb;">${preguntasCorrectas} de ${totalPreguntas}</td></tr>
@@ -132,10 +149,11 @@ function buildHtmlAprendiz(params: {
   incidencias: number;
   umbral: { medio: number; alto: number };
   fecha: string;
+  resultadosRA?: ResultadoRA[];
 }): string {
   const { nombres, apellidos, tipoDocumento, cedula, fichaNumero, fichaPrograma,
     evaluacionNombre, puntajeTotal, preguntasCorrectas, totalPreguntas, aprobado,
-    tiempoUsado, intento, maxIntentos, incidencias, umbral, fecha } = params;
+    tiempoUsado, intento, maxIntentos, incidencias, umbral, fecha, resultadosRA } = params;
   const estadoTexto = aprobado ? "APROBADO ✓" : "NO APROBADO";
   const colorEstado = aprobado ? "#39A900" : "#EF4444";
   const nivel = nivelAntiplagio(incidencias, umbral);
@@ -158,6 +176,7 @@ function buildHtmlAprendiz(params: {
           <div style="font-size: 13px; color: #6b7280; margin-top: 6px;">Intento ${intento} de ${maxIntentos}</div>
         </div>
 
+        ${tablaRA(resultadosRA)}
         <h2 style="color: #00324D; border-bottom: 2px solid #39A900; padding-bottom: 5px; font-size: 15px;">Detalles</h2>
         <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
           <tbody>
@@ -268,6 +287,7 @@ export async function enviarCorreoResultado(
       nombres, apellidos, tipoDocumento, cedula, email,
       fichaNumero, fichaPrograma,
       puntajeTotal, preguntasCorrectas, totalPreguntas, aprobado, tiempoUsado,
+      resultadosRA: resultado.resultadosRA,
     });
 
     const { error: errInstructor } = await resend.emails.send({
@@ -294,6 +314,7 @@ export async function enviarCorreoResultado(
         incidencias: incidenciasAntiplagio,
         umbral,
         fecha,
+        resultadosRA: resultado.resultadosRA,
       });
 
       const { error: errAprendiz } = await resend.emails.send({
@@ -333,6 +354,7 @@ export async function enviarCorreoPrevisualizacion(params: {
   preguntasCorrectas: number;
   totalPreguntas: number;
   aprobado: boolean;
+  resultadosRA?: ResultadoRA[];
   tiempoUsado: number;
   incidenciasAntiplagio?: number;
   umbralAntiplagio?: { medio: number; alto: number };
@@ -342,7 +364,7 @@ export async function enviarCorreoPrevisualizacion(params: {
       instructorId, evaluacionId, fichaId,
       nombres, apellidos, tipoDocumento = "CC", cedula,
       puntajeTotal, preguntasCorrectas, totalPreguntas, aprobado,
-      tiempoUsado, incidenciasAntiplagio = 0, umbralAntiplagio,
+      tiempoUsado, incidenciasAntiplagio = 0, umbralAntiplagio, resultadosRA,
     } = params;
 
     const [instructor, evaluacion, ficha] = await Promise.all([
@@ -390,6 +412,7 @@ export async function enviarCorreoPrevisualizacion(params: {
       incidencias: incidenciasAntiplagio,
       umbral,
       fecha,
+      resultadosRA,
     });
 
     const banner = `

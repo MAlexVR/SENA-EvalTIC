@@ -17,6 +17,7 @@ export async function GET(req: NextRequest) {
       aprobadoParam === "true" ? true : aprobadoParam === "false" ? false : undefined;
 
     const where = {
+      esPrueba: false,
       evaluacion: { instructorId: session.user.instructorId },
       ...(evaluacionId ? { evaluacionId } : {}),
       ...(fichaId ? { fichaId } : {}),

@@ -212,3 +212,23 @@ describe("only presented questions are graded", () => {
     expect(db.sesionEvaluacion.delete).toHaveBeenCalledOnce();
   });
 });
+
+describe("real competencia and RA reach the client", () => {
+  const curriculo = {
+    competencia: { codigo: "1", nombre: "Competencia" },
+    aprendizajes: [{ codigo: "RA1", nombre: "Primero" }],
+  };
+
+  it("on start", async () => {
+    const data = await (await iniciar(evaluacion(banco, []))).json();
+    expect(data.aprendizInfo.curriculo).toEqual(curriculo);
+  });
+
+  it("on finish of a single-RA evaluation", async () => {
+    db.evaluacion.findUnique.mockResolvedValue(evaluacion(banco, []));
+    db.sesionEvaluacion.findUnique.mockResolvedValue(sesion);
+    const { data } = await finalizar(["a"]);
+    expect(data.resultado).toMatchObject(curriculo);
+    expect(data.resultado.resultadosRA).toBeUndefined();
+  });
+});

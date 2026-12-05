@@ -33,6 +33,7 @@ export default async function ResultadosPage({ searchParams }: Props) {
     sp.aprobado === "true" ? true : sp.aprobado === "false" ? false : undefined;
 
   const where = {
+    esPrueba: false,
     evaluacion: { instructorId: session.user.instructorId },
     ...(sp.evaluacionId ? { evaluacionId: sp.evaluacionId } : {}),
     ...(sp.fichaId ? { fichaId: sp.fichaId } : {}),
