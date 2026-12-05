@@ -736,8 +736,8 @@ export async function generatePDF(
       }
     }
 
-    // Question header bar
-    ctx.y = checkPage(ctx, 14);
+    // Question header bar: keep it on the same page as its statement and answer
+    ctx.y = checkPage(ctx, 36);
     doc.setFontSize(9);
     doc.setFont(font, "bold");
     const tipoLabel = (TIPO_LABELS[q.tipo as TipoPregunta] ?? q.tipo)

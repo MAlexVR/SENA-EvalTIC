@@ -202,7 +202,11 @@ export default async function FichaDetailPage({ params, searchParams }: Props) {
         <div className="flex flex-wrap gap-2">
           {evaluaciones.map((e) => (
             <Link key={e.id} href={`/instructor/fichas/${id}?evaluacionId=${e.id}`}>
-              <Button variant={e.id === evaluacionId ? "default" : "outline"} size="sm">
+              <Button
+                variant={e.id === evaluacionId ? "default" : "outline"}
+                size="sm"
+                className="h-auto min-h-8 max-w-full whitespace-normal text-left py-1.5"
+              >
                 {e.nombre}
                 {!asignadas.has(e.id) && " (sin asignar)"}
               </Button>
@@ -236,9 +240,9 @@ export default async function FichaDetailPage({ params, searchParams }: Props) {
         />
         <InstructorStatCard
           title="Promedio"
-          value={`${promedioPuntaje}%`}
+          value={sinDatos ? "—" : `${promedioPuntaje}%`}
           icon={BarChart2}
-          color={promedioPuntaje >= 65 ? "green" : promedioPuntaje >= 40 ? "amber" : "red"}
+          color={sinDatos ? "blue" : promedioPuntaje >= 65 ? "green" : promedioPuntaje >= 40 ? "amber" : "red"}
           description="Puntaje promedio obtenido"
         />
       </div>

@@ -94,7 +94,7 @@ export function ResultadosTable({ resultados, page, totalPages, total }: Resulta
           <TableBody>
             {resultados.map((r) => (
               <TableRow key={r.id} className="hover:bg-sena-gray-light/30">
-                <TableCell className="text-xs text-sena-gray-dark/60 whitespace-nowrap">
+                <TableCell className="text-xs text-sena-gray-dark/60 whitespace-normal min-w-[96px]">
                   {new Date(r.presentadoEn).toLocaleDateString("es-CO", {
                     day: "2-digit",
                     month: "short",

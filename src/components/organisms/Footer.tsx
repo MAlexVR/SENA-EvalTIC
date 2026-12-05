@@ -7,7 +7,7 @@ export function Footer() {
     <footer className="bg-sena-green text-white py-6 px-4 md:px-8 border-t-4 border-sena-blue mt-auto z-50 relative shrink-0">
       <div className="max-w-7xl mx-auto flex flex-col xl:flex-row items-center justify-between gap-6">
         {/* Left — Logos Institucionales solos */}
-        <div className="flex items-center gap-5 sm:gap-6 flex-shrink-0">
+        <div className="flex flex-wrap items-center justify-center gap-5 sm:gap-6 max-w-full">
           <Image
             src="/assets/logos/logo-centro-formacion-white.svg"
             alt="CEET"

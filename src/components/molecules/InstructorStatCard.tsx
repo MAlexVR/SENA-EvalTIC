@@ -49,7 +49,7 @@ export function InstructorStatCard({
         colors.border
       )}
     >
-      <CardContent className="p-5">
+      <CardContent className="p-4 sm:p-5">
         <div className="flex items-start justify-between">
           <div className="space-y-1 min-w-0 flex-1">
             <p className="text-xs font-semibold text-sena-gray-dark/60 uppercase tracking-wide">
@@ -62,7 +62,7 @@ export function InstructorStatCard({
           </div>
           <div
             className={cn(
-              "flex items-center justify-center w-12 h-12 rounded-xl shrink-0 ml-4",
+              "hidden sm:flex items-center justify-center w-12 h-12 rounded-xl shrink-0 ml-4",
               colors.icon
             )}
           >

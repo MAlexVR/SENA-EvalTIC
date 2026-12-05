@@ -178,13 +178,13 @@ function SortablePreguntaItem({
       {/* Type badge */}
       <Badge
         variant="outline"
-        className={cn("text-[10px] font-bold shrink-0", TIPO_COLORS[pregunta.tipo])}
+        className={cn("text-[10px] font-bold shrink-0 hidden sm:inline-flex", TIPO_COLORS[pregunta.tipo])}
       >
         {TIPO_LABELS[pregunta.tipo]}
       </Badge>
 
       {/* Text */}
-      <p className="flex-1 text-sm text-sena-gray-dark/80 truncate">
+      <p className="flex-1 min-w-0 text-sm text-sena-gray-dark/80 truncate">
         {pregunta.enunciado || <span className="text-sena-gray-dark/30 italic">Sin texto</span>}
       </p>
 
@@ -1525,6 +1525,8 @@ export function PreguntasEditor({
         </div>
       ) : (
         <DndContext
+          // Stable id: the generated one differs between server and client
+          id="preguntas"
           sensors={sensors}
           collisionDetection={closestCenter}
           onDragEnd={handleDragEnd}
@@ -1549,7 +1551,7 @@ export function PreguntasEditor({
       )}
 
       {/* Add button + template download */}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button
           variant="outline"
           className="flex-1 gap-2 border-dashed border-sena-green text-sena-green hover:bg-sena-green hover:text-white font-semibold"

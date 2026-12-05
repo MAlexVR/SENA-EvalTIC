@@ -146,7 +146,7 @@ export function FichasTable({ fichas, evaluaciones }: FichasTableProps) {
                     </Link>
                   </TableCell>
                   <TableCell>
-                    <p className="text-sm text-sena-gray-dark/80 max-w-[200px] truncate">
+                    <p className="text-sm text-sena-gray-dark/80 max-w-[200px] md:max-w-[130px] 2xl:max-w-[200px] truncate">
                       {ficha.programa}
                     </p>
                   </TableCell>

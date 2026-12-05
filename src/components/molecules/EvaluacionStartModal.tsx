@@ -35,7 +35,7 @@ export function EvaluacionStartModal({
       >
         <DialogHeader className="px-5 py-4 border-b bg-muted/20 flex-none m-0">
           <DialogTitle className="text-sena-blue text-xl font-bold">
-            Informacion de la Evaluacion
+            Información de la Evaluación
           </DialogTitle>
           <div id="start-modal-description" className="sr-only">
             Instrucciones antes de iniciar
@@ -88,7 +88,7 @@ export function EvaluacionStartModal({
               <p className="font-bold text-amber-700">Importante</p>
               <p className="text-amber-700/90 mt-1">
                 Una vez que seleccione su respuesta y haga clic en{" "}
-                <strong>Siguiente</strong>, no podra regresar a la pregunta
+                <strong>Siguiente</strong>, no podrá regresar a la pregunta
                 anterior. Lea cada pregunta con detenimiento antes de responder.
               </p>
             </div>
@@ -100,7 +100,7 @@ export function EvaluacionStartModal({
             onClick={onStart}
             className="w-full bg-sena-green hover:bg-sena-green-dark text-white font-bold"
           >
-            Entendido — Iniciar Evaluacion
+            Entendido — Iniciar Evaluación
           </Button>
         </div>
       </DialogContent>

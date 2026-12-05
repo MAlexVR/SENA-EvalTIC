@@ -87,7 +87,7 @@ export default async function DashboardPage() {
         fichas.map((ficha) => (
           <section key={ficha.id}>
             <div className="flex items-center gap-2 mb-4">
-              <Users2 size={18} className="text-sena-green" />
+              <Users2 size={18} className="text-sena-green shrink-0" />
               <h2 className="text-base font-bold text-sena-blue">
                 <Link href={`/instructor/fichas/${ficha.id}`} className="hover:underline">
                   Ficha {ficha.numero}
