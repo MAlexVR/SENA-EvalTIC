@@ -7,6 +7,11 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el v
 
 ## [2.0.1] - 2026-12-04
 
+### Presentación
+- La portada ya no muestra una duración ni un número de preguntas fijos.
+- Informe PDF: tildes corregidas y un solo pie por página.
+- Se retira la dependencia `shadcn` (herramienta de línea de comandos sin uso en la aplicación).
+
 ### Seguridad y correcciones
 - El informe PDF del instructor usa la nota guardada; antes podía mostrar una mayor.
 - La exportación CSV neutraliza celdas que una hoja de cálculo ejecutaría como fórmula.

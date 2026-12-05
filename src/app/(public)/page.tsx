@@ -56,8 +56,8 @@ export default async function LandingPage() {
                   Tiempo Límite
                 </p>
                 <p>
-                  Tendrá 15 minutos para completar la prueba. El temporizador
-                  comenzará tras el registro.
+                  Cada evaluación define su duración; la verá antes de iniciar. El
+                  temporizador comienza al empezar la prueba.
                 </p>
               </div>
             </div>
@@ -68,8 +68,8 @@ export default async function LandingPage() {
               <div className="text-sm text-sena-gray-dark/90">
                 <p className="font-semibold text-sena-blue mb-1">Formato</p>
                 <p>
-                  10 preguntas seleccionadas aleatoriamente. Incluye selección
-                  única, múltiple y emparejamiento.
+                  Preguntas seleccionadas aleatoriamente. La cantidad y los tipos
+                  dependen de cada evaluación.
                 </p>
               </div>
             </div>

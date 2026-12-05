@@ -128,7 +128,7 @@ function addHeader(doc: jsPDF, dateStr: string, font: string): number {
   doc.setFontSize(8);
   doc.setFont(font, "normal");
   tc(doc, GRAY);
-  doc.text("Bogota D.C., " + dateStr, PAGE_W - MARGIN, lY + lH, {
+  doc.text("Bogotá D.C., " + dateStr, PAGE_W - MARGIN, lY + lH, {
     align: "right",
   });
   const lineY = lY + lH + 4;
@@ -189,7 +189,6 @@ interface Ctx {
 
 function checkPage(ctx: Ctx, need: number): number {
   if (ctx.y + need > FOOTER_ZONE) {
-    addFooter(ctx.doc, ctx.font);
     ctx.doc.addPage();
     ctx.y = addHeader(ctx.doc, ctx.dateStr, ctx.font);
     if (ctx.watermarkText) addWatermark(ctx.doc, ctx.watermarkText);
@@ -387,7 +386,6 @@ export async function generatePDF(
     },
     margin: { top: HEADER_BOTTOM, left: MARGIN, right: MARGIN, bottom: 22 },
     didDrawPage: (data) => {
-      addFooter(doc, font);
       if (data.pageNumber > 1) { addHeader(doc, dateStr, font); addWatermark(doc, watermarkText); }
     },
   });
@@ -460,7 +458,6 @@ export async function generatePDF(
       }
     },
     didDrawPage: (data) => {
-      addFooter(doc, font);
       if (data.pageNumber > 1) { addHeader(doc, dateStr, font); addWatermark(doc, watermarkText); }
     },
   });
@@ -486,7 +483,6 @@ export async function generatePDF(
       },
       margin: { top: HEADER_BOTTOM, left: MARGIN, right: MARGIN, bottom: 22 },
       didDrawPage: (data) => {
-        addFooter(doc, font);
         if (data.pageNumber > 1) { addHeader(doc, dateStr, font); addWatermark(doc, watermarkText); }
       },
     });
@@ -525,7 +521,6 @@ export async function generatePDF(
     Object.keys(resultado.puntajePorTema).length > 0
   ) {
     // Always open a fresh page for this section
-    addFooter(doc, font);
     doc.addPage();
     ctx.y = addHeader(doc, dateStr, font);
     addWatermark(doc, watermarkText);
@@ -579,7 +574,6 @@ export async function generatePDF(
       },
       margin: { top: HEADER_BOTTOM, left: MARGIN, right: MARGIN, bottom: 22 },
       didDrawPage: (data) => {
-        addFooter(doc, font);
         if (data.pageNumber > 1) { addHeader(doc, dateStr, font); addWatermark(doc, watermarkText); }
       },
     });
@@ -620,13 +614,13 @@ export async function generatePDF(
       let recoText: string;
       if (pct >= 65) {
         recoText =
-          "Buen nivel de dominio en esta area. Se recomienda continuar fortaleciendo y aplicando estos conocimientos en contextos practicos.";
+          "Buen nivel de dominio en esta área. Se recomienda continuar fortaleciendo y aplicando estos conocimientos en contextos prácticos.";
       } else if (pct >= 40) {
         recoText =
-          "Los conocimientos de esta area estan en proceso de consolidacion. Se sugiere revisar los contenidos y practicar con ejercicios adicionales para afianzar el aprendizaje.";
+          "Los conocimientos de esta área están en proceso de consolidación. Se sugiere revisar los contenidos y practicar con ejercicios adicionales para afianzar el aprendizaje.";
       } else {
         recoText =
-          "Esta area requiere atencion prioritaria. Se recomienda un estudio detallado de los contenidos, el uso de materiales de apoyo y solicitar orientacion al instructor.";
+          "Esta área requiere atención prioritaria. Se recomienda un estudio detallado de los contenidos, el uso de materiales de apoyo y solicitar orientación al instructor.";
       }
       ctx.y = checkPage(ctx, 8);
       ctx.y = wrapText(ctx, recoText, MARGIN + 4, CONTENT_W - 8, 5);
@@ -672,7 +666,6 @@ export async function generatePDF(
   // =========================================================================
   // DETAIL PAGES
   // =========================================================================
-  addFooter(doc, font);
   doc.addPage();
   ctx.y = addHeader(doc, dateStr, font);
   addWatermark(doc, watermarkText);
@@ -894,7 +887,6 @@ export async function generatePDF(
           tc(doc, BLACK);
         },
         didDrawPage: (data) => {
-          addFooter(doc, font);
           if (data.pageNumber > 1) {
             ctx.y = addHeader(doc, dateStr, font);
             addWatermark(doc, watermarkText);
@@ -1000,7 +992,6 @@ export async function generatePDF(
           tc(doc, BLACK);
         },
         didDrawPage: (data) => {
-          addFooter(doc, font);
           if (data.pageNumber > 1) {
             ctx.y = addHeader(doc, dateStr, font);
             addWatermark(doc, watermarkText);
@@ -1101,7 +1092,6 @@ export async function generatePDF(
             tc(doc, BLACK);
           },
           didDrawPage: (data) => {
-            addFooter(doc, font);
             if (data.pageNumber > 1) {
               ctx.y = addHeader(doc, dateStr, font);
               addWatermark(doc, watermarkText);
@@ -1203,7 +1193,6 @@ export async function generatePDF(
           tc(doc, BLACK);
         },
         didDrawPage: (data) => {
-          addFooter(doc, font);
           if (data.pageNumber > 1) {
             ctx.y = addHeader(doc, dateStr, font);
             addWatermark(doc, watermarkText);
@@ -1288,7 +1277,6 @@ export async function generatePDF(
           tc(doc, BLACK);
         },
         didDrawPage: (data) => {
-          addFooter(doc, font);
           // Only add the header on pages after the first (pageNumber > 1)
           if (data.pageNumber > 1) {
             ctx.y = addHeader(doc, dateStr, font);
@@ -1343,7 +1331,7 @@ export async function generatePDF(
       doc.setFontSize(8);
       doc.setFont(font, "normal");
       tc(doc, GRAY);
-      doc.text("Retroalimentacion:", MARGIN + 3, ctx.y);
+      doc.text("Retroalimentación:", MARGIN + 3, ctx.y);
       ctx.y += 4;
       doc.setFont(font, "italic");
       ctx.y = wrapText(
@@ -1369,7 +1357,12 @@ export async function generatePDF(
     }
   });
 
-  addFooter(doc, font);
+
+  // One footer per page, drawn when the page count is final
+  for (let pagina = 1; pagina <= doc.getNumberOfPages(); pagina++) {
+    doc.setPage(pagina);
+    addFooter(doc, font);
+  }
 
   // Suppress unused warning
   void WHITE;
