@@ -47,18 +47,20 @@ export async function POST(_req: NextRequest, { params }: Params) {
     if (faltantes.length > 0) {
       return NextResponse.json({ error: mensajeSinCobertura(faltantes) }, { status: 422 });
     }
-    // Test attempts keep their presented questions under a reserved key
-    const clave = clavePrueba(session.user.instructorId, id);
-    const datos = {
-      expiradoEn: new Date(Date.now() + config.timeLimitMinutes * 60_000),
-      preguntasPresentadas: preguntasCliente.map((p) => ({ id: p.id, codigoRA: p.codigoRA })),
-    };
-    await prisma.sesionEvaluacion.upsert({
-      where: { cedula_evaluacionId_fichaId: clave },
-      create: { ...clave, ...datos },
-      update: datos,
-    });
   }
+
+  // Test attempts keep their presented questions under a reserved key,
+  // overwritten on every start so a finish never grades a stale list
+  const clave = clavePrueba(session.user.instructorId, id);
+  const datos = {
+    expiradoEn: new Date(Date.now() + config.timeLimitMinutes * 60_000),
+    preguntasPresentadas: preguntasCliente.map((p) => ({ id: p.id, codigoRA: p.codigoRA ?? null })),
+  };
+  await prisma.sesionEvaluacion.upsert({
+    where: { cedula_evaluacionId_fichaId: clave },
+    create: { ...clave, ...datos },
+    update: datos,
+  });
 
   return NextResponse.json({
     yaPresento: false,

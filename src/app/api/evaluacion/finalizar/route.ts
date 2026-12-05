@@ -35,6 +35,9 @@ function sanitizarResultado(q: any): any {
   return r;
 }
 
+const MENSAJE_SIN_SESION =
+  "Esta evaluación ya fue enviada o la sesión no existe. Si no ves tu resultado, inicia de nuevo la evaluación.";
+
 const finalizarSchema = z.object({
   cedula: z.string().min(4, "Cédula muy corta").max(20, "Cédula muy larga"),
   tipoDocumento: z.string().max(10).optional(),
@@ -137,10 +140,7 @@ export async function POST(request: NextRequest) {
       // Rechazar en modo normal (no prueba) en lugar de aceptar datos del cliente sin validación.
       // El modo prueba del instructor no crea SesionEvaluacion, por eso se excluye.
       if (fichaId && !sesion && esPrueba !== true) {
-        return NextResponse.json(
-          { error: "Sesión de evaluación no encontrada. Recarga la página e intenta de nuevo." },
-          { status: 400 },
-        );
+        return NextResponse.json({ error: MENSAJE_SIN_SESION }, { status: 409 });
       }
 
       // M3 — Contar incidencias del intento actual filtradas por inicio de sesión.
@@ -168,9 +168,12 @@ export async function POST(request: NextRequest) {
         codigoRA: string;
       }[];
       const hayPresentadas = presentadas.length > 0;
+      if (instructorPrueba && !sesionPreguntas) {
+        return NextResponse.json({ error: MENSAJE_SIN_SESION }, { status: 409 });
+      }
       if (
         (multiRA && raSinCobertura(presentadas, codigosRA).length > 0) ||
-        (!instructorPrueba && fichaId && !hayPresentadas)
+        ((instructorPrueba || fichaId) && !hayPresentadas)
       ) {
         return NextResponse.json(
           { error: "La evaluación cambió o la sesión no es válida. Inicia de nuevo la evaluación." },
@@ -230,7 +233,12 @@ export async function POST(request: NextRequest) {
       };
 
       // 3. Modo prueba del instructor: calcular pero NO guardar
-      if (esPrueba === true) {
+      if (instructorPrueba) {
+        // One finish per test start: a later test never reuses these questions
+        await prisma.sesionEvaluacion.deleteMany({
+          where: clavePrueba(instructorPrueba, evaluacionId),
+        });
+
         return NextResponse.json({
           resultado,
           preguntasCompletas: preguntasEvaluadas.map(sanitizarResultado),
@@ -248,13 +256,23 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      // A3+B1 — Verificar límite de intentos y calcular intentoNumero server-side
-      const intentosUsados = await prisma.resultado.count({
-        where: { cedula, evaluacionId, esPrueba: false },
+      // Consume the session before creating the result: parallel submits of one
+      // attempt delete zero rows. A single DELETE works without transactions.
+      const { count: consumidas } = await prisma.sesionEvaluacion.deleteMany({
+        where: { cedula, evaluacionId, fichaId, iniciadoEn: sesion!.iniciadoEn },
       });
+      if (consumidas === 0) {
+        return NextResponse.json({ error: MENSAJE_SIN_SESION }, { status: 409 });
+      }
 
-      let intentosExtra = 0;
-      if (fichaId) {
+      let guardado = false;
+      try {
+        // A3+B1 — Verificar límite de intentos y calcular intentoNumero server-side
+        const intentosUsados = await prisma.resultado.count({
+          where: { cedula, evaluacionId, esPrueba: false },
+        });
+
+        let intentosExtra = 0;
         const aprendizData = await prisma.aprendiz.findUnique({
           where: { cedula_fichaId: { cedula, fichaId } },
           select: { id: true },
@@ -263,26 +281,24 @@ export async function POST(request: NextRequest) {
           const { getIntentosExtra } = await import("@/lib/asignaciones-db");
           intentosExtra = await getIntentosExtra(aprendizData.id, evaluacionId);
         }
-      }
 
-      const intentosPermitidos = (evaluacion.maxIntentos ?? 1) + intentosExtra;
-      if (intentosUsados >= intentosPermitidos) {
-        return NextResponse.json(
-          { error: "Has agotado el número de intentos permitidos para esta evaluación." },
-          { status: 403 },
-        );
-      }
+        const intentosPermitidos = (evaluacion.maxIntentos ?? 1) + intentosExtra;
+        if (intentosUsados >= intentosPermitidos) {
+          return NextResponse.json(
+            { error: "Has agotado el número de intentos permitidos para esta evaluación." },
+            { status: 403 },
+          );
+        }
 
-      // B1 — intento calculado server-side (no confiar en el cliente)
-      // Highest number + 1: deleted results leave gaps that a count would reuse
-      const ultimo = await prisma.resultado.findFirst({
-        where: { cedula, evaluacionId },
-        orderBy: { intento: "desc" },
-        select: { intento: true },
-      });
-      const intento = (ultimo?.intento ?? 0) + 1;
+        // B1 — intento calculado server-side (no confiar en el cliente)
+        // Highest number + 1: deleted results leave gaps that a count would reuse
+        const ultimo = await prisma.resultado.findFirst({
+          where: { cedula, evaluacionId },
+          orderBy: { intento: "desc" },
+          select: { intento: true },
+        });
+        const intento = (ultimo?.intento ?? 0) + 1;
 
-      try {
         await prisma.resultado.create({
           data: {
             cedula,
@@ -307,6 +323,7 @@ export async function POST(request: NextRequest) {
             fichaId,
           },
         });
+        guardado = true;
       } catch (dbErr: any) {
         if (dbErr?.code === "P2002") {
           return NextResponse.json(
@@ -315,12 +332,19 @@ export async function POST(request: NextRequest) {
           );
         }
         throw dbErr;
+      } finally {
+        if (!guardado) {
+          // Fails only if the learner already started a new session: keep that one
+          await prisma.sesionEvaluacion
+            .create({
+              data: {
+                ...sesion!,
+                preguntasPresentadas: sesion!.preguntasPresentadas as Prisma.InputJsonValue,
+              },
+            })
+            .catch((e) => console.error("No se pudo restaurar la sesión:", e));
+        }
       }
-
-      // One submission per started attempt: the answer key is returned below
-      await prisma.sesionEvaluacion.delete({
-        where: { cedula_evaluacionId_fichaId: { cedula, evaluacionId, fichaId } },
-      });
 
       // 5. Notificar por correo al instructor (fire-and-forget; nunca al aprendiz)
       void enviarCorreoResultado({

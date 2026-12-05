@@ -6,7 +6,7 @@ const db = vi.hoisted(() => ({
   evaluacion: { findUnique: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
   resultado: { count: vi.fn(), findFirst: vi.fn(), create: vi.fn() },
   intentoExtra: { findUnique: vi.fn() },
-  sesionEvaluacion: { upsert: vi.fn(), findUnique: vi.fn(), delete: vi.fn() },
+  sesionEvaluacion: { upsert: vi.fn(), findUnique: vi.fn(), deleteMany: vi.fn() },
   incidenciaAntiplagio: { count: vi.fn() },
   aprendiz: { findUnique: vi.fn(), findFirst: vi.fn() },
 }));
@@ -91,6 +91,7 @@ const sesion = {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  db.sesionEvaluacion.deleteMany.mockResolvedValue({ count: 1 });
   db.resultado.count.mockResolvedValue(0);
   db.resultado.findFirst.mockResolvedValue(null);
   db.incidenciaAntiplagio.count.mockResolvedValue(0);
@@ -208,7 +209,7 @@ describe("only presented questions are graded", () => {
     const body = await (await enviar()).json();
     expect(body.resultado.puntajeTotal).toBe(100);
     expect(body.preguntasCompletas).toHaveLength(2);
-    expect(db.sesionEvaluacion.delete).toHaveBeenCalledOnce();
+    expect(db.sesionEvaluacion.deleteMany).toHaveBeenCalledOnce();
   });
 });
 

@@ -8,7 +8,7 @@ const db = vi.hoisted(() => ({
   appConfig: { findUnique: vi.fn() },
   resultado: { count: vi.fn(), findFirst: vi.fn(), create: vi.fn() },
   intentoExtra: { findUnique: vi.fn() },
-  sesionEvaluacion: { upsert: vi.fn(), findUnique: vi.fn(), deleteMany: vi.fn(), create: vi.fn(), delete: vi.fn() },
+  sesionEvaluacion: { upsert: vi.fn(), findUnique: vi.fn(), deleteMany: vi.fn(), create: vi.fn() },
   incidenciaAntiplagio: { count: vi.fn() },
   aprendiz: { findUnique: vi.fn(), findFirst: vi.fn() },
 }));
@@ -97,6 +97,7 @@ beforeEach(() => {
     guardada = null;
     return { count };
   });
+  db.sesionEvaluacion.create.mockResolvedValue(sesion);
   send.mockResolvedValue({ error: null });
 });
 
@@ -116,5 +117,73 @@ describe("only instructors receive email", () => {
     expect((await finalizar(prueba)).status).toBe(200);
     await new Promise((r) => setTimeout(r, 20));
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe("one result per started attempt", () => {
+  it("stores a single result for parallel submits; the rest get 409", async () => {
+    // Hold every request after it read the session, then release them together.
+    // Starting them one by one avoids vitest unmocking concurrent dynamic imports.
+    let liberar!: () => void;
+    const barrera = new Promise<void>((resolve) => (liberar = resolve));
+    db.sesionEvaluacion.findUnique.mockImplementation(async () => {
+      const leida = guardada;
+      await barrera;
+      return leida;
+    });
+    const envios: Promise<Response>[] = [];
+    for (let i = 1; i <= 8; i++) {
+      envios.push(finalizar());
+      await vi.waitFor(() => expect(db.sesionEvaluacion.findUnique).toHaveBeenCalledTimes(i));
+    }
+    liberar();
+    const respuestas = await Promise.all(envios);
+    expect(respuestas.map((r) => r.status).sort()).toEqual([200, ...Array(7).fill(409)]);
+    expect(db.resultado.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers 409 when the session was already consumed", async () => {
+    guardada = null;
+    const res = await finalizar();
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toContain("ya fue enviada");
+    expect(db.resultado.create).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a database failure", new Error("down"), 500],
+    ["a duplicate attempt number", Object.assign(new Error("dup"), { code: "P2002" }), 409],
+  ])("restores the session after %s", async (_, error, status) => {
+    db.resultado.create.mockRejectedValue(error);
+    expect((await finalizar()).status).toBe(status);
+    expect(db.sesionEvaluacion.create).toHaveBeenCalledWith({ data: sesion });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("keeps the session when no attempts are left", async () => {
+    db.resultado.count.mockResolvedValue(1);
+    expect((await finalizar()).status).toBe(403);
+    expect(db.sesionEvaluacion.create).toHaveBeenCalledWith({ data: sesion });
+    expect(db.resultado.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("instructor test-mode session", () => {
+  it("is overwritten on every test start, also with a single RA", async () => {
+    const { POST } = await import("@/app/api/instructor/evaluaciones/[id]/prueba/route");
+    await POST(post("/x", {}), { params: Promise.resolve({ id: "ev-1" }) });
+    const { create, update } = db.sesionEvaluacion.upsert.mock.calls[0][0];
+    expect(create).toMatchObject({ cedula: "prueba:inst-1", fichaId: "prueba" });
+    expect(update.preguntasPresentadas).toEqual([{ id: "a", codigoRA: null }]);
+  });
+
+  it("is consumed on finish and a second finish gets 409", async () => {
+    expect((await finalizar(prueba)).status).toBe(200);
+    expect(db.sesionEvaluacion.deleteMany).toHaveBeenCalledWith({
+      where: { cedula: "prueba:inst-1", evaluacionId: "ev-1", fichaId: "prueba" },
+    });
+    expect((await finalizar(prueba)).status).toBe(409);
+    expect(db.resultado.create).not.toHaveBeenCalled();
   });
 });

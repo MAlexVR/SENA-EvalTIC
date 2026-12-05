@@ -11,6 +11,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el v
 - El sistema ya no envía correos a los aprendices: se retiran el correo de resultado, la convocatoria por ficha y por evaluación (botones y endpoints `notificar`) y la vista previa del modo prueba
 - Las notificaciones de resultados al instructor se mantienen
 
+### Intentos
+- Varios envíos simultáneos de un mismo intento guardan un solo resultado; los demás reciben 409 (también un envío sin sesión activa, que antes respondía 400)
+- El modo prueba siempre reemplaza su sesión al iniciar y la consume al finalizar, así nunca califica preguntas de una versión anterior
+
 ### Presentación
 - La portada ya no muestra una duración ni un número de preguntas fijos.
 - Informe PDF: tildes corregidas y un solo pie por página.
