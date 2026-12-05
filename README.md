@@ -95,8 +95,7 @@ src/
 │           ├── fichas/
 │           │   └── [id]/
 │           │       ├── aprendices/    # GET list + POST single/bulk import
-│           │       ├── notificar/     # POST: convocatoria a los aprendices de la ficha
-│           │       └── stats/         # Métricas de la ficha
+│           │       └── notificar/     # POST: convocatoria a los aprendices de la ficha
 │           ├── aprendices/
 │           │   └── [id]/
 │           │       ├── route.ts       # PUT editar, DELETE eliminar
@@ -164,7 +163,7 @@ Para una configuración guiada completa, ejecute el wizard incluido en el reposi
 .\setup-wizard.ps1
 ```
 
-El wizard guía cada variable de entorno paso a paso, genera los secrets automáticamente, aplica el schema en Neon y crea el instructor admin. Si prefiere configurar todo manualmente, siga los pasos 1–6.
+El wizard guía cada variable de entorno paso a paso, genera los secrets automáticamente, crea el schema con `prisma migrate deploy` (requiere una base de datos vacía) y crea el instructor admin. Si prefiere configurar todo manualmente, siga los pasos 1–6.
 
 ---
 
