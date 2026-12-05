@@ -286,37 +286,34 @@ Write-Host ""
 Write-Info "Aplicando el schema en Neon y creando el instructor admin..."
 Write-Host ""
 
-Write-Info "[1/3] npx prisma db push — aplica el schema en la BD"
-try {
-    npx prisma db push
-    Write-Ok "Schema aplicado en la base de datos"
-} catch {
-    Write-Err "Error al ejecutar prisma db push"
-    Write-Err $_.Exception.Message
-    Write-Warn "Verificá que DATABASE_URL sea correcta y que la BD esté accesible."
+Write-Info "[1/3] npx prisma migrate deploy — crea el schema en una BD vacía"
+Write-Warn "La migración base requiere una base de datos vacía. No migra datos de versiones anteriores."
+# Los comandos nativos no lanzan excepciones: se revisa $LASTEXITCODE
+npx prisma migrate deploy
+if ($LASTEXITCODE -ne 0) {
+    Write-Err "Error al ejecutar prisma migrate deploy"
+    Write-Warn "Verificá que DATABASE_URL sea correcta, que la BD esté accesible y vacía."
     exit 1
 }
+Write-Ok "Schema aplicado en la base de datos"
 
 Write-Host ""
 Write-Info "[2/3] npx prisma generate — genera el cliente TypeScript"
-try {
-    npx prisma generate
-    Write-Ok "Cliente Prisma generado"
-} catch {
+npx prisma generate
+if ($LASTEXITCODE -ne 0) {
     Write-Err "Error al ejecutar prisma generate"
-    Write-Err $_.Exception.Message
     exit 1
 }
+Write-Ok "Cliente Prisma generado"
 
 Write-Host ""
 Write-Info "[3/3] npx prisma db seed — crea el instructor admin inicial"
-try {
-    npx prisma db seed
-    Write-Ok "Seed ejecutado — instructor admin creado"
-} catch {
+npx prisma db seed
+if ($LASTEXITCODE -ne 0) {
     Write-Err "Error al ejecutar prisma db seed"
-    Write-Err $_.Exception.Message
     Write-Warn "Podés ejecutarlo manualmente: npx prisma db seed"
+} else {
+    Write-Ok "Seed ejecutado — instructor admin creado"
 }
 
 # ═══════════════════════════════════════════════════════════
