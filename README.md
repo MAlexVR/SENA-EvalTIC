@@ -25,7 +25,7 @@ Sistema interactivo de evaluación técnica en línea para aprendices del **SENA
 | **Editor de preguntas**     | Interfaz visual drag-and-drop para editar, reordenar y crear preguntas del banco                                            |
 | **Importación SOFIA Plus**  | Importar aprendices desde el Excel de SOFIA Plus (detección automática de columnas)                                         |
 | **Exportación Excel**       | Resultados exportables en `.xlsx` con dos hojas (Resultados y Resumen)                                                      |
-| **Antiplagio**              | Marca de agua en pantalla y PDF; blur overlay + contador de incidencias persistido en BD; alertas Bajo/Medio/Alto con umbrales dinámicos (configurables por evaluación); **anulación automática** con calificación 0 al superar el umbral alto (configurable, default 3 incidencias); Fullscreen API con restauración automática al volver; bloqueo de copy/cut/print/DevTools; tarjeta de integridad en resultados |
+| **Antiplagio**              | Marca de agua en pantalla (nombre y últimos 4 dígitos); contador de salidas validado en el servidor; al llegar al umbral (3 por defecto) el intento se **marca para revisión** del instructor, que lo anula o descarta la alerta. Nunca se anula solo. Bloqueo de copiar/pegar |
 | **Contraseñas seguras**     | Formulario de instructores con medidor de fortaleza en tiempo real, toggle de visibilidad, confirmación de contraseña y validación de complejidad (mayúsculas, números, caracteres especiales) |
 | **Crédito parcial**         | Selección múltiple y emparejamiento otorgan puntos proporcionales a las opciones/pares correctos seleccionados               |
 | **Puntajes con decimales**  | `puntaje` almacenado como `Float`; se muestra con 1 decimal cuando hay crédito parcial (ej. 72.5%); aciertos ponderados (7.3/10) |
@@ -210,6 +210,22 @@ ENCRYPTION_KEY=<64-hex-chars>
 # su propia API key desde el panel en /instructor/perfil
 ```
 
+#### Imágenes en el servidor (opcional): `UPLOAD_DIR`
+
+Con `UPLOAD_DIR` definido, las preguntas de punto activo pueden guardar sus imágenes en esa carpeta, por ejemplo un volumen del VPS:
+
+```env
+UPLOAD_DIR=/data/uploads
+```
+
+- La carpeta debe existir en un volumen persistente y el usuario de la app debe poder escribir en ella.
+- Las imágenes (JPEG, PNG, WebP o GIF de hasta 5 MB) se convierten a WebP, máximo 1920 px por lado, sin metadatos, y se sirven en `/api/imagenes/<nombre>`.
+- Cada instructor tiene un cupo (50 MB por defecto), que el administrador cambia en Configuración o al editar un instructor.
+- Quien tenga Cloudinary configurado lo sigue usando; puede elegir en Mi Perfil.
+- Sin `UPLOAD_DIR` (por ejemplo en Vercel) todo funciona como antes, solo con Cloudinary.
+- No hay copias de seguridad automáticas: respalda el volumen junto con la base de datos. No se borra ninguna imagen.
+- Si hay un proxy delante (nginx, Caddy), debe aceptar cuerpos de al menos 6 MB (`client_max_body_size 6m;`).
+
 ### 4. Migrar la base de datos y crear el primer instructor
 
 ```bash
@@ -256,7 +272,7 @@ Acceso en `/instructor/login`. Incluye enlace **← Volver al inicio** para regr
 
 ### Evaluaciones
 - Crear/editar evaluaciones con banco de preguntas (subir `.json` o usar el editor visual)
-- Configurar: tiempo límite, % para aprobar, **máx. intentos**, distribución de tipos de pregunta, **umbrales de alerta antiplagio** (Bajo / Medio / Alto — por defecto medio = 2, alto = 3)
+- Configurar: tiempo límite, % para aprobar, **máx. intentos**, distribución de tipos de pregunta, **umbrales antiplagio** (nivel medio desde 2; marcar para revisión al llegar a 3)
 - **Selector de competencia**: desplegable con pares competencia + RA usados anteriormente — al seleccionar uno rellena automáticamente los cuatro campos (código competencia, nombre, código RA y resultado de aprendizaje)
 - **Varios resultados de aprendizaje**: además del RA principal se pueden agregar otros de la misma competencia (códigos únicos). Cada pregunta se asigna a un RA en el editor o con el campo `codigoRA` del JSON
 - **Editor de preguntas** (`/instructor/evaluaciones/[id]/preguntas`): drag-reorder, crear/editar/eliminar preguntas de los 3 tipos
@@ -498,7 +514,7 @@ El banco se sube al crear o editar una evaluación. El archivo debe ser JSON con
 
 #### `hotspot` — hacer clic en un punto de una imagen
 
-El aprendiz hace **un solo clic** sobre la imagen. El sistema verifica si el clic cae dentro del radio de tolerancia del punto correcto. La imagen se sube a Cloudinary desde el editor; la `zonaCorrecta` se configura visualmente haciendo clic sobre la preview.
+El aprendiz hace **un solo clic** sobre la imagen. El sistema verifica si el clic cae dentro del radio de tolerancia del punto correcto. La imagen se sube desde el editor (Cloudinary o el servidor, ver `UPLOAD_DIR`); la `zonaCorrecta` se configura visualmente haciendo clic sobre la preview.
 
 ```json
 {
@@ -514,7 +530,7 @@ El aprendiz hace **un solo clic** sobre la imagen. El sistema verifica si el cli
 
 | Campo | Descripción |
 |-------|-------------|
-| `imagen` | URL Cloudinary (se sube desde el editor). Dejar `""` en la plantilla. |
+| `imagen` | URL de la imagen (se sube desde el editor). Dejar `""` en la plantilla. |
 | `zonaCorrecta.cx` | Centro X del punto correcto, 0–100 (% del ancho de imagen) |
 | `zonaCorrecta.cy` | Centro Y del punto correcto, 0–100 (% del alto de imagen) |
 | `zonaCorrecta.radio` | Radio de tolerancia, 0–100 (% del ancho). Configurable por el instructor en el editor. |
@@ -620,19 +636,15 @@ El parser detecta automáticamente la fila de encabezados (busca en las primeras
 ### Medidas Antiplagio
 
 **Durante la evaluación (`/evaluacion`):**
-- `user-select: none` — impide seleccionar texto con el mouse
-- `contextmenu` bloqueado — sin clic derecho
-- Atajos bloqueados vía `keydown`: `Ctrl+C/A/P/U/S`, `Ctrl+Shift+I/J/C`, `F12`
-- Eventos `copy` y `cut` bloqueados directamente (cubre extensiones de navegador y menús del sistema, no solo Ctrl+C)
-- `PrintScreen` detectado: activa el blur overlay inmediatamente (el OS toma el screenshot antes del evento, pero reintentos solo capturan la pantalla negra)
-- **Fullscreen API**: se solicita pantalla completa al iniciar; salir de fullscreen (Win+D, F11, etc.) activa el overlay; al hacer clic en "Volver a la evaluación" se **restaura el fullscreen** automáticamente
-- `window.blur` + `visibilitychange` + `fullscreenchange` → blur CSS inmediato (`filter: blur(24px)`) + overlay negro `bg-black/95` al cambiar de contexto. Los tres eventos se desduplicam con un `ref` guard, contando **solo 1 incidencia** por cambio de pestaña/contexto (sin triple conteo)
-- **Contador de incidencias** visible en el overlay con colores dinámicos basados en `umbralMedio`/`umbralAlto` de la evaluación; al finalizar se persiste en `Resultado.incidenciasAntiplagio`. El instructor ve el nivel en la tabla de aprendices y en el informe PDF
-- **Tarjeta de integridad en resultados**: en `/resultados` se muestra una tarjeta con el conteo de incidencias y su severidad (verde / ámbar / rojo) usando los mismos umbrales dinámicos de la evaluación
-- `@media print { display: none }` — página en blanco al imprimir
-- **Marca de agua en pantalla**: nombre y documento del aprendiz como texto diagonal semitransparente sobre toda la evaluación — hace trazable cualquier captura incluyendo `Win+Shift+S` y botones físicos de móvil (que el navegador no puede interceptar)
 
-> **Limitación técnica**: Las capturas con `Win+Shift+S` (overlay OS sin quitar foco al navegador) y los botones físicos de móvil (iOS/Android) no pueden bloquearse a nivel de navegador. La marca de agua en pantalla es la defensa efectiva para esos casos.
+- Sin selección de texto ni clic derecho; copiar, cortar, pegar, soltar texto e imprimir bloqueados.
+- Cuentan como incidencia: cambiar de pestaña o de ventana, salir de pantalla completa y presionar `Impr Pant` (cuando el navegador entrega la tecla). El aviso queda hasta que el aprendiz pulsa «Volver a la evaluación»; el tiempo sigue corriendo.
+- El servidor solo acepta reportes de un intento iniciado y vigente, y guarda un registro por interrupción. Volver a iniciar un intento vigente lo retoma: mismo inicio, mismas preguntas e incidencias.
+- Marca de agua con el nombre y los últimos 4 dígitos del documento.
+
+**Revisión del instructor:** al llegar al umbral alto el intento se califica normalmente y queda **para revisión** (Dashboard y Resultados). El instructor puede anularlo (0, no aprobado) o descartar la alerta, y deshacerlo. Los resultados anulados por la regla anterior se conservan como están.
+
+> **Límites:** el navegador no puede impedir capturas del sistema operativo, fotos con otro dispositivo ni ayuda fuera de la pantalla, ni saber por qué se perdió el foco. Quien conozca el documento y los identificadores puede reportar incidencias falsas de un intento en curso; por eso la decisión es del instructor.
 
 **Informe PDF:**
 - Marca de agua diagonal personalizada en cada página con nombre + tipo + número de documento del aprendiz

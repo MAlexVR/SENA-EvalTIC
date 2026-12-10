@@ -7,6 +7,30 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el v
 
 ## [2.0.2] - 2026-12-10
 
+> Requiere aplicar las migraciones `20261210000000_revision_antiplagio` y `20261210010000_imagenes_locales` (`npx prisma migrate deploy`).
+
+### Antiplagio (cambia el comportamiento)
+- Ya no hay anulación automática. Al llegar al umbral el intento se califica normalmente y queda **para revisión**; el instructor lo anula o descarta la alerta, de forma reversible, solo en sus evaluaciones. Los resultados anulados antes se conservan.
+- El navegador no fuerza el envío ni anuncia anulaciones.
+- Los reportes solo se aceptan para un intento vigente y se guarda uno por interrupción; las incidencias llegan antes de calificar.
+- Volver a iniciar un intento vigente lo retoma sin reiniciar el tiempo, las preguntas ni las incidencias.
+- Se bloquea pegar, la marca de agua muestra solo los últimos 4 dígitos del documento y el aviso de salida es accesible con teclado.
+- El reloj sigue la hora real aunque el navegador retrase la pestaña.
+
+### Preguntas
+- Editor y banco para bancos grandes: búsqueda, filtros, paginación, vista dividida con vista del aprendiz, cobertura por tipo y resultado de aprendizaje, aviso de cambios sin guardar e importación que dice qué pregunta falla y por qué, eligiendo agregar o reemplazar.
+- Markdown limitado (negrita, cursiva, código, enlaces, listas y tablas) en enunciados, opciones y retroalimentación. Los bancos en texto plano se ven igual.
+- Numéricas: coma o punto decimal, rango aceptado visible al editar y en la revisión; el límite exacto de la tolerancia ya cuenta como correcto.
+- Completar: botón para insertar espacios y respuestas alternativas.
+- Punto activo: la revisión y el PDF muestran el resultado real (antes aparecía siempre sin zona).
+- El informe PDF que el aprendiz vuelve a descargar ya no marca todo como incorrecto.
+
+### Imágenes
+- Almacenamiento opcional en el servidor (`UPLOAD_DIR`) con conversión a WebP y cupo por instructor (50 MB por defecto). Cloudinary se mantiene.
+
+### Interfaz
+- Pantallas de instructor y de examen adaptadas al ancho del computador, textos revisados y contraste corregido.
+
 ### Cambios
 - Una evaluación nueva propone 30 minutos de tiempo límite (antes 15).
 - Umbrales antiplagio por defecto unificados: nivel medio desde 2 incidencias y alto desde 3. Antes algunas pantallas usaban 3 y 5, aunque la anulación ya ocurría desde 3.
