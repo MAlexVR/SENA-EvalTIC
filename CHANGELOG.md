@@ -8,10 +8,13 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el v
 ## [2.2.0] - 2026-12-10
 
 ### Portada
-- Nueva distribución: en el computador la consulta de la evaluación queda visible sin desplazarse, junto a lo que conviene saber antes, durante y al terminar; en el celular el formulario va primero.
-- La información describe el comportamiento actual: varias evaluaciones por ficha, tiempo e intentos de cada evaluación, mínimo 60 % por resultado de aprendizaje, preguntas fijas y reanudación del intento, salidas registradas y revisión del instructor, informe PDF y ausencia de correos al aprendiz.
+- Introducción a la plataforma, reglas breves de la evaluación y un bloque que explica el sistema antiplagio: qué se registra, qué se bloquea, la marca de agua y la revisión del instructor.
+- En el computador la consulta queda visible junto a la introducción y el conjunto se centra; en el celular el formulario va antes de las reglas.
 - La ayuda explica cómo se retoma un intento, con qué se abre el PDF y cuándo se puede volver a descargar.
 - Corregido: en el celular, una ficha con nombre de programa largo ya no desplaza la pantalla; sin intentos disponibles ya no se lee «Intento 2 de 1».
+
+### Menú del instructor
+- Logo del grupo de investigación y datos del usuario con la misma forma, sección activa marcada con una barra verde y «Mi Perfil» junto a «Cerrar sesión».
 
 ---
 
