@@ -114,7 +114,7 @@ export function QuestionRenderer() {
   };
 
   return (
-    <div className="space-y-6 animate-fadeIn">
+    <div className="space-y-4 animate-fadeIn">
       <div className="flex flex-col gap-2">
         <span className="text-sm font-semibold text-sena-green uppercase tracking-wider">
           Pregunta {preguntaActualIndex + 1} de {preguntasSeleccionadas.length}
@@ -136,13 +136,13 @@ export function QuestionRenderer() {
             key={qId}
             onValueChange={handleSeleccionUnica}
             value={respuestaActual?.respuestaIds?.[0] ?? ""}
-            className="flex flex-col space-y-3"
+            className="flex flex-col space-y-2"
           >
             {pregunta.opciones.map((opcion: any) => (
               <Label
                 key={opcion.id}
                 htmlFor={opcion.id}
-                className={`flex items-start md:items-center space-x-3 space-y-0 p-4 border rounded-lg cursor-pointer transition-all hover:bg-sena-gray-light ${
+                className={`flex items-start md:items-center space-x-3 space-y-0 p-3 border rounded-lg cursor-pointer transition-all hover:bg-sena-gray-light ${
                   respuestaActual?.respuestaIds?.[0] === opcion.id
                     ? "border-sena-green bg-sena-green/5 shadow-sm"
                     : "border-sena-gray-dark/20"
@@ -163,7 +163,7 @@ export function QuestionRenderer() {
 
         {/* Renderizado de Selección Múltiple */}
         {pregunta.tipo === "seleccion_multiple" && (
-          <div className="flex flex-col space-y-3">
+          <div className="flex flex-col space-y-2">
             {pregunta.opciones.map((opcion: any) => {
               const isSelected =
                 respuestaActual?.respuestaIds?.includes(opcion.id) || false;
@@ -171,7 +171,7 @@ export function QuestionRenderer() {
                 <Label
                   key={opcion.id}
                   htmlFor={opcion.id}
-                  className={`flex items-start md:items-center space-x-3 space-y-0 p-4 border rounded-lg cursor-pointer transition-all hover:bg-sena-gray-light ${
+                  className={`flex items-start md:items-center space-x-3 space-y-0 p-3 border rounded-lg cursor-pointer transition-all hover:bg-sena-gray-light ${
                     isSelected
                       ? "border-sena-green bg-sena-green/5 shadow-sm"
                       : "border-sena-gray-dark/20"

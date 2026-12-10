@@ -313,7 +313,7 @@ export default function EvaluacionPage() {
 
   return (
     <div
-      className="w-full min-h-[calc(100vh-140px)] flex flex-col items-center py-6 px-4 bg-sena-gray-light/30 select-none"
+      className="w-full min-h-[calc(100vh-140px)] flex flex-col items-center py-4 px-4 bg-sena-gray-light/30 select-none"
       onContextMenu={(e) => e.preventDefault()}
     >
       {/* Block printing */}
@@ -424,14 +424,14 @@ export default function EvaluacionPage() {
         )}
 
         {/* Attempt badge + info row */}
-        <div className="flex flex-wrap items-center gap-2">
-          {intentoNumero != null && intentoNumero > 0 && (
+        {intentoNumero != null && intentoNumero > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 bg-sena-blue/10 text-sena-blue text-xs font-bold px-3 py-1.5 rounded-full">
               <Hash size={12} />
               Intento {intentoNumero}
             </span>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* First-incident warning banner — auto-dismisses after 8s */}
         {showFirstWarning && (
@@ -454,8 +454,12 @@ export default function EvaluacionPage() {
         )}
 
         {/* Competencia & Resultado de Aprendizaje Banner */}
-        <div className="bg-white border border-sena-gray-dark/10 rounded-xl shadow-sm p-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        {/* Collapsed by default so the question and its options stay on screen */}
+        <details className="bg-white border border-sena-gray-dark/10 rounded-xl shadow-sm px-4 py-2.5">
+          <summary className="cursor-pointer text-sm font-bold text-sena-blue">
+            Competencia y resultados de aprendizaje
+          </summary>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3">
             <div className="flex gap-3 items-start">
               <Target className="w-5 h-5 text-sena-green shrink-0 mt-0.5" />
               <div className="text-sm">
@@ -477,13 +481,13 @@ export default function EvaluacionPage() {
               </div>
             </div>
           </div>
-        </div>
+        </details>
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
           {/* Main Interface (Left / Center) */}
           <div className="lg:col-span-3 flex flex-col gap-6">
-            <Card className="border-t-4 border-t-sena-blue shadow-lg animate-fade-in-up">
-              <CardHeader className="flex flex-row items-center justify-between pb-4 border-b border-sena-gray-dark/10">
+            <Card className="border-t-4 border-t-sena-blue shadow-lg animate-fade-in-up gap-0 py-4">
+              <CardHeader className="flex flex-row items-center justify-between pb-3 border-b border-sena-gray-dark/10">
                 <div className="flex flex-col">
                   <h2 className="text-lg font-bold text-sena-blue">
                     {testMode ? "Evaluación — Modo Prueba" : "Evaluación Técnica en Curso"}
@@ -497,7 +501,7 @@ export default function EvaluacionPage() {
                 </div>
                 <EvaluacionTimer />
               </CardHeader>
-              <CardContent className="pt-8 pb-4 min-h-[400px]">
+              <CardContent className="pt-4 pb-4 min-h-[240px]">
                 <QuestionRenderer />
               </CardContent>
               <CardFooter className="flex flex-col sm:flex-row items-center justify-center gap-4 border-t border-sena-gray-dark/10 pt-6">

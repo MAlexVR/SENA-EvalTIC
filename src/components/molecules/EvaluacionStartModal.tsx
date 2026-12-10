@@ -28,12 +28,12 @@ export function EvaluacionStartModal({
   return (
     <Dialog open={open} onOpenChange={() => {}}>
       <DialogContent
-        className="fixed inset-0 top-0 left-0 translate-x-0 translate-y-0 w-full h-[100dvh] max-w-none border-none rounded-none sm:bottom-auto sm:top-[50%] sm:left-[50%] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-full sm:max-w-2xl sm:h-auto sm:max-h-[85vh] sm:border-solid sm:border sm:rounded-lg sm:border-t-4 sm:border-t-sena-blue flex flex-col p-0 gap-0 overflow-hidden [&>button]:hidden z-50"
+        className="fixed inset-0 top-0 left-0 translate-x-0 translate-y-0 w-full h-[100dvh] max-w-none border-none rounded-none sm:bottom-auto sm:top-[50%] sm:left-[50%] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-full sm:max-w-3xl sm:h-auto sm:max-h-[94dvh] sm:border-solid sm:border sm:rounded-lg sm:border-t-4 sm:border-t-sena-blue flex flex-col p-0 gap-0 overflow-hidden [&>button]:hidden z-50"
         onPointerDownOutside={(e) => e.preventDefault()}
         onEscapeKeyDown={(e) => e.preventDefault()}
         aria-describedby="start-modal-description"
       >
-        <DialogHeader className="px-5 py-4 border-b bg-muted/20 flex-none m-0">
+        <DialogHeader className="px-5 py-3 border-b bg-muted/20 flex-none m-0">
           <DialogTitle className="text-sena-blue text-xl font-bold">
             Información de la Evaluación
           </DialogTitle>
@@ -42,9 +42,9 @@ export function EvaluacionStartModal({
           </div>
         </DialogHeader>
 
-        <div className="flex-1 overflow-y-auto p-4 md:p-5 flex flex-col gap-4">
+        <div className="flex-1 overflow-y-auto min-h-0 p-3 md:p-4 flex flex-col gap-2">
           {/* Competencia */}
-          <div className="flex gap-3 items-start bg-sena-gray-light/50 rounded-lg p-4">
+          <div className="flex gap-3 items-start bg-sena-gray-light/50 rounded-lg p-3">
             <Target className="w-5 h-5 text-sena-green shrink-0 mt-0.5" />
             <div className="text-sm">
               <p className="font-bold text-sena-blue">
@@ -56,7 +56,7 @@ export function EvaluacionStartModal({
 
           {/* Resultados de Aprendizaje */}
           {aprendizajes.map((ra) => (
-            <div key={ra.codigo} className="flex gap-3 items-start bg-sena-gray-light/50 rounded-lg p-4">
+            <div key={ra.codigo} className="flex gap-3 items-start bg-sena-gray-light/50 rounded-lg p-3">
               <BookOpen className="w-5 h-5 text-sena-green shrink-0 mt-0.5" />
               <div className="text-sm">
                 <p className="font-bold text-sena-blue">
@@ -67,8 +67,9 @@ export function EvaluacionStartModal({
             </div>
           ))}
 
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 shrink-0">
           {/* Integrity monitoring notice */}
-          <div className="flex gap-3 items-start bg-blue-50 border border-blue-200 rounded-lg p-4">
+          <div className="flex gap-3 items-start bg-blue-50 border border-blue-200 rounded-lg p-3">
             <ShieldAlert className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
             <div className="text-sm">
               <p className="font-bold text-blue-700">Monitoreo de integridad</p>
@@ -82,7 +83,7 @@ export function EvaluacionStartModal({
           </div>
 
           {/* Warning */}
-          <div className="flex gap-3 items-start bg-amber-50 border border-amber-200 rounded-lg p-4">
+          <div className="flex gap-3 items-start bg-amber-50 border border-amber-200 rounded-lg p-3">
             <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
             <div className="text-sm">
               <p className="font-bold text-amber-700">Importante</p>
@@ -93,9 +94,10 @@ export function EvaluacionStartModal({
               </p>
             </div>
           </div>
+          </div>
         </div>
 
-        <div className="flex-none p-4 border-t bg-muted/20">
+        <div className="flex-none p-3 border-t bg-muted/20">
           <Button
             onClick={onStart}
             className="w-full bg-sena-green hover:bg-sena-green-dark text-white font-bold"
