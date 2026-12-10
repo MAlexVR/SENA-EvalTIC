@@ -661,7 +661,7 @@ export async function generatePDF(
           ctx.y = checkPage(ctx, 8);
           ctx.y = wrapText(
             ctx,
-            "- " + n(retro),
+            (/^(•|\d+\.)/.test(retro) ? "" : "- ") + n(retro),
             MARGIN + 6,
             CONTENT_W - 10,
             4.5,

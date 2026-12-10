@@ -127,9 +127,9 @@ export function QuestionRenderer({ vista }: QuestionRendererProps = {}) {
             ? "Así la ve el aprendiz"
             : `Pregunta ${preguntaActualIndex + 1} de ${preguntasSeleccionadas.length}`}
         </span>
-        <h3 className="text-xl font-bold text-sena-blue leading-tight">
+        <div role="heading" aria-level={3} className="min-w-0 break-words text-lg sm:text-xl font-bold text-sena-blue leading-snug">
           <Markdown texto={pregunta.enunciado ?? ""} />
-        </h3>
+        </div>
         {pregunta.tipo === "seleccion_multiple" && (
           <p className="text-sm text-sena-gray-dark/80 italic">
             Puedes marcar una o varias respuestas.

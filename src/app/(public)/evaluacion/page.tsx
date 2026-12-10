@@ -63,6 +63,7 @@ export default function EvaluacionPage() {
   const [tabSwitches, setTabSwitches] = useState(reanudacion?.incidencias ?? 0);
   // Guard against multiple events firing simultaneously (blur + visibilitychange + fullscreenchange)
   const isHiddenRef = useRef(false);
+  const volverRef = useRef<HTMLButtonElement>(null);
   // Reports still in flight: the server must have them before it grades
   const reportesRef = useRef<Promise<unknown>[]>([]);
 
@@ -315,6 +316,11 @@ export default function EvaluacionPage() {
         <Aviso.Portal>
           <Aviso.Content
             onEscapeKeyDown={(e) => e.preventDefault()}
+            // Radix focuses a "cancel" button by default and there is none
+            onOpenAutoFocus={(e) => {
+              e.preventDefault();
+              volverRef.current?.focus();
+            }}
             className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-4 overflow-y-auto bg-black/95 px-4 text-center"
           >
             <ShieldAlert className="w-14 h-14 text-amber-300" aria-hidden />
@@ -335,6 +341,7 @@ export default function EvaluacionPage() {
               </span>
             </p>
             <Aviso.Action
+              ref={volverRef}
               className="mt-1 rounded-lg bg-white px-6 py-2.5 text-sm font-bold text-sena-blue focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sena-green"
               onClick={() => {
                 isHiddenRef.current = false;

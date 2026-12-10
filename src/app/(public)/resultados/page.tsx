@@ -724,7 +724,7 @@ export default function ResultadosPage() {
             </CardDescription>
           </CardHeader>
           {showDetail && (
-            <CardContent className="grid items-start gap-4 pt-0 xl:grid-cols-2">
+            <CardContent className="grid grid-cols-1 items-start gap-4 pt-0 xl:grid-cols-2">
               {preguntasSeleccionadas.map((q, index) => {
                 const qResult = getQuestionResult(q);
                 const statusColor =
@@ -739,7 +739,7 @@ export default function ResultadosPage() {
                 return (
                   <div
                     key={q.id}
-                    className={`border-l-4 rounded-lg p-4 space-y-2 ${statusColor}`}
+                    className={`min-w-0 break-words border-l-4 rounded-lg p-4 space-y-2 ${statusColor}`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <h4 className="text-sm font-bold text-sena-blue">
