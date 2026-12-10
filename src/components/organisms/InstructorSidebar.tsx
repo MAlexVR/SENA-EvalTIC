@@ -87,7 +87,7 @@ export function InstructorSidebar() {
           className="shrink-0 rounded-full ring-2 ring-white"
         />
         <div className="min-w-0">
-          <p className="text-sm font-bold text-white truncate">EvalTIC</p>
+          <p className="text-2xl leading-7 font-bold text-white truncate">EvalTIC</p>
           <p className="text-[10px] text-white/70 truncate">Panel Instructor</p>
         </div>
       </div>
