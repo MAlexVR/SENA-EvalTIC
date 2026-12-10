@@ -61,7 +61,7 @@ export const APP_CONFIG = {
     seleccion_multiple: 3,
     emparejamiento: 2,
   },
-  timeLimitMinutes: 15,        // Tiempo límite en minutos
+  timeLimitMinutes: 30,        // Tiempo límite en minutos
   passingScorePercentage: 65,  // Porcentaje mínimo para aprobar (0–100)
   aleatorizarOpciones: true,   // true = mezcla opciones en cada evaluación
   permitirRepeticion: false,   // false = un solo intento por cédula

@@ -68,7 +68,7 @@ async function main() {
         preguntas: preguntasData.preguntas as any,
         activa: true,
         config: {
-          timeLimitMinutes: 15,
+          timeLimitMinutes: 30,
           passingScorePercentage: 65,
           distribucionPreguntas: {
             seleccion_unica: 5,

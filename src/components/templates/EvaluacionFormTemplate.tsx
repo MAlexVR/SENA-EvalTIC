@@ -105,7 +105,7 @@ export function EvaluacionFormTemplate({
       codigoCompetencia: "38199",
       resultadoAprendizaje: "PROPONER SOLUCIONES A LAS NECESIDADES DEL CONTEXTO SEGÚN RESULTADOS DE LA INVESTIGACIÓN",
       codigoRA: "580873",
-      timeLimitMinutes: 15,
+      timeLimitMinutes: 30,
       passingScorePercentage: 65,
       maxIntentos: 1,
       seleccion_unica: 5,

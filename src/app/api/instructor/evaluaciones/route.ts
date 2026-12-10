@@ -106,7 +106,7 @@ export async function POST(req: NextRequest) {
         fechaInicio: fechaInicio ? new Date(fechaInicio) : null,
         fechaFin: fechaFin ? new Date(fechaFin) : null,
         config: (config ?? {
-          timeLimitMinutes: 15,
+          timeLimitMinutes: 30,
           passingScorePercentage: 65,
           distribucionPreguntas: {
             seleccion_unica: 5, seleccion_multiple: 3, emparejamiento: 2,

@@ -32,7 +32,7 @@ export const APP_CONFIG = {
     clasificacion: 0,
     numerica: 0,
   } as Record<string, number>,
-  timeLimitMinutes: 15,
+  timeLimitMinutes: 30,
   passingScorePercentage: 65,
   aleatorizarOpciones: true, // Aleatorizar opciones de respuesta
   permitirRepeticion: false, // NO permitir repetir evaluación

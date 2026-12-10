@@ -5,6 +5,12 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el v
 
 ---
 
+## [2.0.2] - 2026-12-10
+
+### Cambios
+- Una evaluación nueva propone 30 minutos de tiempo límite (antes 15).
+- La pantalla de evaluación y la ventana inicial caben mejor en portátiles: competencia y resultados de aprendizaje aparecen plegados.
+
 ## [2.0.1] - 2026-12-04
 
 ### Correos
