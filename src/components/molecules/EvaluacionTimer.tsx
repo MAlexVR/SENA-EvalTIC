@@ -9,6 +9,7 @@ export function EvaluacionTimer() {
   const tiempoRestante = useEvaluacionStore((state) => state.tiempoRestante);
   const tickTiempo = useEvaluacionStore((state) => state.tickTiempo);
   const estado = useEvaluacionStore((state) => state.estado);
+  const finEn = useEvaluacionStore((state) => state.finEn);
 
   // Determinar si debemos parpadear en rojo (últimos 5 minutos = 300 segundos)
   const isTimeRunningOut = tiempoRestante <= 300 && tiempoRestante > 0;
@@ -22,6 +23,14 @@ export function EvaluacionTimer() {
 
     return () => clearInterval(timerInteval);
   }, [estado, tickTiempo]);
+
+  // Hidden tabs run a repeating timer as rarely as once a minute, which would
+  // send the answers after the server's margin. A single timeout is not delayed.
+  useEffect(() => {
+    if (estado !== "evaluando") return;
+    const alVencer = setTimeout(tickTiempo, Math.max(0, finEn - Date.now()));
+    return () => clearTimeout(alVencer);
+  }, [estado, finEn, tickTiempo]);
 
   // Formato MM:SS
   const formatTime = (seconds: number) => {

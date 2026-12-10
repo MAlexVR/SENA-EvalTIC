@@ -332,3 +332,27 @@ describe("re-downloading the report", () => {
     expect((await pedir()).resultado.detalleDelBancoActual).toBe(true);
   });
 });
+
+describe("the deadline is enforced on submission", () => {
+  const conExpiracion = (ms: number) => ({
+    ...sesion([guardada("a")]),
+    expiradoEn: new Date(AHORA.getTime() + ms),
+  });
+
+  it("rejects answers sent after the attempt expired, keeping nothing", async () => {
+    db.sesionEvaluacion.findUnique.mockResolvedValue(conExpiracion(-1));
+    const res = await finalizar();
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toMatch(/tiempo/i);
+    expect(db.resultado.create).not.toHaveBeenCalled();
+    expect(db.sesionEvaluacion.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("accepts the timer's own submission inside the grace margin", async () => {
+    // The browser sends at the limit; expiradoEn is 30 s later
+    db.sesionEvaluacion.findUnique.mockResolvedValue(conExpiracion(1_000));
+    const res = await finalizar();
+    expect(res.status).toBe(200);
+    expect(db.resultado.create).toHaveBeenCalledTimes(1);
+  });
+});

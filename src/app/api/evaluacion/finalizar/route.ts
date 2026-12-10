@@ -3,7 +3,12 @@ import { getToken } from "next-auth/jwt";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { APP_CONFIG } from "@/lib/config";
-import { EVENTOS_ANTIPLAGIO, MAX_PENDIENTES, sumarPendientes } from "@/lib/integridad";
+import {
+  EVENTOS_ANTIPLAGIO,
+  MAX_PENDIENTES,
+  intentoActivo,
+  sumarPendientes,
+} from "@/lib/integridad";
 import { preguntasDelIntento, tieneCopia, type Presentada } from "@/lib/intento";
 import { calcularPuntaje } from "@/lib/score";
 import { enviarCorreoResultado } from "@/lib/email";
@@ -41,6 +46,9 @@ function sanitizarResultado(q: any): any {
 const MENSAJE_SIN_SESION =
   "Esta evaluación ya fue enviada o la sesión no existe. Si no ves tu resultado, inicia de nuevo la evaluación.";
 
+const MENSAJE_TIEMPO_AGOTADO =
+  "El tiempo de este intento terminó antes de que llegaran las respuestas, así que no se registraron. Avisa a tu instructor o inicia de nuevo la evaluación.";
+
 const finalizarSchema = z.object({
   cedula: z.string().min(4, "Cédula muy corta").max(20, "Cédula muy larga"),
   tipoDocumento: z.string().max(10).optional(),
@@ -72,6 +80,8 @@ const finalizarSchema = z.object({
 export async function POST(request: NextRequest) {
   try {
     const rawBody = await request.json();
+    // Taken once the whole body has arrived: a slow upload does not buy time
+    const recibidoEn = new Date();
     const parsed = finalizarSchema.safeParse(rawBody);
     if (!parsed.success) {
       return NextResponse.json(
@@ -168,6 +178,11 @@ export async function POST(request: NextRequest) {
           { error: "Este intento fue reemplazado por uno nuevo, por ejemplo desde otra pestaña. Estas respuestas no se enviaron: continúa en la pestaña más reciente." },
           { status: 409 },
         );
+      }
+
+      // expiradoEn already includes the margin the timer's own submission needs
+      if (sesion && esPrueba !== true && !intentoActivo(sesion, recibidoEn)) {
+        return NextResponse.json({ error: MENSAJE_TIEMPO_AGOTADO }, { status: 409 });
       }
 
       // M3 — Contar incidencias del intento actual filtradas por inicio de sesión.

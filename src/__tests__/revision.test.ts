@@ -46,6 +46,7 @@ beforeEach(() => {
   db.sesionEvaluacion.findUnique.mockResolvedValue({
     id: "s",
     iniciadoEn,
+    expiradoEn: new Date("2999-01-01"),
     preguntasPresentadas: [{ id: "a", codigoRA: null }],
   });
   db.sesionEvaluacion.deleteMany.mockResolvedValue({ count: 1 });

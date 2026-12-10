@@ -54,7 +54,7 @@ const sesion = {
   id: "s-1",
   ...clave,
   iniciadoEn: new Date("2026-01-01T00:00:00Z"),
-  expiradoEn: new Date("2026-01-01T00:10:00Z"),
+  expiradoEn: new Date("2999-01-01T00:00:00Z"),
   preguntasPresentadas: [{ id: "a", codigoRA: null }],
 };
 
