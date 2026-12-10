@@ -70,7 +70,7 @@ export function InstructorMobileNav() {
           </SheetTrigger>
           <SheetContent side="left" className="w-64 bg-sena-blue border-r border-white/10 p-0 text-white">
             {/* Brand */}
-            <div className="flex items-center gap-3 px-5 py-5 border-b border-white/10">
+            <div className="flex items-center gap-3 px-4 py-5 border-b border-white/10">
               <Image
           src="/assets/logos/escudo-semilleros.svg"
           alt="Grupo de investigación GICS"
