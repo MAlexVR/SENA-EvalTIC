@@ -60,38 +60,39 @@ export default async function LandingPage() {
   }
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 md:px-8 py-5 lg:py-8 grid grid-cols-[minmax(0,1fr)] content-start gap-y-5 lg:gap-y-6 lg:grid-cols-[minmax(0,1fr)_28rem] lg:grid-rows-[auto_1fr] lg:gap-x-14">
-      <div className="lg:col-start-1 lg:row-start-1">
-        <h2 className="text-2xl lg:text-3xl font-bold text-sena-blue tracking-tight text-balance">
-          Presenta tu evaluación de conocimientos
-        </h2>
-      </div>
+    // my-auto centres the whole block in the space between header and footer
+    <div className="w-full max-w-6xl mx-auto my-auto px-4 md:px-8 py-6 space-y-6 lg:space-y-8">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_28rem] lg:gap-x-12 lg:items-center">
+        <div className="lg:col-start-1 lg:row-start-1 lg:self-end">
+          <h2 className="text-2xl lg:text-4xl font-bold text-sena-blue tracking-tight text-balance">
+            Presenta tu evaluación de conocimientos
+          </h2>
+        </div>
 
-      <div className="lg:col-start-2 lg:row-start-1 lg:row-span-2">
-        <FormularioRegistro fichas={fichas} />
-      </div>
+        <div className="lg:col-start-2 lg:row-start-1 lg:row-span-2">
+          <FormularioRegistro fichas={fichas} />
+        </div>
 
-      <div className="lg:col-start-1 lg:row-start-2 space-y-6">
-        <ul className="space-y-1.5 text-sm text-sena-gray-dark list-disc pl-5 marker:text-sena-green-dark">
+        <ul className="lg:col-start-1 lg:row-start-2 lg:self-start space-y-2 text-sm lg:text-base text-sena-gray-dark list-disc pl-5 marker:text-sena-green-dark">
           {REGLAS.map((regla) => (
             <li key={regla}>{regla}</li>
           ))}
         </ul>
-
-        <section aria-labelledby="antiplagio" className="rounded-lg border border-sena-gray-dark/15 bg-white overflow-hidden">
-          <h3 id="antiplagio" className="bg-sena-blue px-4 py-2.5 text-sm font-bold text-white">
-            Sistema antiplagio
-          </h3>
-          <dl className="divide-y divide-sena-gray-dark/10 text-sm">
-            {ANTIPLAGIO.map(({ titulo, detalle }) => (
-              <div key={titulo} className="grid gap-x-6 gap-y-0.5 px-4 py-2.5 sm:grid-cols-[11rem_minmax(0,1fr)]">
-                <dt className="font-semibold text-sena-blue">{titulo}</dt>
-                <dd className="text-sena-gray-dark">{detalle}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
       </div>
+
+      <section aria-labelledby="antiplagio" className="rounded-lg border border-sena-gray-dark/15 bg-white overflow-hidden">
+        <h3 id="antiplagio" className="bg-sena-blue px-5 py-2.5 text-sm font-bold text-white">
+          Sistema antiplagio
+        </h3>
+        <dl className="grid divide-y divide-sena-gray-dark/10 text-sm sm:grid-cols-2 lg:grid-cols-4 lg:divide-y-0 lg:divide-x">
+          {ANTIPLAGIO.map(({ titulo, detalle }) => (
+            <div key={titulo} className="px-5 py-3.5">
+              <dt className="font-semibold text-sena-blue">{titulo}</dt>
+              <dd className="mt-1 text-sena-gray-dark leading-relaxed">{detalle}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
     </div>
   );
 }
