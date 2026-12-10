@@ -39,12 +39,12 @@ export function HelpModal({ open, onOpenChange }: HelpModalProps) {
             {
               step: 1,
               title: "Consulta tu evaluación",
-              desc: "Elige tu ficha, escribe tu número de documento y revisa tus datos. Si tienes varias evaluaciones disponibles, elige la que vas a presentar.",
+              desc: "Elige tu ficha, escribe tu número de documento y revisa tus datos. Si tienes varias evaluaciones disponibles, elige la que vas a presentar. Cada una define su tiempo y sus intentos, y los ves antes de iniciar.",
             },
             {
               step: 2,
               title: "El tiempo",
-              desc: "Empieza a correr al iniciar y no se detiene, aunque salgas de la pantalla. Si se acaba, se envía lo que hayas respondido.",
+              desc: "Empieza a correr al iniciar y no se detiene, aunque salgas de la pantalla. Si se acaba, se envía lo que hayas respondido. Si se cierra la página y vuelves a entrar a tiempo, retomas el mismo intento, sin las respuestas que habías marcado.",
             },
             {
               step: 3,
@@ -66,7 +66,7 @@ export function HelpModal({ open, onOpenChange }: HelpModalProps) {
             {
               step: 6,
               title: "Resultados",
-              desc: "Al enviar ves tu nota y puedes descargar el informe en PDF. Con varios resultados de aprendizaje necesitas mínimo 60% en cada uno. No se te envía ningún correo.",
+              desc: "Al enviar ves tu nota y puedes descargar el informe en PDF, que se abre con tu número de documento. Cuando ya no te quedan intentos, puedes volver a descargar el del último desde la portada. Con varios resultados de aprendizaje necesitas mínimo 60% en cada uno. No se te envía ningún correo.",
             },
           ].map((item) => (
             <div key={item.step} className="flex gap-3">

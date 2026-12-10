@@ -31,7 +31,6 @@ import {
   CheckCircle2,
   ArrowLeft,
   ChevronRight,
-  User,
   Clock,
   FileText,
   FileDown,
@@ -267,17 +266,16 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
   // ── Render: Lookup step ────────────────────────────────────────────────────
   if (step === "lookup" || step === "not_found") {
     return (
-      <Card className="w-full max-w-2xl mx-auto shadow-lg border-t-4 border-t-sena-green animate-slideUpAndFade">
-        <CardHeader className="text-center space-y-2">
-          <CardTitle className="text-2xl text-sena-blue font-bold flex items-center justify-center gap-2">
-            <User className="w-6 h-6 text-sena-green-dark" />
-            Consultar mis evaluaciones
+      <Card className="w-full max-w-2xl mx-auto gap-4 py-5 shadow-sm border-t-4 border-t-sena-green">
+        <CardHeader className="gap-1">
+          <CardTitle className="text-xl text-sena-blue font-bold">
+            Consulta tu evaluación
           </CardTitle>
           <CardDescription>
             Selecciona tu ficha y escribe tu número de documento.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-5">
+        <CardContent className="space-y-4">
           <div className="space-y-1.5">
             <Label className="font-semibold text-sena-blue text-sm">Número de Ficha</Label>
             {fichas.length === 0 ? (
@@ -289,7 +287,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
               </Alert>
             ) : (
               <Select value={fichaSeleccionada} onValueChange={setFichaSeleccionada}>
-                <SelectTrigger>
+                <SelectTrigger className="w-full min-w-0">
                   <SelectValue placeholder="Selecciona tu ficha..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -320,7 +318,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
                 {lookupError}
                 <br />
                 <span className="text-xs mt-1 block">
-                  Contacta a tu instructor:{instructorEmail ? ` ${instructorEmail}` : "."}
+                  Contacta a tu instructor{instructorEmail ? `: ${instructorEmail}` : "."}
                 </span>
               </AlertDescription>
             </Alert>
@@ -343,7 +341,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
   // ── Render: Choose evaluation (several available) ─────────────────────────
   if (step === "choose") {
     return (
-      <Card className="w-full max-w-2xl mx-auto shadow-lg border-t-4 border-t-sena-green animate-slideUpAndFade">
+      <Card className="w-full max-w-2xl mx-auto gap-4 py-5 shadow-sm border-t-4 border-t-sena-green">
         <CardHeader className="text-center space-y-2">
           <CardTitle className="text-xl text-sena-blue font-bold">
             Selecciona tu evaluación
@@ -384,7 +382,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
   // ── Render: Found step ─────────────────────────────────────────────────────
   if ((step === "found" || step === "starting") && aprendiz) {
     return (
-      <Card className="w-full max-w-2xl mx-auto shadow-lg border-t-4 border-t-sena-green animate-slideUpAndFade">
+      <Card className="w-full max-w-2xl mx-auto gap-4 py-5 shadow-sm border-t-4 border-t-sena-green">
         <CardHeader className="space-y-2">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-6 h-6 text-sena-green-dark shrink-0" />
@@ -393,7 +391,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
             </CardTitle>
           </div>
         </CardHeader>
-        <CardContent className="space-y-5">
+        <CardContent className="space-y-4">
           {/* Learner info card */}
           <div className="rounded-xl border border-sena-gray-dark/10 bg-sena-gray-light/30 p-4 space-y-3">
             <div className="flex items-start justify-between gap-2">
@@ -409,7 +407,9 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
                 variant={aprendiz.puedeIniciar ? "default" : "destructive"}
                 className={aprendiz.puedeIniciar ? "bg-sena-green-dark text-white shrink-0" : "shrink-0"}
               >
-                Intento {aprendiz.intentosUsados + 1} de {aprendiz.intentosPermitidos}
+                {aprendiz.puedeIniciar
+                  ? `Intento ${aprendiz.intentosUsados + 1} de ${aprendiz.intentosPermitidos}`
+                  : "Sin intentos"}
               </Badge>
             </div>
 
@@ -444,7 +444,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
                   {aprendiz.totalPreguntas != null && aprendiz.totalPreguntas > 0 && (
                     <span className="inline-flex items-center gap-1.5 bg-sena-green/8 text-sena-green-dark text-xs font-semibold px-2.5 py-1 rounded-full border border-sena-green/20">
                       <FileText size={11} />
-                      {aprendiz.totalPreguntas} preguntas
+                      {aprendiz.totalPreguntas} {aprendiz.totalPreguntas === 1 ? "pregunta" : "preguntas"}
                     </span>
                   )}
                 </div>
@@ -486,7 +486,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
           {/* Email input */}
           {aprendiz.puedeIniciar && (
             <div className="space-y-1.5">
-              <Label className="font-semibold text-sena-blue text-sm">
+              <Label className="block leading-snug font-semibold text-sena-blue text-sm">
                 Correo electrónico{" "}
                 <span className="font-normal text-sena-gray-dark/70">(opcional, aparece en tu informe; no te enviamos correos)</span>
               </Label>
@@ -610,7 +610,7 @@ function LegacyForm({ fichas }: { fichas: FichaOption[] }) {
   }
 
   return (
-    <Card className="w-full shadow-lg border-t-4 border-t-sena-green animate-slideUpAndFade">
+    <Card className="w-full shadow-sm border-t-4 border-t-sena-green">
       <CardHeader className="text-center space-y-2">
         <CardTitle className="text-2xl text-sena-blue font-bold">Registro del Aprendiz</CardTitle>
         <CardDescription className="text-sm">
@@ -620,7 +620,7 @@ function LegacyForm({ fichas }: { fichas: FichaOption[] }) {
       <CardContent>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-4">
               <FormField control={form.control} name="nombres" render={({ field }) => (
                 <FormItem>
                   <FormLabel className="font-semibold text-sena-blue text-sm">Nombres</FormLabel>
@@ -636,7 +636,7 @@ function LegacyForm({ fichas }: { fichas: FichaOption[] }) {
                 </FormItem>
               )} />
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-4">
               <FormField control={form.control} name="tipoDocumento" render={({ field }) => (
                 <FormItem>
                   <FormLabel className="font-semibold text-sena-blue text-sm">Tipo de Documento</FormLabel>

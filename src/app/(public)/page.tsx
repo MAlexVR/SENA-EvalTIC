@@ -1,10 +1,56 @@
 import { FormularioRegistro } from "@/components/templates/FormularioRegistro";
-import { ShieldCheckIcon, TimerIcon, AlertTriangle } from "lucide-react";
 import { APP_CONFIG } from "@/lib/config";
 import { prisma } from "@/lib/prisma";
 import { fichasDisponibles } from "@/lib/asignaciones";
 
 export const dynamic = "force-dynamic";
+
+// What the platform does today, in the order the learner lives it
+const conBaseDeDatos = APP_CONFIG.useDatabaseBackend;
+const MOMENTOS: { titulo: string; puntos: string[] }[] = [
+  {
+    titulo: "Antes de empezar",
+    puntos: [
+      ...(conBaseDeDatos
+        ? [
+            "Tu instructor te inscribe en la ficha. Si tienes varias evaluaciones disponibles, eliges cuál presentar.",
+            "Cada evaluación tiene su tiempo y sus intentos: si tu instructor no los cambia, son 30 minutos y 1 intento.",
+            "Antes de iniciar ves el tiempo, el número de preguntas y el intento en el que vas.",
+          ]
+        : []),
+    ],
+  },
+  {
+    titulo: "Mientras presentas",
+    puntos: [
+      "El tiempo corre desde que inicias. Si se acaba, se envía lo que hayas respondido.",
+      "Cuando pasas a otra pregunta, no puedes volver a las que ya respondiste.",
+      ...(conBaseDeDatos
+        ? [
+            "Tus preguntas quedan fijas al iniciar. Si se cierra la página y vuelves a entrar a tiempo, retomas el mismo intento, sin las respuestas que habías marcado.",
+          ]
+        : []),
+      `Cambiar de pestaña o de aplicación, o salir de pantalla completa, queda registrado.${
+        conBaseDeDatos
+          ? " Con varias salidas, el intento puede quedar marcado para que tu instructor lo revise; no se anula solo."
+          : ""
+      }`,
+    ],
+  },
+  {
+    titulo: "Al terminar",
+    puntos: [
+      "Ves tu nota y puedes descargar el informe en PDF, que se abre con tu número de documento.",
+      ...(conBaseDeDatos
+        ? [
+            "Cuando ya no te quedan intentos, puedes volver a descargar aquí el informe del último.",
+            "Si la evaluación cubre varios resultados de aprendizaje, necesitas mínimo 60% en cada uno.",
+          ]
+        : []),
+      "No te enviamos correos.",
+    ],
+  },
+].filter((m) => m.puntos.length > 0);
 
 export default async function LandingPage() {
   let fichas: { numero: string; programa: string }[] = [];
@@ -25,75 +71,36 @@ export default async function LandingPage() {
   }
 
   return (
-    <div className="w-full flex flex-col min-h-[calc(100vh-140px)] bg-sena-gray-light/30">
-      {/* Hero / Title Banner */}
-      <section className="w-full bg-sena-white border-b border-sena-gray-dark/10 py-10 sm:py-14 shadow-sm">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6">
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-sena-green-dark tracking-tight animate-slideLeftAndFade">
-            Plataforma de evaluación de conocimientos en línea
-          </h2>
-          <p className="text-sm sm:text-base text-sena-gray-dark/80 mt-3 leading-relaxed">
-            Aquí presentas la evaluación de conocimientos de tu programa de
-            formación, según sus resultados de aprendizaje.
-          </p>
-        </div>
-      </section>
+    <div className="w-full max-w-7xl mx-auto px-4 md:px-8 py-5 lg:py-8 grid grid-cols-[minmax(0,1fr)] content-start gap-y-5 lg:gap-y-6 lg:grid-cols-[minmax(0,1fr)_28rem] lg:grid-rows-[auto_1fr] lg:gap-x-14">
+      <div className="lg:col-start-1 lg:row-start-1">
+        <h2 className="text-2xl lg:text-3xl font-bold text-sena-blue tracking-tight text-balance">
+          Presenta tu evaluación de conocimientos
+        </h2>
+        <p className="mt-1.5 text-sm sm:text-base text-sena-gray-dark/80 max-w-prose">
+          Busca tu ficha y tu documento. Las preguntas salen de los resultados de
+          aprendizaje de tu programa de formación.
+        </p>
+      </div>
 
-      {/* Instructions — horizontal cards strip */}
-      <section className="w-full bg-sena-white/60 border-b border-sena-gray-dark/5 py-6">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6">
-          <h3 className="text-lg font-bold text-sena-blue mb-4 flex items-center gap-2">
-            <ShieldCheckIcon className="w-5 h-5 text-sena-green-dark" />
-            Instrucciones
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {/* Card 1 */}
-            <div className="flex gap-3 bg-white rounded-xl p-4 border border-sena-gray-dark/10 shadow-sm">
-              <TimerIcon className="w-6 h-6 shrink-0 text-sena-green-dark mt-0.5" />
-              <div className="text-sm text-sena-gray-dark/90">
-                <p className="font-semibold text-sena-blue mb-1">
-                  Tiempo Límite
-                </p>
-                <p>
-                  Cada evaluación define su duración; la ves antes de iniciar y el
-                  tiempo corre desde que inicias.
-                </p>
-              </div>
-            </div>
+      <div className="lg:col-start-2 lg:row-start-1 lg:row-span-2">
+        <FormularioRegistro fichas={fichas} />
+      </div>
 
-            {/* Card 2 */}
-            <div className="flex gap-3 bg-white rounded-xl p-4 border border-sena-gray-dark/10 shadow-sm">
-              <ShieldCheckIcon className="w-6 h-6 shrink-0 text-sena-green-dark mt-0.5" />
-              <div className="text-sm text-sena-gray-dark/90">
-                <p className="font-semibold text-sena-blue mb-1">Formato</p>
-                <p>
-                  Preguntas seleccionadas aleatoriamente. La cantidad y los tipos
-                  dependen de cada evaluación.
-                </p>
-              </div>
-            </div>
-
-            {/* Card 3 */}
-            <div className="flex gap-3 bg-white rounded-xl p-4 border border-sena-gray-dark/10 shadow-sm">
-              <AlertTriangle className="w-6 h-6 shrink-0 text-amber-500 mt-0.5" />
-              <div className="text-sm text-sena-gray-dark/90">
-                <p className="font-semibold text-sena-blue mb-1">Importante</p>
-                <p>
-                  Si el tiempo se acaba, se envía lo que hayas respondido. No
-                  recargues la página mientras presentas.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Registration Form — centered, full width */}
-      <section className="flex-1 flex items-start justify-center py-8 sm:py-10 px-4">
-        <div className="w-full max-w-5xl animate-slideUpAndFade">
-          <FormularioRegistro fichas={fichas} />
-        </div>
-      </section>
+      <div className="lg:col-start-1 lg:row-start-2 border-b border-sena-gray-dark/15">
+        {MOMENTOS.map((momento) => (
+          <section
+            key={momento.titulo}
+            className="grid gap-x-6 gap-y-1.5 border-t border-sena-gray-dark/15 py-4 xl:grid-cols-[10rem_minmax(0,1fr)]"
+          >
+            <h3 className="text-sm font-bold text-sena-green-dark">{momento.titulo}</h3>
+            <ul className="space-y-1.5 text-sm leading-relaxed text-sena-gray-dark">
+              {momento.puntos.map((punto) => (
+                <li key={punto}>{punto}</li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
     </div>
   );
 }
