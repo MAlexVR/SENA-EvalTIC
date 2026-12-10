@@ -9,15 +9,16 @@ import { sanitizarParaCliente } from "@/lib/question-preparation";
 
 /**
  * Public endpoint — lets a student download their own result PDF.
- * Security: the cedula query param must match the resultado's cedula.
- * GET /api/evaluacion/pdf-resultado/[id]?cedula=...
+ * Security: the cedula in the body must match the resultado's cedula.
+ * POST so the document never travels in the URL, which servers log.
  */
-export async function GET(
+export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const cedula = req.nextUrl.searchParams.get("cedula");
+  const body = (await req.json().catch(() => null)) ?? {};
+  const cedula = typeof body.cedula === "string" ? body.cedula : null;
 
   if (!cedula) {
     return NextResponse.json({ error: "Cédula requerida" }, { status: 400 });

@@ -45,10 +45,13 @@ const asignacion = (id: string, inscrito = true) => ({
   },
 });
 
-const validar = async (query = "") => {
-  const { GET } = await import("@/app/api/evaluacion/validar-aprendiz/route");
-  const res = await GET(
-    new NextRequest(`http://test/api/evaluacion/validar-aprendiz?cedula=1234&ficha=2501234${query}`),
+const validar = async (extra: Record<string, string> = {}) => {
+  const { POST } = await import("@/app/api/evaluacion/validar-aprendiz/route");
+  const res = await POST(
+    new NextRequest("http://test/api/evaluacion/validar-aprendiz", {
+      method: "POST",
+      body: JSON.stringify({ cedula: "1234", ficha: "2501234", ...extra }),
+    }),
   );
   return res.json();
 };
@@ -76,7 +79,7 @@ describe("student flow with shared fichas", () => {
   it("adds the extra attempts of the chosen evaluation only", async () => {
     db.asignacion.findMany.mockResolvedValue([asignacion("a"), asignacion("b")]);
     db.intentoExtra.findUnique.mockResolvedValue({ cantidad: 2 });
-    const data = await validar("&asignacion=b");
+    const data = await validar({ asignacion: "b" });
     expect(data).toMatchObject({ asignacionId: "b", intentosPermitidos: 3 });
     expect(db.intentoExtra.findUnique).toHaveBeenCalledWith({
       where: { aprendizId_evaluacionId: { aprendizId: "ap-b", evaluacionId: "ev-b" } },

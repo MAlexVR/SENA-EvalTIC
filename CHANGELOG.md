@@ -5,6 +5,13 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el v
 
 ---
 
+## [2.2.1] - 2026-12-10
+
+### Seguridad
+- El número de documento del aprendiz ya no viaja en la dirección web al buscar la evaluación ni al descargar el informe, así que no queda en los registros del servidor. Ambos puntos de la API pasan a `POST`.
+
+---
+
 ## [2.2.0] - 2026-12-10
 
 ### Portada

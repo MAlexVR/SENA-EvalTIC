@@ -108,10 +108,15 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
     setLookupLoading(true);
     setLookupError(null);
     try {
-      const res = await fetch(
-        `/api/evaluacion/validar-aprendiz?cedula=${encodeURIComponent(cedula.trim())}&ficha=${encodeURIComponent(fichaSeleccionada)}` +
-          (asignacionId ? `&asignacion=${encodeURIComponent(asignacionId)}` : "")
-      );
+      const res = await fetch("/api/evaluacion/validar-aprendiz", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cedula: cedula.trim(),
+          ficha: fichaSeleccionada,
+          asignacion: asignacionId,
+        }),
+      });
       const data = await res.json();
 
       if (data.opciones) {
@@ -211,7 +216,12 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
     setDownloadingPdf(true);
     try {
       const res = await fetch(
-        `/api/evaluacion/pdf-resultado/${aprendiz.ultimoResultadoId}?cedula=${encodeURIComponent(cedula.trim())}`,
+        `/api/evaluacion/pdf-resultado/${aprendiz.ultimoResultadoId}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ cedula: cedula.trim() }),
+        },
       );
       if (!res.ok) return;
       const { resultado, preguntas, umbralAntiplagio } = await res.json();

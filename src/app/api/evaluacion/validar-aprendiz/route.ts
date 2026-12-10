@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { APP_CONFIG } from "@/lib/config";
 
-export async function GET(req: NextRequest) {
-  const { searchParams } = new URL(req.url);
-  const cedula = searchParams.get("cedula");
-  const fichaNumero = searchParams.get("ficha");
-  const asignacionId = searchParams.get("asignacion");
+// POST so the identity document never travels in the URL, which servers log
+export async function POST(req: NextRequest) {
+  const body = (await req.json().catch(() => null)) ?? {};
+  const texto = (valor: unknown) => (typeof valor === "string" ? valor : null);
+  const cedula = texto(body.cedula);
+  const fichaNumero = texto(body.ficha);
+  const asignacionId = texto(body.asignacion);
 
   if (!cedula || !fichaNumero) {
     return NextResponse.json(

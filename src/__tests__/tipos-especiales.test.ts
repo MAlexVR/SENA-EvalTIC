@@ -83,8 +83,8 @@ describe("learner re-download of the report", () => {
         ],
       },
     });
-    const { GET } = await import("@/app/api/evaluacion/pdf-resultado/[id]/route");
-    const res = await GET(new NextRequest("http://test/x?cedula=1234"), {
+    const { POST } = await import("@/app/api/evaluacion/pdf-resultado/[id]/route");
+    const res = await POST(new NextRequest("http://test/x", { method: "POST", body: JSON.stringify({ cedula: "1234" }) }), {
       params: Promise.resolve({ id: "r" }),
     });
     const { preguntas } = await res.json();

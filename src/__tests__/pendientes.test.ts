@@ -205,7 +205,7 @@ describe("PDF data endpoints", () => {
     const instructor = await import("@/app/api/instructor/resultados/[id]/pdf-data/route");
     const publico = await import("@/app/api/evaluacion/pdf-resultado/[id]/route");
     const a = await (await instructor.GET(new NextRequest("http://test/x"), params)).json();
-    const b = await (await publico.GET(new NextRequest("http://test/x?cedula=1"), params)).json();
+    const b = await (await publico.POST(new NextRequest("http://test/x", { method: "POST", body: JSON.stringify({ cedula: "1" }) }), params)).json();
     expect(a.resultado).toMatchObject(esperado);
     expect(b.resultado).toMatchObject(esperado);
   });
