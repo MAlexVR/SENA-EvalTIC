@@ -85,7 +85,7 @@ export function RevisionAntiplagio({ resultado }: { resultado: ResultadoMarcado 
     <div className="flex flex-col items-center gap-1">
       <EstadoRevisionBadge estado={estado} />
       {resultado.paraRevision && (
-        <button type="button" onClick={() => setAbierto(true)} className="text-xs font-semibold text-sena-blue underline underline-offset-2">
+        <button type="button" onClick={() => setAbierto(true)} className="min-h-10 px-2 text-xs font-semibold text-sena-blue underline underline-offset-2 sm:min-h-0">
           {estado === "pendiente" ? "Revisar" : "Cambiar decisión"}
         </button>
       )}

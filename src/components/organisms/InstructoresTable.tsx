@@ -198,8 +198,8 @@ export function InstructoresTable({
           <TableHeader>
             <TableRow className="bg-sena-gray-light/50 hover:bg-sena-gray-light/50">
               <TableHead className="font-bold text-sena-blue">Nombre</TableHead>
-              <TableHead className="font-bold text-sena-blue">Email</TableHead>
-              <TableHead className="font-bold text-sena-blue text-center">Rol</TableHead>
+              <TableHead className="font-bold text-sena-blue hidden sm:table-cell">Email</TableHead>
+              <TableHead className="font-bold text-sena-blue text-center hidden min-[420px]:table-cell">Rol</TableHead>
               <TableHead className="font-bold text-sena-blue text-center hidden md:table-cell">
                 Evaluaciones
               </TableHead>
@@ -229,11 +229,12 @@ export function InstructoresTable({
                         <span className="text-xs text-sena-gray-dark/70">(tú)</span>
                       )}
                     </div>
+                    <span className="block text-xs break-all whitespace-normal text-sena-gray-dark/70 sm:hidden">{instructor.email}</span>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="hidden sm:table-cell">
                     <span className="text-sm text-sena-gray-dark/70">{instructor.email}</span>
                   </TableCell>
-                  <TableCell className="text-center">
+                  <TableCell className="text-center hidden min-[420px]:table-cell">
                     {instructor.isAdmin ? (
                       <Badge className="bg-sena-blue text-white gap-1">
                         <ShieldCheck size={12} />
@@ -264,7 +265,7 @@ export function InstructoresTable({
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 text-sena-blue hover:bg-sena-blue/5"
+                        className="h-10 w-10 sm:h-8 sm:w-8 text-sena-blue hover:bg-sena-blue/5"
                         onClick={() => openEdit(instructor)}
                       >
                         <Pencil size={15} />
@@ -275,13 +276,13 @@ export function InstructoresTable({
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-8 w-8 text-red-500 hover:bg-red-50"
+                              className="h-10 w-10 sm:h-8 sm:w-8 text-red-600 hover:bg-red-50"
                             >
                               <Trash2 size={15} />
                             </Button>
                           }
                           title="¿Eliminar instructor?"
-                          description={`Eliminar a ${instructor.nombre} revocará su acceso al panel. Sus evaluaciones y resultados se conservarán.`}
+                          description={`${instructor.nombre} ya no podrá entrar al panel. Solo se puede eliminar si no tiene evaluaciones ni fichas.`}
                           confirmLabel="Sí, eliminar"
                           onConfirm={() => handleDelete(instructor.id)}
                         />

@@ -117,9 +117,9 @@ export function EvaluacionesTable({ evaluaciones }: EvaluacionesTableProps) {
           <TableRow className="bg-sena-gray-light/50 hover:bg-sena-gray-light/50">
             <TableHead className="font-bold text-sena-blue">Nombre</TableHead>
             <TableHead className="font-bold text-sena-blue hidden lg:table-cell">Competencia</TableHead>
-            <TableHead className="font-bold text-sena-blue text-center">Fichas</TableHead>
-            <TableHead className="font-bold text-sena-blue text-center">Resultados</TableHead>
-            <TableHead className="font-bold text-sena-blue">Estado</TableHead>
+            <TableHead className="font-bold text-sena-blue text-center hidden sm:table-cell">Fichas</TableHead>
+            <TableHead className="font-bold text-sena-blue text-center hidden sm:table-cell">Resultados</TableHead>
+            <TableHead className="font-bold text-sena-blue hidden md:table-cell">Estado</TableHead>
             <TableHead className="font-bold text-sena-blue text-center">Activa</TableHead>
             <TableHead className="font-bold text-sena-blue text-right">Acciones</TableHead>
           </TableRow>
@@ -133,8 +133,8 @@ export function EvaluacionesTable({ evaluaciones }: EvaluacionesTableProps) {
                 deleting === ev.id && "opacity-40 pointer-events-none"
               )}
             >
-              <TableCell>
-                <div>
+              <TableCell className="whitespace-normal">
+                <div className="break-words">
                   <p className="font-semibold text-sena-blue text-sm">{ev.nombre}</p>
                   {(ev.fechaInicio || ev.fechaFin) && (
                     <p className="text-[11px] text-sena-gray-dark/70 mt-0.5">
@@ -154,19 +154,19 @@ export function EvaluacionesTable({ evaluaciones }: EvaluacionesTableProps) {
                   {ev.competencia}
                 </p>
               </TableCell>
-              <TableCell className="text-center">
+              <TableCell className="text-center hidden sm:table-cell">
                 <span className="inline-flex items-center gap-1 text-sm font-bold text-sena-blue">
                   <Users2 size={14} className="text-sena-green-dark" />
                   {ev._count.asignaciones}
                 </span>
               </TableCell>
-              <TableCell className="text-center">
+              <TableCell className="text-center hidden sm:table-cell">
                 <span className="inline-flex items-center gap-1 text-sm font-bold text-sena-blue">
                   <BarChart2 size={14} className="text-sena-green-dark" />
                   {ev._count.resultados}
                 </span>
               </TableCell>
-              <TableCell>
+              <TableCell className="hidden md:table-cell">
                 {getEstadoBadge(ev.activa, ev.fechaInicio, ev.fechaFin)}
               </TableCell>
               <TableCell className="text-center">
@@ -179,12 +179,12 @@ export function EvaluacionesTable({ evaluaciones }: EvaluacionesTableProps) {
                 />
               </TableCell>
               <TableCell className="text-right">
-                <div className="flex items-center justify-end gap-1">
+                <div className="ml-auto flex w-[5.25rem] flex-wrap items-center justify-end gap-1 sm:w-auto sm:flex-nowrap">
                   {/* Test mode */}
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 text-amber-600 hover:bg-amber-50"
+                    className="h-10 w-10 sm:h-8 sm:w-8 text-amber-600 hover:bg-amber-50"
                     title="Probar evaluación"
                     onClick={() => handleProbar(ev.id)}
                     disabled={testing === ev.id}
@@ -196,19 +196,19 @@ export function EvaluacionesTable({ evaluaciones }: EvaluacionesTableProps) {
                   </Button>
                   {/* Edit questions */}
                   <Link href={`/instructor/evaluaciones/${ev.id}/preguntas`}>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-sena-green-dark hover:bg-sena-green/5" title="Editar preguntas">
+                    <Button variant="ghost" size="icon" className="h-10 w-10 sm:h-8 sm:w-8 text-sena-green-dark hover:bg-sena-green/5" title="Editar preguntas">
                       <ListChecks size={15} />
                     </Button>
                   </Link>
                   {/* Edit evaluation */}
                   <Link href={`/instructor/evaluaciones/${ev.id}`} title="Editar evaluación">
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-sena-blue hover:bg-sena-blue/10">
+                    <Button variant="ghost" size="icon" className="h-10 w-10 sm:h-8 sm:w-8 text-sena-blue hover:bg-sena-blue/10">
                       <Pencil size={15} />
                     </Button>
                   </Link>
                   <ConfirmDialog
                     trigger={
-                      <Button variant="ghost" size="icon" title="Eliminar evaluación" className="h-8 w-8 text-red-500 hover:bg-red-50">
+                      <Button variant="ghost" size="icon" title="Eliminar evaluación" className="h-10 w-10 sm:h-8 sm:w-8 text-red-500 hover:bg-red-50">
                         <Trash2 size={15} />
                       </Button>
                     }

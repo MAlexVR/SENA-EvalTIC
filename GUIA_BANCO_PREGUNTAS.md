@@ -270,6 +270,12 @@ El campo `tema` es fundamental: la aplicación lo usa para calcular y mostrar el
 - Para `emparejamiento`: iniciar con "Empareje…", "Relacione…" o "Asocie…".
 - Máximo recomendado: **300 caracteres** por enunciado (textos más largos pueden cortarse en el PDF).
 
+### 4.3.1 Formato en enunciados, opciones y retroalimentación
+
+Se admite un Markdown limitado: `**negrita**`, `*cursiva*`, `` `código` ``, enlaces `[texto](https://…)`, listas (mínimo dos renglones que empiecen por `- ` o `1. `), tablas y bloques de código entre tres acentos graves. En el JSON, cada salto de línea se escribe `\n`. El HTML no se interpreta: se ve como texto. El PDF muestra el contenido sin las marcas.
+
+En `numerica`, `respuestaCorrecta` y `tolerancia` van en el JSON con punto decimal; el aprendiz puede escribir coma o punto. En `completar`, `respuestasAlternativas` agrega otras palabras válidas para un espacio.
+
 ### 4.4 Retroalimentación (`retroalimentacion`)
 
 Este campo es **obligatorio** y es la base de las recomendaciones personalizadas del informe.

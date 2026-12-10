@@ -94,7 +94,7 @@ function Fila({
       <button
         {...attributes}
         {...listeners}
-        className="mt-0.5 shrink-0 cursor-grab text-sena-gray-dark/70 hover:text-sena-gray-dark active:cursor-grabbing"
+        className="-my-1 shrink-0 cursor-grab touch-none px-1 py-2 text-sena-gray-dark/70 hover:text-sena-gray-dark active:cursor-grabbing"
         aria-label={`Mover la pregunta ${numero}`}
       >
         <GripVertical size={16} />
@@ -112,7 +112,7 @@ function Fila({
         type="button"
         variant="ghost"
         size="icon"
-        className="h-8 w-8 shrink-0 text-sena-gray-dark/70 hover:bg-red-50 hover:text-red-700"
+        className="h-10 w-10 shrink-0 text-sena-gray-dark/70 hover:bg-red-50 hover:text-red-700 sm:h-8 sm:w-8"
         onClick={onDelete}
         aria-label={`Eliminar la pregunta ${numero}`}
       >
@@ -259,7 +259,7 @@ export function PreguntasEditor({
     : "";
 
   const panel = editando && (
-    <div className="space-y-3">
+    <div className="min-w-0 space-y-3">
       <div className="flex gap-4 border-b border-sena-gray-dark/10 text-sm" role="tablist">
         {([["editar", "Editar"], ["vista", "Vista del aprendiz"]] as const).map(([valor, etiqueta]) => (
           <button
@@ -359,7 +359,7 @@ export function PreguntasEditor({
               onChange={(e) => filtrar({ texto: e.target.value })}
               placeholder="Buscar en preguntas y opciones"
               aria-label="Buscar preguntas"
-              className="h-9 min-w-48 flex-1 bg-white"
+              className="h-9 basis-full bg-white 2xl:basis-48 2xl:flex-1"
             />
             <select className={SELECT} value={filtros.tipo} onChange={(e) => filtrar({ tipo: e.target.value })} aria-label="Filtrar por tipo">
               <option value="">Todos los tipos</option>
@@ -466,7 +466,7 @@ export function PreguntasEditor({
       </div>
 
       <Dialog open={!ancha && !!editando} onOpenChange={(o) => !o && cerrar()}>
-        <DialogContent className="max-h-[100dvh] max-w-full overflow-y-auto sm:max-h-[92vh] sm:max-w-2xl" aria-describedby={undefined}>
+        <DialogContent className="max-h-[100dvh] max-w-full grid-cols-[minmax(0,1fr)] overflow-y-auto sm:max-h-[92vh] sm:max-w-2xl" aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle className="text-sena-blue">{titulo}</DialogTitle>
           </DialogHeader>
@@ -475,7 +475,7 @@ export function PreguntasEditor({
       </Dialog>
 
       <Dialog open={importando} onOpenChange={setImportando}>
-        <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-xl" aria-describedby={undefined}>
+        <DialogContent className="max-h-[92vh] grid-cols-[minmax(0,1fr)] overflow-y-auto sm:max-w-xl" aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle className="text-sena-blue">Importar preguntas desde JSON</DialogTitle>
           </DialogHeader>

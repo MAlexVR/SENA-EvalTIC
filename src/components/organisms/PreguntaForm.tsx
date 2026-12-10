@@ -1132,7 +1132,7 @@ export function PreguntaForm({
                       </div>
                       {/* Radio slider */}
                       <div className="flex items-center gap-3 mt-1">
-                        <Label className="text-[11px] text-sena-gray-dark/70 shrink-0 w-32">Radio de tolerancia</Label>
+                        <Label className="w-20 shrink-0 text-xs text-sena-gray-dark/70">Radio de tolerancia</Label>
                         <input
                           type="range"
                           min={1}
@@ -1140,7 +1140,7 @@ export function PreguntaForm({
                           step={0.5}
                           value={zona.radio}
                           onChange={(e) => updateZona("radio", Number(e.target.value))}
-                          className="flex-1 accent-sena-green"
+                          className="min-w-0 flex-1 accent-sena-green-dark"
                         />
                         <span className="text-xs font-mono text-sena-blue w-10 text-right">{zona.radio}%</span>
                       </div>

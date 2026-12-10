@@ -84,7 +84,7 @@ export function ResultadosTable({ resultados, page, totalPages, total }: Resulta
         <Table>
           <TableHeader>
             <TableRow className="bg-sena-gray-light/50 hover:bg-sena-gray-light/50">
-              <TableHead className="font-bold text-sena-blue">Fecha</TableHead>
+              <TableHead className="font-bold text-sena-blue hidden sm:table-cell">Fecha</TableHead>
               <TableHead className="font-bold text-sena-blue">Aprendiz</TableHead>
               <TableHead className="font-bold text-sena-blue hidden md:table-cell">
                 Cédula
@@ -93,7 +93,7 @@ export function ResultadosTable({ resultados, page, totalPages, total }: Resulta
                 Ficha
               </TableHead>
               <TableHead className="font-bold text-sena-blue text-center">Puntaje</TableHead>
-              <TableHead className="font-bold text-sena-blue text-center">Estado</TableHead>
+              <TableHead className="font-bold text-sena-blue text-center hidden sm:table-cell">Estado</TableHead>
               <TableHead className="font-bold text-sena-blue text-center">Antiplagio</TableHead>
               <TableHead className="font-bold text-sena-blue text-center hidden md:table-cell">
                 Tiempo
@@ -103,7 +103,7 @@ export function ResultadosTable({ resultados, page, totalPages, total }: Resulta
           <TableBody>
             {resultados.map((r) => (
               <TableRow key={r.id} className="hover:bg-sena-gray-light/30">
-                <TableCell className="text-xs text-sena-gray-dark/70 whitespace-normal min-w-[96px]">
+                <TableCell className="hidden sm:table-cell text-xs text-sena-gray-dark/70 whitespace-normal min-w-[96px]">
                   {new Date(r.presentadoEn).toLocaleDateString("es-CO", {
                     day: "2-digit",
                     month: "short",
@@ -113,11 +113,14 @@ export function ResultadosTable({ resultados, page, totalPages, total }: Resulta
                   })}
                 </TableCell>
                 <TableCell>
-                  <div>
+                  <div className="whitespace-normal break-words">
                     <p className="font-semibold text-sena-blue text-sm">
                       {r.nombres} {r.apellidos}
                     </p>
-                    <p className="text-xs text-sena-gray-dark/70">{r.email}</p>
+                    <p className="text-xs text-sena-gray-dark/70 break-all">{r.email}</p>
+                    <p className="text-xs text-sena-gray-dark/70 sm:hidden">
+                      {new Date(r.presentadoEn).toLocaleDateString("es-CO")}
+                    </p>
                   </div>
                 </TableCell>
                 <TableCell className="hidden md:table-cell">
@@ -151,7 +154,7 @@ export function ResultadosTable({ resultados, page, totalPages, total }: Resulta
                   </p>
                   <ResultadosRADetalle valor={r.resultadosRA} />
                     </TableCell>
-                <TableCell className="text-center">
+                <TableCell className="text-center hidden sm:table-cell">
                   <ResultadoBadge aprobado={r.aprobado} size="sm" />
                 </TableCell>
                 <TableCell className="text-center">

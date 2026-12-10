@@ -162,7 +162,7 @@ export function FichaDetailClient({
       <TabsContent value="resultados" className="space-y-4">
         <div className="flex items-center justify-between">
           <p className="text-sm text-sena-gray-dark/70">
-            {visibleResultados.length} presentación{visibleResultados.length !== 1 ? "es" : ""}
+            {visibleResultados.length} {visibleResultados.length === 1 ? "presentación" : "presentaciones"}
           </p>
           <a href={exportExcelUrl} download>
             <Button
