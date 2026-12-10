@@ -15,15 +15,16 @@ export type Bloque =
   | { t: "table"; head: Inline[][]; rows: Inline[][][] }
   | { t: "code"; text: string };
 
+// Bounded repetitions: unmatched delimiters must not make parsing quadratic
 // Order matters: escapes, code, link, bold, italics. Emphasis never starts or
 // ends inside a word nor next to a space ("a*b*c" and "5 * 3" stay literal)
 const TOKEN = new RegExp(
   [
     "\\\\([*_`|[\\]])",
     "`([^`\\n]+)`",
-    String.raw`\[([^\]\n]+)\]\(((?:https?:\/\/|mailto:)[^\s()]+)\)`,
-    String.raw`(?<![\p{L}\p{N}*_])(\*\*|__)(?=\S)([\s\S]*?\S)\5(?![\p{L}\p{N}])`,
-    String.raw`(?<![\p{L}\p{N}*_])([*_])(?=[^\s*_])((?:[^\n]*?[^\s*_])??)\7(?![\p{L}\p{N}*_])`,
+    String.raw`\[([^\[\]\n]{1,500})\]\(((?:https?:\/\/|mailto:)[^\s()]{1,2000})\)`,
+    String.raw`(?<![\p{L}\p{N}*_])(\*\*|__)(?=\S)([\s\S]{0,500}?\S)\5(?![\p{L}\p{N}])`,
+    String.raw`(?<![\p{L}\p{N}*_])([*_])(?=[^\s*_])((?:[^\n]{0,500}?[^\s*_])??)\7(?![\p{L}\p{N}*_])`,
   ].join("|"),
   "u",
 );
@@ -62,7 +63,8 @@ const celdas = (fila: string) =>
   fila.trim().slice(1, -1).split(/(?<!\\)\|/).map((c) => enLinea(c.trim()));
 
 export function parseMarkdown(texto: string): Bloque[] {
-  const lineas = texto.replace(/\r\n?/g, "\n").split("\n");
+  // Stored banks may hold numbers where text is expected
+  const lineas = String(texto ?? "").replace(/\r\n?/g, "\n").split("\n");
   const bloques: Bloque[] = [];
   let parrafo: string[] = [];
   const cerrar = () => {

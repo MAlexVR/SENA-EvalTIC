@@ -160,6 +160,8 @@ model Resultado {
   revisadaEn             DateTime?
   // { puntaje, aprobado, resultadosRA } while annulled, so it can be undone
   antesDeAnular          Json?
+  // [{ id, codigoRA, pregunta }] as the learner saw them, for reports
+  preguntasPresentadas   Json?
   // [{ evento, registradoEn }] counted for this attempt
   eventosAntiplagio      Json?
   evaluacion             Evaluacion @relation(fields: [evaluacionId], references: [id])

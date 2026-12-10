@@ -219,6 +219,7 @@ export function AprendicesTable({
         competencia: resultado.competencia,
         aprendizajes: resultado.aprendizajes,
         revision: resultado.revision,
+        detalleDelBancoActual: resultado.detalleDelBancoActual,
       };
       const bytes = await generatePDF(datosAprendiz, evaluacionResultado, resultado.tiempoUsado, preguntas, respuestas, resultado.incidenciasAntiplagio, umbral);
       const fileName = `Evaluacion_${resultado.nombres.replace(/\s+/g, "")}_${resultado.cedula}_I${resultado.intento}.pdf`;

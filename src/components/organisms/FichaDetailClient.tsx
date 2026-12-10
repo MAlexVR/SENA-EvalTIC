@@ -41,6 +41,7 @@ interface ResultadoRow {
   anulada: boolean;
   paraRevision: boolean;
   revision: string | null;
+  revisadaEn?: Date | string | null;
   eventosAntiplagio?: unknown;
   antesDeAnular?: unknown;
   resultadosRA?: unknown;

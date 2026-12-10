@@ -29,6 +29,10 @@ function validarElementos(v: PreguntaBanco[], nombre: string, campo: string): st
 /** Motivo por el que una pregunta no se puede presentar o calificar, o null. */
 export function validarPregunta(p: PreguntaBanco, codigosRA: string[] = []): string | null {
   if (!TIPOS.includes(p.tipo)) return `El tipo "${p.tipo ?? ""}" no existe.`;
+  const mal = ["enunciado", "texto", "instruccion", "retroalimentacion"].find(
+    (campo) => p[campo] !== undefined && p[campo] !== null && typeof p[campo] !== "string",
+  );
+  if (mal) return `El campo "${mal}" debe ser texto (entre comillas).`;
   if (!lleno(textoPregunta(p))) return "Falta el texto de la pregunta.";
   if (codigosRA.length > 1 && p.codigoRA && !codigosRA.includes(String(p.codigoRA)))
     return `El codigoRA "${p.codigoRA}" no pertenece a esta evaluación (${codigosRA.join(", ")}).`;

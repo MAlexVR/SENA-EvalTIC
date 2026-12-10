@@ -5,7 +5,11 @@ import { requireInstructor } from "@/lib/auth-utils";
 import { prisma } from "@/lib/prisma";
 import { aplicarRevision } from "@/lib/revision";
 
-const schema = z.object({ accion: z.enum(["anular", "descartar", "reabrir"]) });
+const schema = z.object({
+  accion: z.enum(["anular", "descartar", "reabrir"]),
+  // The decision shown on the screen where this one was taken
+  revisadaEn: z.string().max(40).nullable().optional(),
+});
 
 /** Revisión antiplagio de un intento marcado. Solo evaluaciones propias. */
 export async function PATCH(
@@ -26,6 +30,14 @@ export async function PATCH(
     return NextResponse.json({ error: "Resultado no encontrado" }, { status: 404 });
   }
 
+  const visto = body.data.revisadaEn;
+  if (visto !== undefined && visto !== (resultado.revisadaEn?.toISOString() ?? null)) {
+    return NextResponse.json(
+      { error: "El resultado cambió mientras lo revisabas. Actualiza la página." },
+      { status: 409 },
+    );
+  }
+
   const cambios = aplicarRevision(resultado, body.data.accion);
   if (!cambios) {
     return NextResponse.json(
@@ -41,7 +53,7 @@ export async function PATCH(
   }
   // The condition makes two simultaneous decisions fail instead of mixing grades
   const { count } = await prisma.resultado.updateMany({
-    where: { id, revision: resultado.revision },
+    where: { id, revision: resultado.revision, revisadaEn: resultado.revisadaEn },
     data,
   });
   if (count === 0) {

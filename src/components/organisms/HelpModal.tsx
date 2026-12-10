@@ -6,6 +6,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { HelpCircle } from "lucide-react";
+import { APP_CONFIG } from "@/lib/config";
 
 interface HelpModalProps {
   open: boolean;
@@ -58,7 +59,9 @@ export function HelpModal({ open, onOpenChange }: HelpModalProps) {
             {
               step: 5,
               title: "Salidas de la evaluación",
-              desc: "Cambiar de pestaña o de aplicación, salir de pantalla completa o presionar Impr Pant cuenta como incidencia. Con demasiadas, tu intento queda marcado para que el instructor lo revise.",
+              desc: `Cambiar de pestaña o de aplicación, salir de pantalla completa o presionar Impr Pant cuenta como incidencia.${
+                APP_CONFIG.useDatabaseBackend ? " Con demasiadas, tu intento queda marcado para que el instructor lo revise." : ""
+              }`,
             },
             {
               step: 6,

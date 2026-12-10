@@ -5,7 +5,12 @@ import { AlertDialog as Aviso } from "radix-ui";
 import { useRouter } from "next/navigation";
 import { useEvaluacionStore } from "@/stores/evaluacion-store";
 import { APP_CONFIG } from "@/lib/config";
-import { enmascararDocumento, type EventoAntiplagio } from "@/lib/integridad";
+import {
+  MAX_PENDIENTES,
+  enmascararDocumento,
+  nuevoIdReporte,
+  type EventoAntiplagio,
+} from "@/lib/integridad";
 import { EvaluacionTimer } from "@/components/molecules/EvaluacionTimer";
 import { EvaluacionStartModal } from "@/components/molecules/EvaluacionStartModal";
 import { QuestionRenderer } from "@/components/templates/QuestionRenderer";
@@ -64,8 +69,10 @@ export default function EvaluacionPage() {
   // Guard against multiple events firing simultaneously (blur + visibilitychange + fullscreenchange)
   const isHiddenRef = useRef(false);
   const volverRef = useRef<HTMLButtonElement>(null);
-  // Reports still in flight: the server must have them before it grades
-  const reportesRef = useRef<Promise<unknown>[]>([]);
+  // Reports still in flight, and those the server has not confirmed: the latter
+  // travel with the submission
+  const enVueloRef = useRef<Promise<unknown>[]>([]);
+  const sinConfirmarRef = useRef(new Map<string, { evento: EventoAntiplagio; en: number }>());
 
   // Fullscreen: request when evaluation starts, detect exit as focus-loss event
   const requestFullscreen = () => {
@@ -84,7 +91,9 @@ export default function EvaluacionPage() {
     const { datosAprendiz, evaluacionId, fichaId } = useEvaluacionStore.getState();
     const cedula = datosAprendiz?.numeroDocumento;
     if (!cedula || !evaluacionId || !fichaId) return;
-    reportesRef.current.push(
+    const id = nuevoIdReporte();
+    sinConfirmarRef.current.set(id, { evento, en: performance.now() });
+    enVueloRef.current.push(
       fetch("/api/evaluacion/heartbeat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -93,11 +102,16 @@ export default function EvaluacionPage() {
           evaluacionId,
           fichaId,
           evento,
+          id,
           clientTimestamp: Date.now(),
         }),
         keepalive: true,
         signal: AbortSignal.timeout(5000),
-      }).catch(() => { /* ignorar errores de red */ }),
+      })
+        .then((res) => {
+          if (res.ok) sinConfirmarRef.current.delete(id);
+        })
+        .catch(() => { /* queda pendiente y se envía con las respuestas */ }),
     );
   }, []);
 
@@ -163,8 +177,11 @@ export default function EvaluacionPage() {
   const enviar = async () => {
     setFinalizando(true);
     try {
-      await Promise.allSettled(reportesRef.current);
-      await finalizarEvaluacion(tabSwitches);
+      await Promise.allSettled(enVueloRef.current);
+      const pendientes = [...sinConfirmarRef.current]
+        .slice(0, MAX_PENDIENTES)
+        .map(([id, r]) => ({ id, evento: r.evento, hace: Math.round(performance.now() - r.en) }));
+      await finalizarEvaluacion(tabSwitches, pendientes);
     } finally {
       setFinalizando(false);
     }
@@ -274,7 +291,9 @@ export default function EvaluacionPage() {
   })();
 
   const incidencias = `${tabSwitches} ${tabSwitches === 1 ? "incidencia" : "incidencias"}`;
-  const marcado = tabSwitches >= umbralAlto;
+  // The JSON backend stores no review flag: do not announce one there
+  const hayRevision = APP_CONFIG.useDatabaseBackend || testMode;
+  const marcado = hayRevision && tabSwitches >= umbralAlto;
   const competencia = aprendizInfo?.competencia ?? APP_CONFIG.competencia.nombre;
   const resultadosAprendizaje =
     aprendizInfo?.curriculo?.aprendizajes?.map((ra) => ra.nombre).join("; ") ??
@@ -330,6 +349,8 @@ export default function EvaluacionPage() {
             <Aviso.Description className="text-white/80 text-sm max-w-md">
               {testMode
                 ? `Se contó una salida. En modo prueba no se guarda; para un aprendiz, con ${umbralAlto} el intento queda marcado para revisión.`
+                : !hayRevision
+                  ? `Quedó registrado. Llevas ${incidencias}.`
                 : marcado
                   ? `Quedó registrado. Con ${incidencias}, tu intento queda marcado para que el instructor lo revise. Se califica normalmente y puedes terminarlo; el instructor puede anularlo.`
                   : `Quedó registrado. Llevas ${incidencias}; con ${umbralAlto}, tu intento queda marcado para que el instructor lo revise.`}
@@ -363,6 +384,7 @@ export default function EvaluacionPage() {
           open={showStartModal}
           curriculo={aprendizInfo?.curriculo}
           umbralAlto={umbralAlto}
+          hayRevision={hayRevision}
           reanudacion={reanudacion}
           onStart={() => { setShowStartModal(false); requestFullscreen(); }}
         />

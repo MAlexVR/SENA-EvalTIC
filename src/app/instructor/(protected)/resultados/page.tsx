@@ -82,6 +82,7 @@ export default async function ResultadosPage({ searchParams }: Props) {
   const serialized = resultados.map((r) => ({
     ...r,
     respuestas: undefined,
+    preguntasPresentadas: undefined,
     presentadoEn: r.presentadoEn.toISOString(),
   }));
 

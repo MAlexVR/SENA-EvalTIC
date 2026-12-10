@@ -693,9 +693,11 @@ export default function ResultadosPage() {
               <p className="text-sm text-sena-gray-dark/70">
                 {incidenciasAntiplagio === 0
                   ? "No saliste de la evaluación."
-                  : incidenciasAntiplagio < umbralAlto
-                    ? `Veces que saliste de la evaluación. El instructor puede ver este número; el intento se marca para revisión desde ${umbralAlto}.`
-                    : "El intento quedó marcado para que el instructor lo revise."}
+                  : paraRevision
+                    ? "El intento quedó marcado para que el instructor lo revise."
+                    : APP_CONFIG.useDatabaseBackend
+                      ? `Veces que saliste de la evaluación. El instructor puede ver este número; el intento se marca para revisión desde ${umbralAlto}.`
+                      : "Veces que saliste de la evaluación."}
               </p>
             </CardContent>
           </Card>

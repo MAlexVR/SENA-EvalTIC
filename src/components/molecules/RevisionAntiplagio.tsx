@@ -24,6 +24,7 @@ export interface ResultadoMarcado {
   anulada: boolean;
   paraRevision: boolean;
   revision: string | null;
+  revisadaEn?: Date | string | null;
   eventosAntiplagio?: unknown;
   antesDeAnular?: unknown;
 }
@@ -65,11 +66,15 @@ export function RevisionAntiplagio({ resultado }: { resultado: ResultadoMarcado 
       const res = await fetch(`/api/instructor/resultados/${resultado.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ accion }),
+        body: JSON.stringify({
+          accion,
+          revisadaEn: resultado.revisadaEn ? new Date(resultado.revisadaEn).toISOString() : null,
+        }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         setError(data.error ?? "No se pudo guardar la decisión.");
+        router.refresh();
         return;
       }
       setAbierto(false);

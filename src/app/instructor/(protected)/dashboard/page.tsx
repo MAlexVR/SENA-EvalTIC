@@ -60,6 +60,7 @@ export default async function DashboardPage() {
         anulada: true,
         paraRevision: true,
         revision: true,
+        revisadaEn: true,
         eventosAntiplagio: true,
         evaluacion: { select: { nombre: true } },
         ficha: { select: { numero: true } },

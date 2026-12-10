@@ -697,6 +697,20 @@ export async function generatePDF(
   doc.text("5. Detalle de Respuestas", MARGIN, ctx.y);
   ctx.y += 10;
 
+  if (resultado.detalleDelBancoActual) {
+    doc.setFontSize(8.5);
+    doc.setFont(font, "italic");
+    tc(doc, GRAY);
+    ctx.y = wrapText(
+      ctx,
+      "Este detalle se rehízo con las preguntas actuales del banco. Si cambiaron después de presentar, puede no coincidir con la nota guardada, que es la válida.",
+      MARGIN,
+      CONTENT_W,
+      4.5,
+    );
+    ctx.y += 4;
+  }
+
   preguntas.forEach((q, index) => {
     const qId = String(q.id);
     const ua = respuestas[qId];

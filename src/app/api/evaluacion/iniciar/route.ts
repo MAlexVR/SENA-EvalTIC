@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { APP_CONFIG } from "@/lib/config";
 import { prepareQuestionsForClient, prepararPreguntasPresentadas } from "@/lib/question-preparation";
+import { conInstantanea, preguntasDelIntento, type Presentada } from "@/lib/intento";
+import type { Prisma } from "@/generated/prisma/client";
 import { MARGEN_SEGUNDOS, intentoActivo, segundosRestantes } from "@/lib/integridad";
 import { listaRA, raSinCobertura, mensajeSinCobertura, datosCurriculares } from "@/lib/resultados-aprendizaje";
 import allQuestions from "@/data/preguntas.json";
@@ -126,22 +128,31 @@ export async function POST(request: Request) {
         where: { cedula_evaluacionId_fichaId: clave },
       });
       const activa = intentoActivo(sesion) ? sesion : null;
-      const mismas = activa
-        ? prepararPreguntasPresentadas(
-            banco,
-            (activa.preguntasPresentadas ?? []) as { id: string; codigoRA: string | null }[],
-            config.aleatorizarOpciones,
-          )
-        : null;
-
-      const preguntasCliente =
-        mismas ??
-        prepareQuestionsForClient(
+      // An active attempt is never resampled: another tab would lose answers
+      const anteriores = (activa?.preguntasPresentadas ?? []) as unknown as Presentada[];
+      const retomado = !!activa && anteriores.length > 0;
+      let preguntasCliente;
+      if (retomado) {
+        const originales = preguntasDelIntento(anteriores, banco);
+        preguntasCliente =
+          originales &&
+          prepararPreguntasPresentadas(originales, anteriores, config.aleatorizarOpciones);
+        if (!preguntasCliente) {
+          return NextResponse.json(
+            {
+              error: `La evaluación cambió mientras presentabas este intento y no se puede retomar aquí. Envíalo desde la pestaña donde lo empezaste o avisa a tu instructor; podrás iniciar de nuevo en ${Math.ceil(segundosRestantes(activa.expiradoEn) / 60)} min.`,
+            },
+            { status: 409 },
+          );
+        }
+      } else {
+        preguntasCliente = prepareQuestionsForClient(
           banco,
           config.distribucionPreguntas,
           config.aleatorizarOpciones,
           codigosRA,
         );
+      }
       const faltantes =
         codigosRA.length > 1 ? raSinCobertura(preguntasCliente, codigosRA) : [];
       if (faltantes.length > 0) {
@@ -149,18 +160,20 @@ export async function POST(request: Request) {
       }
 
       // A5 — Registrar inicio de sesión en BD para validación server-side del tiempo
-      if (!mismas) {
-        const preguntasPresentadas = preguntasCliente.map((p) => ({
-          id: p.id,
-          codigoRA: p.codigoRA ?? null,
-        }));
+      let intentoIniciadoEn = activa?.iniciadoEn;
+      if (!retomado) {
+        const preguntasPresentadas = conInstantanea(
+          preguntasCliente,
+          banco,
+        ) as unknown as Prisma.InputJsonValue;
         const ahora = new Date();
         const expiradoEn = new Date(
           ahora.getTime() + (config.timeLimitMinutes * 60 + MARGEN_SEGUNDOS) * 1000,
         );
+        intentoIniciadoEn ??= ahora;
         await prisma.sesionEvaluacion.upsert({
           where: { cedula_evaluacionId_fichaId: clave },
-          create: { ...clave, expiradoEn, preguntasPresentadas },
+          create: { ...clave, iniciadoEn: ahora, expiradoEn, preguntasPresentadas },
           update: activa
             ? { preguntasPresentadas }
             : { iniciadoEn: ahora, expiradoEn, preguntasPresentadas },
@@ -181,6 +194,7 @@ export async function POST(request: Request) {
           : config.timeLimitMinutes * 60,
         reanudado: !!activa,
         incidencias,
+        intentoIniciadoEn: intentoIniciadoEn!.toISOString(),
         fichaId: fichaDB.id,
         evaluacionId,
         intentoNumero: intentosUsados + 1,

@@ -3,6 +3,8 @@ import { getToken } from "next-auth/jwt";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { APP_CONFIG } from "@/lib/config";
+import { EVENTOS_ANTIPLAGIO, MAX_PENDIENTES, sumarPendientes } from "@/lib/integridad";
+import { preguntasDelIntento, tieneCopia, type Presentada } from "@/lib/intento";
 import { calcularPuntaje } from "@/lib/score";
 import { enviarCorreoResultado } from "@/lib/email";
 import { sanitizarParaCliente } from "@/lib/question-preparation";
@@ -53,6 +55,18 @@ const finalizarSchema = z.object({
   intentoNumero: z.number().int().min(0).max(100).optional(),
   esPrueba: z.boolean().optional(),
   incidenciasAntiplagio: z.number().int().min(0).max(500).optional(),
+  // Identifies the attempt the answers belong to
+  intentoIniciadoEn: z.string().max(40).optional(),
+  incidenciasPendientes: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        evento: z.enum(EVENTOS_ANTIPLAGIO),
+        hace: z.number().int().min(0).max(18_000_000),
+      }),
+    )
+    .max(MAX_PENDIENTES, "Demasiadas incidencias pendientes")
+    .optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -79,6 +93,8 @@ export async function POST(request: NextRequest) {
       tiempoUsado,
       esPrueba,
       incidenciasAntiplagio,
+      intentoIniciadoEn,
+      incidenciasPendientes,
     } = body;
 
     // C3 — Verificar JWT ANTES de cualquier acceso a BD
@@ -144,14 +160,28 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: MENSAJE_SIN_SESION }, { status: 409 });
       }
 
+      if (
+        sesion && esPrueba !== true && intentoIniciadoEn &&
+        intentoIniciadoEn !== sesion.iniciadoEn.toISOString()
+      ) {
+        return NextResponse.json(
+          { error: "Este intento fue reemplazado por uno nuevo, por ejemplo desde otra pestaña. Estas respuestas no se enviaron: continúa en la pestaña más reciente." },
+          { status: 409 },
+        );
+      }
+
       // M3 — Contar incidencias del intento actual filtradas por inicio de sesión.
-      const eventos = fichaId && sesion
+      const guardados = fichaId && sesion
         ? await prisma.incidenciaAntiplagio.findMany({
             where: { cedula, evaluacionId, fichaId, registradoEn: { gte: sesion.iniciadoEn } },
             orderBy: { registradoEn: "asc" },
-            select: { evento: true, registradoEn: true },
+            select: { id: true, evento: true, registradoEn: true },
           })
         : [];
+      // Reports that never arrived travel with the submission
+      const eventos = sesion
+        ? sumarPendientes(guardados, incidenciasPendientes ?? [], sesion.iniciadoEn)
+        : guardados;
       const incidenciasServidor = fichaId && sesion
         ? eventos.length
         : (incidenciasAntiplagio ?? 0); // fallback solo en modo prueba (sin fichaId)
@@ -171,10 +201,7 @@ export async function POST(request: NextRequest) {
             where: { cedula_evaluacionId_fichaId: clavePrueba(instructorPrueba, evaluacionId) },
           })
         : sesion;
-      const presentadas = (sesionPreguntas?.preguntasPresentadas ?? []) as {
-        id: string;
-        codigoRA: string;
-      }[];
+      const presentadas = (sesionPreguntas?.preguntasPresentadas ?? []) as unknown as Presentada[];
       const hayPresentadas = presentadas.length > 0;
       if (instructorPrueba && !sesionPreguntas) {
         return NextResponse.json({ error: MENSAJE_SIN_SESION }, { status: 409 });
@@ -192,7 +219,20 @@ export async function POST(request: NextRequest) {
 
       // 2. Filtrar solo las preguntas que fueron respondidas y normalizar campos
       const idsRespondidos = Object.keys(respuestasUsuario);
-      const preguntasEvaluadas = bancoCompleto
+      // Grade what the learner saw, even if the bank changed meanwhile
+      const delIntento = hayPresentadas
+        ? preguntasDelIntento(
+            presentadas.filter((p) => p.pregunta || idsRespondidos.includes(p.id)),
+            bancoCompleto,
+          )
+        : bancoCompleto;
+      if (!delIntento) {
+        return NextResponse.json(
+          { error: "La evaluación cambió y no se puede calificar este intento sin perder respuestas. No cierres esta pestaña y avisa a tu instructor." },
+          { status: 409 },
+        );
+      }
+      const preguntasEvaluadas = delIntento
         .filter((q) => idsRespondidos.includes(String(q.id)))
         .filter((q) => !hayPresentadas || raPresentado.has(String(q.id)))
         .map((q: any) => ({
@@ -317,6 +357,9 @@ export async function POST(request: NextRequest) {
             incidenciasAntiplagio: incidenciasServidor,
             anulada: false,
             paraRevision,
+            ...(tieneCopia(presentadas) && {
+              preguntasPresentadas: presentadas as unknown as Prisma.InputJsonValue,
+            }),
             eventosAntiplagio: eventos.map((e) => ({
               evento: e.evento,
               registradoEn: e.registradoEn.toISOString(),

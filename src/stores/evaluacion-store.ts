@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { EvaluacionResultado } from "@/lib/score";
+import type { ReportePendiente } from "@/lib/integridad";
 
 export interface DatosAprendiz {
   nombres: string;
@@ -36,6 +37,7 @@ export interface RespuestaAprendiz {
 export interface Reanudacion {
   incidencias: number;
   reanudado: boolean;
+  intentoIniciadoEn?: string;
 }
 
 export interface EvaluacionState {
@@ -83,7 +85,10 @@ export interface EvaluacionState {
   preguntaAnterior: () => void;
   avanzarAPregunta: (index: number) => void;
   tickTiempo: () => void;
-  finalizarEvaluacion: (incidenciasAntiplagio?: number) => Promise<void>;
+  finalizarEvaluacion: (
+    incidenciasAntiplagio?: number,
+    incidenciasPendientes?: ReportePendiente[],
+  ) => Promise<void>;
   reiniciarEstado: () => void;
 }
 
@@ -184,7 +189,7 @@ export const useEvaluacionStore = create<EvaluacionState>((set, get) => ({
       };
     }),
 
-  finalizarEvaluacion: async (incidenciasAntiplagio?: number) => {
+  finalizarEvaluacion: async (incidenciasAntiplagio, incidenciasPendientes) => {
     const state = get();
     if (state.estado !== "evaluando") return;
     // In test mode datosAprendiz may be null; allow it through
@@ -212,6 +217,8 @@ export const useEvaluacionStore = create<EvaluacionState>((set, get) => ({
           intentoNumero: state.intentoNumero ?? undefined,
           esPrueba: state.testMode,
           incidenciasAntiplagio: incidenciasAntiplagio ?? 0,
+          intentoIniciadoEn: state.reanudacion?.intentoIniciadoEn,
+          incidenciasPendientes,
         }),
       });
       clearTimeout(timeoutId);

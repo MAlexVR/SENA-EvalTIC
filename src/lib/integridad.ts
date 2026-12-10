@@ -39,3 +39,46 @@ export function segundosRestantes(expiradoEn: Date, ahora: Date = new Date()): n
 export function enmascararDocumento(tipo: string, numero: string): string {
   return `${tipo} ••••${numero.slice(Math.max(numero.length - 4, 1))}`;
 }
+
+/** An incident report the browser could not deliver, sent with the submission. */
+export interface ReportePendiente {
+  id: string;
+  evento: EventoAntiplagio;
+  /** Milliseconds between the exit and the submission: no client clock involved */
+  hace: number;
+}
+
+export const MAX_PENDIENTES = 50;
+export const idDeReporte = (id: string) => `c_${id}`;
+
+/** A UUID v4. crypto.randomUUID is missing on plain-http origins. */
+export function nuevoIdReporte(): string {
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+/**
+ * Adds the pending reports to the stored ones: not the ones already delivered,
+ * not a second one of the same interruption, none from before the attempt.
+ */
+export function sumarPendientes(
+  guardados: { id?: string; evento: string; registradoEn: Date }[],
+  pendientes: ReportePendiente[],
+  iniciadoEn: Date,
+  ahora: Date = new Date(),
+) {
+  const todos = [...guardados];
+  const ids = new Set(guardados.map((g) => g.id));
+  for (const p of [...pendientes].sort((a, b) => b.hace - a.hace)) {
+    const registradoEn = new Date(ahora.getTime() - p.hace);
+    if (ids.has(idDeReporte(p.id)) || registradoEn < iniciadoEn) continue;
+    const mismaSalida = todos.some(
+      (e) => Math.abs(e.registradoEn.getTime() - registradoEn.getTime()) <= VENTANA_INTERRUPCION_MS,
+    );
+    if (!mismaSalida) todos.push({ id: idDeReporte(p.id), evento: p.evento, registradoEn });
+  }
+  return todos.sort((a, b) => a.registradoEn.getTime() - b.registradoEn.getTime());
+}

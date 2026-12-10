@@ -3,6 +3,7 @@ import { requireInstructor } from "@/lib/auth-utils";
 import { prisma } from "@/lib/prisma";
 import { APP_CONFIG } from "@/lib/config";
 import { estadoRevision } from "@/lib/revision";
+import { tieneCopia, type Presentada } from "@/lib/intento";
 import { datosCurriculares } from "@/lib/resultados-aprendizaje";
 
 export async function GET(
@@ -39,8 +40,14 @@ export async function GET(
   // Filter the full question bank to only the answered questions
   const respuestasMap = resultado.respuestas as Record<string, unknown>;
   const idsRespondidos = Object.keys(respuestasMap);
+  // The copy stored with the result keeps the report consistent with the score
+  const copia = resultado.preguntasPresentadas as unknown as Presentada[] | null;
+  const detalleDelBancoActual = !tieneCopia(copia);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const todasPreguntas = resultado.evaluacion.preguntas as any[];
+  const todasPreguntas: any[] = detalleDelBancoActual
+    ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (resultado.evaluacion.preguntas as any[])
+    : copia!.map((v) => v.pregunta!);
   const preguntasEvaluadas = todasPreguntas.filter((q) =>
     idsRespondidos.includes(String(q.id)),
   );
@@ -70,6 +77,7 @@ export async function GET(
       respuestas: resultado.respuestas,
       resultadosRA: resultado.resultadosRA ?? undefined,
       revision: estadoRevision(resultado),
+      detalleDelBancoActual,
       ...datosCurriculares(resultado.evaluacion),
       incidenciasAntiplagio: resultado.incidenciasAntiplagio,
     },

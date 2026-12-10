@@ -160,6 +160,7 @@ export default async function FichaDetailPage({ params, searchParams }: Props) {
     anulada: r.anulada,
     paraRevision: r.paraRevision,
     revision: r.revision,
+    revisadaEn: r.revisadaEn?.toISOString() ?? null,
     eventosAntiplagio: r.eventosAntiplagio,
     antesDeAnular: r.antesDeAnular,
     resultadosRA: r.resultadosRA,

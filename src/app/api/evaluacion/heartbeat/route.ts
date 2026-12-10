@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { EVENTOS_ANTIPLAGIO, VENTANA_INTERRUPCION_MS, intentoActivo } from "@/lib/integridad";
+import { EVENTOS_ANTIPLAGIO, VENTANA_INTERRUPCION_MS, intentoActivo, idDeReporte } from "@/lib/integridad";
 
 const heartbeatSchema = z.object({
   cedula:       z.string().min(4).max(20),
@@ -8,6 +8,8 @@ const heartbeatSchema = z.object({
   fichaId:      z.string().min(1).max(100),
   evento:       z.enum(EVENTOS_ANTIPLAGIO),
   clientTimestamp: z.number().optional(),
+  // Lets the submission recognise a report that did arrive
+  id: z.string().uuid().optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -16,7 +18,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false }, { status: 400 });
   }
 
-  const { cedula, evaluacionId, fichaId, evento } = raw.data;
+  const { cedula, evaluacionId, fichaId, evento, id } = raw.data;
   const clave = { cedula, evaluacionId, fichaId };
 
   const { prisma } = await import("@/lib/prisma");
@@ -29,7 +31,16 @@ export async function POST(req: NextRequest) {
   }
 
   // registradoEn se asigna por @default(now()) — no confiamos en el cliente
-  const nueva = await prisma.incidenciaAntiplagio.create({ data: { ...clave, evento } });
+  let nueva;
+  try {
+    nueva = await prisma.incidenciaAntiplagio.create({
+      data: { ...clave, evento, ...(id && { id: idDeReporte(id) }) },
+    });
+  } catch (error) {
+    // The same report sent twice is already stored
+    if ((error as { code?: string }).code === "P2002") return NextResponse.json({ ok: true });
+    throw error;
+  }
   // One record per interruption: create first, then keep only the earliest, so
   // simultaneous reports cannot both survive (no transactions on Neon HTTP)
   const primera = await prisma.incidenciaAntiplagio.findFirst({

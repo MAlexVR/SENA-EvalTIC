@@ -90,7 +90,7 @@ export function validarPreguntasRA(preguntas: unknown[], codigos: string[]): str
   return `La pregunta ${indice + 1} usa el codigoRA "${normalizadas[indice].codigoRA}", que no pertenece a esta evaluación (${codigos.join(", ")}).`;
 }
 
-export function raSinCobertura(preguntas: { codigoRA?: string }[], codigos: string[]): string[] {
+export function raSinCobertura(preguntas: { codigoRA?: string | null }[], codigos: string[]): string[] {
   return codigos.filter((codigo) => !preguntas.some((p) => p.codigoRA === codigo));
 }
 

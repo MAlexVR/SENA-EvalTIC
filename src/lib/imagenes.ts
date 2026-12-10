@@ -55,6 +55,17 @@ export async function bytesUsados(instructorId: string): Promise<number> {
   return _sum.bytes ?? 0;
 }
 
+// Reservations of one instructor go one at a time, so two uploads cannot both
+// be rejected when one fits. UPLOAD_DIR means one server with one volume; the
+// check against the database still holds the limit if there were more
+const colas = new Map<string, Promise<unknown>>();
+
+function enTurno<T>(clave: string, tarea: () => Promise<T>): Promise<T> {
+  const turno = (colas.get(clave) ?? Promise.resolve()).then(tarea, tarea);
+  colas.set(clave, turno.catch(() => {}));
+  return turno;
+}
+
 /** Saves an upload within the instructor's quota and returns its URL. */
 export async function guardarImagenLocal(
   instructorId: string,
@@ -64,25 +75,29 @@ export async function guardarImagenLocal(
   const dir = directorioImagenes()!;
   const datos = await aWebp(entrada);
   const nombre = `${randomUUID()}.webp`;
+  const ruta = path.join(/* turbopackIgnore: true */ dir, nombre);
   const cuota = await cuotaImagenesMB(cuotaPropia);
 
-  // Record first, then check: two uploads at once cannot both slip under the
-  // limit, and there are no transactions on Neon HTTP
-  const registro = await prisma.imagenSubida.create({
-    data: { instructorId, nombre, bytes: datos.length },
-  });
-  try {
-    if ((await bytesUsados(instructorId)) > cuota * MB) {
-      throw new CuotaSuperada(
-        `Esta imagen supera tu espacio de ${cuota} MB. Pide al administrador que lo amplíe.`,
-      );
-    }
+  return enTurno(instructorId, async () => {
+    // File first: a process that dies here leaves a stray file, never quota
+    // charged for an image that does not exist
     await mkdir(dir, { recursive: true });
-    await writeFile(path.join(dir, nombre), datos, { flag: "wx" });
-  } catch (error) {
-    await prisma.imagenSubida.delete({ where: { id: registro.id } });
-    await unlink(path.join(dir, nombre)).catch(() => {});
-    throw error;
-  }
-  return `/api/imagenes/${nombre}`;
+    await writeFile(ruta, datos, { flag: "wx" });
+    let registro: { id: string } | undefined;
+    try {
+      registro = await prisma.imagenSubida.create({
+        data: { instructorId, nombre, bytes: datos.length },
+      });
+      if ((await bytesUsados(instructorId)) > cuota * MB) {
+        throw new CuotaSuperada(
+          `Esta imagen supera tu espacio de ${cuota} MB. Pide al administrador que lo amplíe.`,
+        );
+      }
+    } catch (error) {
+      if (registro) await prisma.imagenSubida.delete({ where: { id: registro.id } });
+      await unlink(ruta).catch(() => {});
+      throw error;
+    }
+    return `/api/imagenes/${nombre}`;
+  });
 }

@@ -192,7 +192,11 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
         data.aprendizInfo ?? null,
         false,
         data.umbralAntiplagio ?? null,
-        { incidencias: data.incidencias ?? 0, reanudado: data.reanudado ?? false },
+        {
+          incidencias: data.incidencias ?? 0,
+          reanudado: data.reanudado ?? false,
+          intentoIniciadoEn: data.intentoIniciadoEn,
+        },
       );
 
       router.push("/evaluacion");
@@ -225,6 +229,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
         puntajePorTema: {},
         resultadosRA: resultado.resultadosRA,
         revision: resultado.revision,
+        detalleDelBancoActual: resultado.detalleDelBancoActual,
         competencia: resultado.competencia,
         aprendizajes: resultado.aprendizajes,
       };

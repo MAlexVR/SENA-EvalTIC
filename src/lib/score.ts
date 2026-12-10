@@ -18,6 +18,8 @@ export interface EvaluacionResultado {
   aprendizajes?: { codigo: string; nombre: string }[];
   // Antiplagio review state of a stored or just finished attempt
   revision?: EstadoRevision | null;
+  // A stored report rebuilt without the questions the learner saw
+  detalleDelBancoActual?: boolean;
 }
 
 // Minimum score required in every RA when an evaluation covers several.

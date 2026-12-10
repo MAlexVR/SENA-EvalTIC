@@ -138,18 +138,6 @@ describe("starting an attempt again", () => {
     });
   });
 
-  it("keeps the start time when the presented questions left the bank", async () => {
-    db.sesionEvaluacion.findUnique.mockResolvedValue({
-      ...sesion(10),
-      preguntasPresentadas: [{ id: "borrada", codigoRA: null }],
-    });
-    const data = await iniciar();
-    const { update } = db.sesionEvaluacion.upsert.mock.calls[0][0];
-    expect(update).not.toHaveProperty("iniciadoEn");
-    expect(update).not.toHaveProperty("expiradoEn");
-    expect(data.tiempoLimite).toBe(20 * 60);
-  });
-
   it.each([
     ["there is no previous attempt", null],
     ["the previous one expired", sesion(40)],

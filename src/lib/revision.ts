@@ -73,5 +73,6 @@ export function aplicarRevision(
     return { revision: "descartada", revisadaEn: ahora, ...restaurada };
   }
   if (estado === "pendiente") return null;
-  return { revision: null, revisadaEn: null, ...restaurada };
+  // A timestamp stays: a request read before this decision must not apply
+  return { revision: null, revisadaEn: ahora, ...restaurada };
 }

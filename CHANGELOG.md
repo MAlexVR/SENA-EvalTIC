@@ -7,7 +7,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el v
 
 ## [2.0.2] - 2026-12-10
 
-> Requiere aplicar las migraciones `20261210000000_revision_antiplagio` y `20261210010000_imagenes_locales` (`npx prisma migrate deploy`).
+> Requiere aplicar las migraciones `20261210000000_revision_antiplagio`, `20261210010000_imagenes_locales` y `20261210020000_copia_preguntas` (`npx prisma migrate deploy`).
 
 ### Antiplagio (cambia el comportamiento)
 - Ya no hay anulación automática. Al llegar al umbral el intento se califica normalmente y queda **para revisión**; el instructor lo anula o descarta la alerta, de forma reversible, solo en sus evaluaciones. Los resultados anulados antes se conservan.
@@ -16,6 +16,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el v
 - Volver a iniciar un intento vigente lo retoma sin reiniciar el tiempo, las preguntas ni las incidencias.
 - Se bloquea pegar, la marca de agua muestra solo los últimos 4 dígitos del documento y el aviso de salida es accesible con teclado.
 - El reloj sigue la hora real aunque el navegador retrase la pestaña.
+- Las preguntas de un intento quedan congeladas al iniciarlo: editar el banco no cambia lo que se califica, y el resultado guarda esa copia para los informes. Los informes de resultados anteriores avisan que usan el banco actual.
+- Los reportes que no llegan al servidor viajan con el envío.
+- Una decisión de revisión tomada sobre una pantalla desactualizada se rechaza.
+- El modo sin base de datos ya no anuncia una marca de revisión que no guarda.
 
 ### Preguntas
 - Editor y banco para bancos grandes: búsqueda, filtros, paginación, vista dividida con vista del aprendiz, cobertura por tipo y resultado de aprendizaje, aviso de cambios sin guardar e importación que dice qué pregunta falla y por qué, eligiendo agregar o reemplazar.
