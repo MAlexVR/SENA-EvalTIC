@@ -3,10 +3,11 @@ import Link from "next/link";
 import { requireInstructor } from "@/lib/auth-utils";
 import { prisma } from "@/lib/prisma";
 import { resumenAprobacion } from "@/lib/aprobacion";
+import { PageHeader } from "@/components/molecules/PageHeader";
 import { InstructorStatCard } from "@/components/molecules/InstructorStatCard";
 import { FichaDetailClient } from "@/components/organisms/FichaDetailClient";
 import { Button } from "@/components/ui/button";
-import { Layers, Users, ClipboardList, TrendingUp, BarChart2, ChevronLeft } from "lucide-react";
+import { Users, ClipboardList, TrendingUp, BarChart2, ChevronLeft } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -91,6 +92,9 @@ export default async function FichaDetailPage({ params, searchParams }: Props) {
       aprobado: true,
       presentadoEn: true,
       incidenciasAntiplagio: true,
+      anulada: true,
+      paraRevision: true,
+      revision: true,
     },
   });
   const ultimoMap = new Map<string, typeof todosUltimosResultados[0]>();
@@ -122,6 +126,9 @@ export default async function FichaDetailPage({ params, searchParams }: Props) {
             aprobado: ultimo.aprobado,
             presentadoEn: ultimo.presentadoEn.toISOString(),
             incidenciasAntiplagio: ultimo.incidenciasAntiplagio,
+            anulada: ultimo.anulada,
+            paraRevision: ultimo.paraRevision,
+            revision: ultimo.revision,
           }
         : null,
     };
@@ -150,6 +157,11 @@ export default async function FichaDetailPage({ params, searchParams }: Props) {
     esPrueba: r.esPrueba,
     presentadoEn: r.presentadoEn.toISOString(),
     incidenciasAntiplagio: r.incidenciasAntiplagio,
+    anulada: r.anulada,
+    paraRevision: r.paraRevision,
+    revision: r.revision,
+    eventosAntiplagio: r.eventosAntiplagio,
+    antesDeAnular: r.antesDeAnular,
     resultadosRA: r.resultadosRA,
   }));
 
@@ -170,32 +182,17 @@ export default async function FichaDetailPage({ params, searchParams }: Props) {
 
   return (
     <div className="space-y-6">
-      {/* Breadcrumb + header */}
-      <div className="flex items-start gap-3">
-        <Layers size={24} className="text-sena-green mt-1 shrink-0" />
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 text-xs text-sena-gray-dark/50 mb-1">
-            <Link href="/instructor/fichas" className="hover:text-sena-blue">
-              Fichas
-            </Link>
-            <span>/</span>
-            <span className="font-semibold text-sena-blue">{ficha.numero}</span>
-          </div>
-          <h1 className="text-2xl font-black text-sena-blue truncate">
-            Ficha {ficha.numero}
-          </h1>
-          <p className="text-sm text-sena-gray-dark/60 mt-0.5 truncate">{ficha.programa}</p>
-          <p className="text-xs text-sena-gray-dark/40 mt-0.5 truncate">
+      <PageHeader
+        title={`Ficha ${ficha.numero}`}
+        description={
+          <>
+            {ficha.programa}
+            <br />
             {evaluacion ? `Evaluación: ${evaluacion.nombre}` : "Sin evaluaciones asignadas"}
-          </p>
-        </div>
-        <Link href="/instructor/fichas">
-          <Button variant="outline" size="sm" className="gap-1.5 shrink-0">
-            <ChevronLeft size={14} />
-            <span className="hidden sm:inline">Fichas</span>
-          </Button>
-        </Link>
-      </div>
+          </>
+        }
+        breadcrumb={{ href: "/instructor/fichas", label: "Fichas" }}
+      />
 
       {/* Evaluation selector: metrics are never mixed between evaluations */}
       {evaluaciones.length > 1 && (

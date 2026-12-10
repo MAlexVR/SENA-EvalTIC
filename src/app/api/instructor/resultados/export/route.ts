@@ -3,6 +3,12 @@ import { prisma } from "@/lib/prisma";
 import { requireInstructor } from "@/lib/auth-utils";
 import { celdaCsv } from "@/lib/csv";
 import { textoResultadosRA } from "@/lib/resultados-aprendizaje";
+import { ETIQUETA_REVISION, estadoRevision, filtroRevision } from "@/lib/revision";
+
+function textoRevision(r: Parameters<typeof estadoRevision>[0]) {
+  const estado = estadoRevision(r);
+  return estado ? ETIQUETA_REVISION[estado] : "";
+}
 
 export async function GET(req: NextRequest) {
   try {
@@ -21,6 +27,7 @@ export async function GET(req: NextRequest) {
       ...(evaluacionId ? { evaluacionId } : {}),
       ...(fichaId ? { fichaId } : {}),
       ...(aprobado !== undefined ? { aprobado } : {}),
+      ...filtroRevision(searchParams.get("revision")),
     };
 
     const resultados = await prisma.resultado.findMany({
@@ -49,6 +56,8 @@ export async function GET(req: NextRequest) {
       "tiempoMinutos",
       "presentadoEn",
       "resultadosPorRA",
+      "incidencias",
+      "revisionAntiplagio",
     ];
 
     const rows = resultados.map((r) => [
@@ -67,6 +76,8 @@ export async function GET(req: NextRequest) {
       (r.tiempoUsado / 60).toFixed(1),
       new Date(r.presentadoEn).toLocaleString("es-CO"),
       textoResultadosRA(r.resultadosRA),
+      r.incidenciasAntiplagio,
+      textoRevision(r),
     ]);
 
     const csvContent = [headers, ...rows]

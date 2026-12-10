@@ -1,7 +1,7 @@
 "use client";
 
-import { useEvaluacionStore } from "@/stores/evaluacion-store";
-import { Input } from "@/components/ui/input";
+import { useEvaluacionStore, type RespuestaAprendiz } from "@/stores/evaluacion-store";
+import { DecimalInput } from "@/components/molecules/DecimalInput";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -18,19 +18,28 @@ import { CompletarRenderer } from "@/components/templates/questions/CompletarRen
 import { ClasificacionRenderer } from "@/components/templates/questions/ClasificacionRenderer";
 import { HotspotRenderer } from "@/components/templates/questions/HotspotRenderer";
 
-export function QuestionRenderer() {
-  const {
-    preguntasSeleccionadas,
-    preguntaActualIndex,
-    respuestas,
-    responderPregunta,
-  } = useEvaluacionStore();
+interface QuestionRendererProps {
+  /** Instructor preview: a question outside the exam, answered locally */
+  vista?: {
+    pregunta: any;
+    respuesta?: RespuestaAprendiz;
+    onResponder: (respuesta: RespuestaAprendiz) => void;
+  };
+}
 
-  const pregunta = preguntasSeleccionadas[preguntaActualIndex];
+export function QuestionRenderer({ vista }: QuestionRendererProps = {}) {
+  const store = useEvaluacionStore();
+  const { preguntasSeleccionadas, preguntaActualIndex, respuestas } = store;
+
+  const pregunta = vista?.pregunta ?? preguntasSeleccionadas[preguntaActualIndex];
   if (!pregunta) return null;
 
   const qId = String(pregunta.id);
-  const respuestaActual = respuestas[qId];
+  const respuestaActual = vista ? vista.respuesta : respuestas[qId];
+  const responderPregunta = vista?.onResponder ?? store.responderPregunta;
+  // Ordering-type banks often use the instruction as the question itself
+  const instruccion =
+    pregunta.instruccion !== pregunta.enunciado ? pregunta.instruccion : null;
 
   const handleSeleccionUnica = (opcionId: string) => {
     responderPregunta({
@@ -62,12 +71,8 @@ export function QuestionRenderer() {
     });
   };
 
-  const handleNumerica = (rawValue: string) => {
-    const parsed = parseFloat(rawValue);
-    responderPregunta({
-      preguntaId: qId,
-      valorNumerico: isNaN(parsed) ? undefined : parsed,
-    });
+  const handleNumerica = (valorNumerico: number | undefined) => {
+    responderPregunta({ preguntaId: qId, valorNumerico });
   };
 
   const handleOrdenamiento = (newOrder: string[]) => {
@@ -117,14 +122,16 @@ export function QuestionRenderer() {
     <div className="space-y-4 animate-fadeIn">
       <div className="flex flex-col gap-2">
         <span className="text-sm font-semibold text-sena-green uppercase tracking-wider">
-          Pregunta {preguntaActualIndex + 1} de {preguntasSeleccionadas.length}
+          {vista
+            ? "Así la ve el aprendiz"
+            : `Pregunta ${preguntaActualIndex + 1} de ${preguntasSeleccionadas.length}`}
         </span>
-        <h3 className="text-xl sm:text-2xl font-bold text-sena-blue leading-tight">
+        <h3 className="text-xl font-bold text-sena-blue leading-tight">
           {pregunta.enunciado}
         </h3>
         {pregunta.tipo === "seleccion_multiple" && (
           <p className="text-sm text-sena-gray-dark/80 italic">
-            * Puede seleccionar una o varias respuestas correctas.
+            Puedes marcar una o varias respuestas.
           </p>
         )}
       </div>
@@ -220,43 +227,40 @@ export function QuestionRenderer() {
         {/* Renderizado de Numérica */}
         {pregunta.tipo === "numerica" && (
           <div className="flex flex-col gap-4">
-            {pregunta.instruccion && (
+            {instruccion && (
               <p className="text-sm text-sena-gray-dark/70 italic">
-                {pregunta.instruccion}
+                {instruccion}
               </p>
             )}
-            <div className="flex items-center gap-3">
-              <Label htmlFor={`numerica-${qId}`} className="text-sm font-semibold text-sena-blue shrink-0">
-                Respuesta:
+            <div className="flex flex-wrap items-start gap-3">
+              <Label htmlFor={`numerica-${qId}`} className="mt-2 text-sm font-semibold text-sena-blue shrink-0">
+                Respuesta{pregunta.unidad ? ` en ${pregunta.unidad}` : ""}:
               </Label>
-              <Input
+              <DecimalInput
+                key={qId}
                 id={`numerica-${qId}`}
-                type="number"
-                step="any"
-                className="w-48 text-base border-sena-gray-dark/30 focus-visible:ring-sena-green"
-                value={
-                  respuestaActual?.valorNumerico !== undefined && respuestaActual.valorNumerico !== null
-                    ? String(respuestaActual.valorNumerico)
-                    : ""
-                }
-                onChange={(e) => handleNumerica(e.target.value)}
-                placeholder="0"
+                className="w-48 text-base border-sena-gray-dark/30"
+                value={respuestaActual?.valorNumerico}
+                onValue={handleNumerica}
               />
               {pregunta.unidad && (
-                <span className="text-sm font-semibold text-sena-gray-dark/70 shrink-0">
+                <span className="mt-2 text-sm font-semibold text-sena-gray-dark/70 shrink-0">
                   {pregunta.unidad}
                 </span>
               )}
             </div>
+            <p className="text-xs text-sena-gray-dark/70">
+              Escribe solo el número. Puedes usar coma o punto para los decimales (3,5 o 3.5).
+            </p>
           </div>
         )}
 
         {/* Renderizado de Ordenamiento */}
         {pregunta.tipo === "ordenamiento" && (
           <div className="flex flex-col gap-3">
-            {pregunta.instruccion && (
+            {instruccion && (
               <p className="text-sm text-sena-gray-dark/70 italic">
-                {pregunta.instruccion}
+                {instruccion}
               </p>
             )}
             <p className="text-xs text-sena-gray-dark/50">
@@ -272,13 +276,13 @@ export function QuestionRenderer() {
         {/* Renderizado de Completar */}
         {pregunta.tipo === "completar" && (
           <div className="flex flex-col gap-3">
-            {(pregunta as any).instruccion && (
+            {instruccion && (
               <p className="text-sm text-sena-gray-dark/70 italic">
-                {(pregunta as any).instruccion}
+                {instruccion}
               </p>
             )}
             <p className="text-xs text-sena-gray-dark/50">
-              Completa los espacios en blanco con la opción correcta.
+              Escribe o elige la palabra de cada espacio.
             </p>
             <CompletarRenderer
               segmentos={(pregunta as any).segmentos ?? []}
@@ -291,9 +295,9 @@ export function QuestionRenderer() {
         {/* Renderizado de Clasificacion */}
         {pregunta.tipo === "clasificacion" && (
           <div className="flex flex-col gap-3">
-            {(pregunta as any).instruccion && (
+            {instruccion && (
               <p className="text-sm text-sena-gray-dark/70 italic">
-                {(pregunta as any).instruccion}
+                {instruccion}
               </p>
             )}
             <p className="text-xs text-sena-gray-dark/50">
@@ -311,13 +315,13 @@ export function QuestionRenderer() {
         {/* Renderizado de Hotspot */}
         {pregunta.tipo === "hotspot" && (
           <div className="flex flex-col gap-3">
-            {(pregunta as any).instruccion && (
+            {instruccion && (
               <p className="text-sm text-sena-gray-dark/70 italic">
-                {(pregunta as any).instruccion}
+                {instruccion}
               </p>
             )}
             <p className="text-xs text-sena-gray-dark/50">
-              Haz clic en la zona correcta de la imagen.
+              Haz clic sobre la imagen para marcar tu respuesta.
             </p>
             <HotspotRenderer
               imagen={(pregunta as any).imagen ?? ""}
@@ -346,7 +350,7 @@ export function QuestionRenderer() {
                       onValueChange={(val) => handleEmparejamiento(izq, val)}
                     >
                       <SelectTrigger className="w-full border-sena-gray-dark/30 focus:ring-sena-green">
-                        <SelectValue placeholder="Seleccione la pareja..." />
+                        <SelectValue placeholder="Elige la pareja..." />
                       </SelectTrigger>
                       <SelectContent>
                         {(pregunta.derechas ?? []).map(

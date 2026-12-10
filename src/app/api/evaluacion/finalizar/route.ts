@@ -30,6 +30,7 @@ function sanitizarResultado(q: any): any {
   if (q.tolerancia !== undefined) r.tolerancia = q.tolerancia;
   // emparejamiento: sanitizarParaCliente replaced pares with izquierdas/derechas; restore pares
   if (q.pares !== undefined) r.pares = q.pares;
+  if (q.zonaCorrecta !== undefined) r.zonaCorrecta = q.zonaCorrecta;
   // completar: restore per-segment correct answers
   if (q.tipo === "completar" && Array.isArray(q.segmentos)) r.segmentos = q.segmentos;
   return r;
@@ -144,14 +145,21 @@ export async function POST(request: NextRequest) {
       }
 
       // M3 — Contar incidencias del intento actual filtradas por inicio de sesión.
-      const incidenciasServidor = fichaId && sesion
-        ? await prisma.incidenciaAntiplagio.count({
+      const eventos = fichaId && sesion
+        ? await prisma.incidenciaAntiplagio.findMany({
             where: { cedula, evaluacionId, fichaId, registradoEn: { gte: sesion.iniciadoEn } },
+            orderBy: { registradoEn: "asc" },
+            select: { evento: true, registradoEn: true },
           })
+        : [];
+      const incidenciasServidor = fichaId && sesion
+        ? eventos.length
         : (incidenciasAntiplagio ?? 0); // fallback solo en modo prueba (sin fichaId)
 
+      // Reaching the high threshold only asks the instructor to look: the
+      // attempt is graded like any other
       const umbralAltoConfig = (evaluacion.config as any)?.umbralAntiplagio?.alto ?? 3;
-      const anuladaComputada = incidenciasServidor >= umbralAltoConfig;
+      const paraRevision = incidenciasServidor >= umbralAltoConfig;
 
       // Several RA: denominators come from the questions presented in this attempt
       const lista = listaRA(evaluacion);
@@ -208,17 +216,7 @@ export async function POST(request: NextRequest) {
           ? Object.values(distribucion).reduce((a, b) => a + b, 0)
           : preguntasEvaluadas.length;
 
-      // 2b. Si la evaluación fue anulada por antiplagio, forzar puntaje 0
-      const calculado = anuladaComputada
-        ? {
-            puntajeTotal: 0,
-            aprobado: false,
-            preguntasCorrectas: 0,
-            preguntasParciales: 0,
-            totalPreguntas: totalEsperado,
-            puntajePorTema: {},
-          }
-        : calcularPuntaje(preguntasEvaluadas, respuestasUsuario as any, passingScore, totalEsperado, esperadasPorRA);
+      const calculado = calcularPuntaje(preguntasEvaluadas, respuestasUsuario as any, passingScore, totalEsperado, esperadasPorRA);
 
       const resultadosRA = multiRA
         ? armarResultadosRA(
@@ -243,7 +241,7 @@ export async function POST(request: NextRequest) {
           resultado,
           preguntasCompletas: preguntasEvaluadas.map(sanitizarResultado),
           esPrueba: true,
-          anulada: anuladaComputada,
+          paraRevision,
           incidenciasAntiplagio: incidenciasServidor,
         });
       }
@@ -317,7 +315,12 @@ export async function POST(request: NextRequest) {
             intento,
             esPrueba: false,
             incidenciasAntiplagio: incidenciasServidor,
-            anulada: anuladaComputada,
+            anulada: false,
+            paraRevision,
+            eventosAntiplagio: eventos.map((e) => ({
+              evento: e.evento,
+              registradoEn: e.registradoEn.toISOString(),
+            })),
             evaluacionId,
             fichaId,
           },
@@ -355,6 +358,8 @@ export async function POST(request: NextRequest) {
         apellidos: apellidos ?? "",
         email: email ?? "",
         tiempoUsado: tiempoUsadoFinal,
+        incidencias: incidenciasServidor,
+        paraRevision,
         resultado: {
           puntajeTotal: resultado.puntajeTotal,
           preguntasCorrectas: resultado.preguntasCorrectas,
@@ -367,7 +372,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({
         resultado,
         preguntasCompletas: preguntasEvaluadas.map(sanitizarResultado),
-        anulada: anuladaComputada,
+        paraRevision,
         incidenciasAntiplagio: incidenciasServidor,
       });
     }
@@ -404,13 +409,8 @@ export async function POST(request: NextRequest) {
       idsRespondidos.includes(q.id.toString()),
     );
 
-    // Aplicar lógica de anulación también en rama legacy
-    const umbralAltoLegacy = (allQuestions as any)?.config?.umbralAntiplagio?.alto ?? 3;
-    const anuladaLegacy = (incidenciasAntiplagio ?? 0) >= umbralAltoLegacy;
     const totalEsperadoLegacy = Object.values(APP_CONFIG.distribucionPreguntas).reduce((a, b) => a + b, 0);
-    const resultado = anuladaLegacy
-      ? { puntajeTotal: 0, aprobado: false, preguntasCorrectas: 0, preguntasParciales: 0, totalPreguntas: totalEsperadoLegacy, puntajePorTema: {} }
-      : calcularPuntaje(preguntasEvaluadas, respuestasUsuario as any, APP_CONFIG.passingScorePercentage, totalEsperadoLegacy);
+    const resultado = calcularPuntaje(preguntasEvaluadas, respuestasUsuario as any, APP_CONFIG.passingScorePercentage, totalEsperadoLegacy);
 
     const nuevoRegistro = {
       cedula,
@@ -440,7 +440,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       resultado,
-      anulada: anuladaLegacy,
       preguntasCompletas: preguntasEvaluadas.map(sanitizarResultado),
     });
   } catch (error) {

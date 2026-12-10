@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { APP_CONFIG } from "@/lib/config";
+import { calcularCreditoPregunta } from "@/lib/score";
+import { estadoRevision } from "@/lib/revision";
 import { datosCurriculares } from "@/lib/resultados-aprendizaje";
 import { sanitizarParaCliente } from "@/lib/question-preparation";
 
@@ -58,6 +60,12 @@ export async function GET(
   function sanitizarResultado(q: any): any {
     const r = sanitizarParaCliente(q, q.tipo);
     if (q.retroalimentacion) r.retroalimentacion = q.retroalimentacion;
+    // Without the answers the report cannot grade: send each question's credit
+    r.credito = calcularCreditoPregunta(
+      q,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      respuestasMap[String(q.id)] as any,
+    );
     return r;
   }
 
@@ -77,9 +85,13 @@ export async function GET(
       presentadoEn: resultado.presentadoEn.toISOString(),
       respuestas: resultado.respuestas,
       resultadosRA: resultado.resultadosRA ?? undefined,
+      revision: estadoRevision(resultado),
       ...datosCurriculares(resultado.evaluacion),
+      incidenciasAntiplagio: resultado.incidenciasAntiplagio,
     },
     preguntas: preguntasEvaluadas.map(sanitizarResultado),
     passingScore,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    umbralAntiplagio: (resultado.evaluacion.config as any)?.umbralAntiplagio ?? { medio: 2, alto: 3 },
   });
 }

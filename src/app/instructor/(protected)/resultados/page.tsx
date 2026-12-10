@@ -3,7 +3,9 @@ import { prisma } from "@/lib/prisma";
 import { ResultadosTable } from "@/components/organisms/ResultadosTable";
 import { ResultadosFilters } from "@/components/molecules/ResultadosFilters";
 import { Button } from "@/components/ui/button";
-import { ClipboardList, Download } from "lucide-react";
+import { Download } from "lucide-react";
+import { PageHeader } from "@/components/molecules/PageHeader";
+import { filtroRevision } from "@/lib/revision";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +17,7 @@ interface SearchParams {
   evaluacionId?: string;
   fichaId?: string;
   aprobado?: string;
+  revision?: string;
   page?: string;
 }
 
@@ -38,6 +41,7 @@ export default async function ResultadosPage({ searchParams }: Props) {
     ...(sp.evaluacionId ? { evaluacionId: sp.evaluacionId } : {}),
     ...(sp.fichaId ? { fichaId: sp.fichaId } : {}),
     ...(aprobadoFilter !== undefined ? { aprobado: aprobadoFilter } : {}),
+    ...filtroRevision(sp.revision),
   };
 
   const [resultados, total, evaluaciones, fichas] = await Promise.all([
@@ -88,39 +92,30 @@ export default async function ResultadosPage({ searchParams }: Props) {
   if (sp.evaluacionId) exportParams.set("evaluacionId", sp.evaluacionId);
   if (sp.fichaId) exportParams.set("fichaId", sp.fichaId);
   if (sp.aprobado) exportParams.set("aprobado", sp.aprobado);
+  if (sp.revision) exportParams.set("revision", sp.revision);
   const exportCsvUrl = `/api/instructor/resultados/export?${exportParams.toString()}`;
   const exportExcelUrl = `/api/instructor/resultados/export-excel?${exportParams.toString()}`;
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <ClipboardList size={24} className="text-sena-green" />
-          <div>
-            <h1 className="text-2xl font-black text-sena-blue">Resultados</h1>
-            <p className="text-sm text-sena-gray-dark/60 mt-0.5">
-              {total} resultado{total !== 1 ? "s" : ""} encontrado{total !== 1 ? "s" : ""}
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <a href={exportExcelUrl} download>
-            <Button
-              variant="outline"
-              className="gap-2 border-sena-green text-sena-green hover:bg-sena-green hover:text-white font-semibold"
-            >
-              <Download size={16} />
-              <span className="hidden sm:inline">Excel</span>
+      <PageHeader
+        title="Resultados"
+        description={`${total} resultado${total !== 1 ? "s" : ""}`}
+        actions={
+          <>
+            <Button variant="outline" asChild className="gap-2 font-semibold">
+              <a href={exportExcelUrl} download>
+                <Download size={16} /> Excel
+              </a>
             </Button>
-          </a>
-          <a href={exportCsvUrl} download>
-            <Button variant="ghost" size="sm" className="gap-1.5 text-sena-gray-dark/50 hover:text-sena-blue text-xs">
-              <Download size={12} />
-              CSV
+            <Button variant="ghost" size="sm" asChild className="gap-1.5 text-xs">
+              <a href={exportCsvUrl} download>
+                <Download size={12} /> CSV
+              </a>
             </Button>
-          </a>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       <ResultadosFilters evaluaciones={evaluaciones} fichas={fichas} />
 

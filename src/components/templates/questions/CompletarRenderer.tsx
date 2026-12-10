@@ -55,7 +55,7 @@ export function CompletarRenderer({
               value={currentValue}
               onValueChange={(val) => onChange(segmento.id, val)}
             >
-              <SelectTrigger className="inline-flex h-8 w-36 border-sena-green/60 focus:ring-sena-green text-sm align-baseline">
+              <SelectTrigger className="inline-flex h-9 w-auto min-w-36 border-sena-green/60 focus:ring-sena-green text-sm align-baseline">
                 <SelectValue placeholder="—" />
               </SelectTrigger>
               <SelectContent>
@@ -76,8 +76,9 @@ export function CompletarRenderer({
             type="text"
             value={currentValue}
             onChange={(e) => onChange(segmento.id, e.target.value)}
-            className="inline-block h-8 w-28 text-sm border-sena-green/60 focus-visible:ring-sena-green align-baseline"
+            className="inline-block h-9 w-44 max-w-full text-sm border-sena-green/60 focus-visible:ring-sena-green align-baseline"
             placeholder="..."
+            aria-label={`Espacio ${segmentos.slice(0, index + 1).filter((s) => s.tipo === "espacio").length}`}
           />
         );
       })}

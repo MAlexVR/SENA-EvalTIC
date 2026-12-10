@@ -3,6 +3,12 @@ import { requireInstructor } from "@/lib/auth-utils";
 import { prisma } from "@/lib/prisma";
 import { resumenAprobacion } from "@/lib/aprobacion";
 import { textoResultadosRA } from "@/lib/resultados-aprendizaje";
+import { ETIQUETA_REVISION, estadoRevision, filtroRevision } from "@/lib/revision";
+
+function textoRevision(r: Parameters<typeof estadoRevision>[0]) {
+  const estado = estadoRevision(r);
+  return estado ? ETIQUETA_REVISION[estado] : "";
+}
 
 export async function GET(req: NextRequest) {
   try {
@@ -30,8 +36,12 @@ export async function GET(req: NextRequest) {
   });
 
   // The state filter applies to the rows; the approval rate needs every attempt
-  const resultados =
-    aprobado === undefined ? todos : todos.filter((r) => r.aprobado === aprobado);
+  const revision = Object.entries(filtroRevision(searchParams.get("revision")));
+  const resultados = todos.filter(
+    (r) =>
+      (aprobado === undefined || r.aprobado === aprobado) &&
+      revision.every(([campo, valor]) => r[campo as keyof typeof r] === valor),
+  );
 
   const totalPresentaciones = resultados.length;
   const aprobacion = resumenAprobacion(todos);
@@ -60,6 +70,8 @@ export async function GET(req: NextRequest) {
     "Tiempo (min)",
     "Fecha",
     "Resultados por RA",
+    "Incidencias",
+    "Revisión antiplagio",
   ];
 
   const rows = resultados.map((r) => [
@@ -79,6 +91,8 @@ export async function GET(req: NextRequest) {
     (r.tiempoUsado / 60).toFixed(1),
     new Date(r.presentadoEn).toLocaleString("es-CO"),
     textoResultadosRA(r.resultadosRA),
+    r.incidenciasAntiplagio,
+    textoRevision(r),
   ]);
 
   const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
@@ -86,7 +100,7 @@ export async function GET(req: NextRequest) {
     { wch: 14 }, { wch: 10 }, { wch: 20 }, { wch: 20 }, { wch: 28 },
     { wch: 10 }, { wch: 40 }, { wch: 40 }, { wch: 8 },  { wch: 10 },
     { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 12 }, { wch: 22 },
-    { wch: 60 },
+    { wch: 60 }, { wch: 12 }, { wch: 26 },
   ];
 
   // ── Hoja 2: Resumen ───────────────────────────────────────────────────────

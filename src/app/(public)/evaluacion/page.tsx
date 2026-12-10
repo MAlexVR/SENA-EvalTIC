@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AlertDialog as Aviso } from "radix-ui";
 import { useRouter } from "next/navigation";
 import { useEvaluacionStore } from "@/stores/evaluacion-store";
 import { APP_CONFIG } from "@/lib/config";
+import { enmascararDocumento, type EventoAntiplagio } from "@/lib/integridad";
 import { EvaluacionTimer } from "@/components/molecules/EvaluacionTimer";
 import { EvaluacionStartModal } from "@/components/molecules/EvaluacionStartModal";
 import { QuestionRenderer } from "@/components/templates/QuestionRenderer";
@@ -27,7 +29,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { BookOpen, Target, FlaskConical, Hash, ShieldAlert, CheckCircle2, AlertTriangle, X, Loader2 } from "lucide-react";
+import { BookOpen, Target, FlaskConical, Hash, ShieldAlert, CheckCircle2, AlertTriangle } from "lucide-react";
 
 export default function EvaluacionPage() {
   const router = useRouter();
@@ -48,8 +50,7 @@ export default function EvaluacionPage() {
     tiempoRestante,
     tiempoTranscurrido,
     umbralAntiplagio,
-    fichaId,
-    evaluacionId,
+    reanudacion,
   } = useEvaluacionStore();
 
   const umbralMedio = umbralAntiplagio?.medio ?? 2;
@@ -58,16 +59,12 @@ export default function EvaluacionPage() {
   const [finalizando, setFinalizando] = useState(false);
   const [showStartModal, setShowStartModal] = useState(true);
   const [tabBlurred, setTabBlurred] = useState(false);
-  const [tabSwitches, setTabSwitches] = useState(0);
-  const [showFirstWarning, setShowFirstWarning] = useState(false);
-  const [anulando, setAnulando] = useState(false);
-  // Dos refs con responsabilidades separadas:
-  // - enProgreso: hay un envío de anulación en vuelo ahora mismo (previene envíos concurrentes)
-  // - exitosa:    la anulación fue guardada con éxito (bloquea cualquier reintento permanentemente)
-  const anulacionEnProgresoRef = useRef(false);
-  const anulacionExitosaRef = useRef(false);
+  // A resumed attempt keeps the incidents the server already counted
+  const [tabSwitches, setTabSwitches] = useState(reanudacion?.incidencias ?? 0);
   // Guard against multiple events firing simultaneously (blur + visibilitychange + fullscreenchange)
   const isHiddenRef = useRef(false);
+  // Reports still in flight: the server must have them before it grades
+  const reportesRef = useRef<Promise<unknown>[]>([]);
 
   // Fullscreen: request when evaluation starts, detect exit as focus-loss event
   const requestFullscreen = () => {
@@ -76,125 +73,101 @@ export default function EvaluacionPage() {
     }
   };
 
-  // First-incident banner: show once when tabSwitches first becomes 1, auto-dismiss after 8s
-  useEffect(() => {
-    if (tabSwitches !== 1) return;
-    setShowFirstWarning(true);
-    const t = setTimeout(() => setShowFirstWarning(false), 8000);
-    return () => clearTimeout(t);
-  }, [tabSwitches]);
+  const registrarSalida = useCallback((evento: EventoAntiplagio) => {
+    if (isHiddenRef.current) return;
+    isHiddenRef.current = true;
+    setTabBlurred(true);
+    setTabSwitches((n) => n + 1);
 
-  // Anti-plagiarism: block copy/print shortcuts, right-click, clipboard events
+    // M3 — Reportar incidencia al servidor (sin bloquear la pantalla)
+    const { datosAprendiz, evaluacionId, fichaId } = useEvaluacionStore.getState();
+    const cedula = datosAprendiz?.numeroDocumento;
+    if (!cedula || !evaluacionId || !fichaId) return;
+    reportesRef.current.push(
+      fetch("/api/evaluacion/heartbeat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cedula,
+          evaluacionId,
+          fichaId,
+          evento,
+          clientTimestamp: Date.now(),
+        }),
+        keepalive: true,
+        signal: AbortSignal.timeout(5000),
+      }).catch(() => { /* ignorar errores de red */ }),
+    );
+  }, []);
+
+  // Anti-plagiarism: block copy/paste/print shortcuts, right-click, clipboard events
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       // NOTE: e.preventDefault() on PrintScreen does NOT prevent OS-level screenshots.
       // Triggering blur manually ensures the NEXT attempt captures the overlay instead.
       if (e.key === "PrintScreen") {
         e.preventDefault();
-        isHiddenRef.current = true;
-        setTabBlurred(true);
-        setTabSwitches((n) => n + 1);
+        if (!showStartModal) registrarSalida("printscreen");
         return;
       }
+      const tecla = e.key.toLowerCase();
       const blocked =
-        (e.ctrlKey && ["c", "a", "p", "u", "s"].includes(e.key.toLowerCase())) ||
-        (e.ctrlKey && e.shiftKey && ["i", "j", "c"].includes(e.key.toLowerCase())) ||
+        ((e.ctrlKey || e.metaKey) && ["c", "v", "x", "a", "p", "u", "s"].includes(tecla)) ||
+        (e.ctrlKey && e.shiftKey && ["i", "j", "c"].includes(tecla)) ||
         e.key === "F12";
       if (blocked) e.preventDefault();
     };
-    // Block clipboard at the event level (complements Ctrl+C key blocking)
-    const handleClipboard = (e: ClipboardEvent) => e.preventDefault();
-    const handleContext = (e: MouseEvent) => e.preventDefault();
+    const bloquear = (e: Event) => e.preventDefault();
+    const eventos = ["copy", "cut", "paste", "drop", "contextmenu"];
     document.addEventListener("keydown", handleKey);
-    document.addEventListener("copy", handleClipboard);
-    document.addEventListener("cut", handleClipboard);
-    document.addEventListener("contextmenu", handleContext);
+    eventos.forEach((n) => document.addEventListener(n, bloquear));
     return () => {
       document.removeEventListener("keydown", handleKey);
-      document.removeEventListener("copy", handleClipboard);
-      document.removeEventListener("cut", handleClipboard);
-      document.removeEventListener("contextmenu", handleContext);
+      eventos.forEach((n) => document.removeEventListener(n, bloquear));
     };
-  }, []);
+  }, [showStartModal, registrarSalida]);
 
   // Anti-plagiarism: blur content on focus loss (Alt+Tab, minimizar, cambio de app).
-  // NOTA: Win+Shift+S y capturas de móvil ocurren a nivel OS y NO disparan blur/visibilitychange;
-  // el watermark en pantalla hace esas capturas trazables.
+  // NOTA: Win+Shift+S y capturas de móvil ocurren a nivel OS y NO disparan blur/visibilitychange.
   useEffect(() => {
-    // Guard: blur + visibilitychange + fullscreenchange all fire at once on tab switch.
-    // Only count ONE incidence per "leave" event using a ref flag.
     // Don't register incidents before the student starts (modal still open).
     if (showStartModal) return;
 
-    const hide = () => {
-      if (isHiddenRef.current) return;
-      isHiddenRef.current = true;
-      setTabBlurred(true);
-      setTabSwitches((n) => n + 1);
-
-      // M3 — Reportar incidencia al servidor (fire-and-forget)
-      const cedula = datosAprendiz?.numeroDocumento;
-      if (cedula && evaluacionId && fichaId) {
-        fetch("/api/evaluacion/heartbeat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            cedula,
-            evaluacionId,
-            fichaId,
-            evento: "blur",
-            clientTimestamp: Date.now(),
-          }),
-        }).catch(() => { /* ignorar errores de red */ });
-      }
+    // Back on the page: the next exit counts again. The notice stays until the
+    // learner closes it, so it can be read.
+    const volver = () => { isHiddenRef.current = false; };
+    const alPerderFoco = () => registrarSalida("blur");
+    const handleVisibility = () => {
+      if (document.hidden) registrarSalida("visibilitychange");
+      else volver();
     };
-    const show = () => {
-      isHiddenRef.current = false;
-      setTabBlurred(false);
-    };
-    const handleVisibility = () => { if (document.hidden) hide(); else show(); };
     // fullscreenchange: only count as incident when losing fullscreen while page is visible
     // (avoid double-counting with visibilitychange when switching tabs)
     const handleFullscreen = () => {
-      if (document.fullscreenElement) { show(); }
-      else if (!document.hidden) { hide(); }
+      if (document.fullscreenElement) volver();
+      else if (!document.hidden) registrarSalida("fullscreen_exit");
     };
     document.addEventListener("visibilitychange", handleVisibility);
     document.addEventListener("fullscreenchange", handleFullscreen);
-    window.addEventListener("blur", hide);
-    window.addEventListener("focus", show);
+    window.addEventListener("blur", alPerderFoco);
+    window.addEventListener("focus", volver);
     return () => {
       document.removeEventListener("visibilitychange", handleVisibility);
       document.removeEventListener("fullscreenchange", handleFullscreen);
-      window.removeEventListener("blur", hide);
-      window.removeEventListener("focus", show);
+      window.removeEventListener("blur", alPerderFoco);
+      window.removeEventListener("focus", volver);
     };
-  }, [showStartModal]);
+  }, [showStartModal, registrarSalida]);
 
-  const dispararAnulacion = () => {
-    if (anulacionExitosaRef.current) return;   // ya guardada — no reintentar jamás
-    if (anulacionEnProgresoRef.current) return; // hay un envío en vuelo — no duplicar
-    anulacionEnProgresoRef.current = true;
-    setAnulando(true);
-    finalizarEvaluacion(tabSwitches, true).then(() => {
-      anulacionEnProgresoRef.current = false;
-      if (useEvaluacionStore.getState().estado === "resultados") {
-        anulacionExitosaRef.current = true; // bloqueo permanente solo si llegó a resultados
-      }
-      setAnulando(false);
-    }).catch(() => {
-      anulacionEnProgresoRef.current = false;
-      setAnulando(false);
-    });
+  const enviar = async () => {
+    setFinalizando(true);
+    try {
+      await Promise.allSettled(reportesRef.current);
+      await finalizarEvaluacion(tabSwitches);
+    } finally {
+      setFinalizando(false);
+    }
   };
-
-  // Auto-anular: when antiplagio incidents reach umbralAlto, submit with score=0
-  useEffect(() => {
-    if (tabSwitches < umbralAlto) return;
-    if (estado !== "evaluando") return;
-    dispararAnulacion();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tabSwitches, umbralAlto, estado]);
 
   useEffect(() => {
     // eslint-disable-next-line
@@ -213,9 +186,7 @@ export default function EvaluacionPage() {
     if (tiempoTranscurrido === 0) return; // hasn't started yet
     if (estado !== "evaluando") return;
     if (finalizando) return;
-    if (anulacionEnProgresoRef.current || anulacionExitosaRef.current) return;
-    setFinalizando(true);
-    finalizarEvaluacion(tabSwitches).finally(() => setFinalizando(false));
+    enviar();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tiempoRestante]);
 
@@ -229,16 +200,6 @@ export default function EvaluacionPage() {
       </div>
     );
   }
-
-  const handleFinalizar = async () => {
-    if (anulacionEnProgresoRef.current || anulacionExitosaRef.current) return;
-    setFinalizando(true);
-    try {
-      await finalizarEvaluacion(tabSwitches);
-    } finally {
-      setFinalizando(false);
-    }
-  };
 
   const progress =
     ((preguntaActualIndex + 1) / preguntasSeleccionadas.length) * 100;
@@ -311,6 +272,14 @@ export default function EvaluacionPage() {
     }
   })();
 
+  const incidencias = `${tabSwitches} ${tabSwitches === 1 ? "incidencia" : "incidencias"}`;
+  const marcado = tabSwitches >= umbralAlto;
+  const competencia = aprendizInfo?.competencia ?? APP_CONFIG.competencia.nombre;
+  const resultadosAprendizaje =
+    aprendizInfo?.curriculo?.aprendizajes?.map((ra) => ra.nombre).join("; ") ??
+    aprendizInfo?.resultadoAprendizaje ??
+    APP_CONFIG.resultadoAprendizaje.nombre;
+
   return (
     <div
       className="w-full min-h-[calc(100vh-140px)] flex flex-col items-center py-4 px-4 bg-sena-gray-light/30 select-none"
@@ -319,7 +288,7 @@ export default function EvaluacionPage() {
       {/* Block printing */}
       <style>{`@media print { body { display: none !important; } }`}</style>
 
-      {/* On-screen watermark: makes any screenshot (incl. Win+Shift+S and mobile) trazable */}
+      {/* On-screen watermark: identifies the learner on a screenshot */}
       {datosAprendiz && !testMode && (
         <div className="fixed inset-0 z-10 pointer-events-none overflow-hidden select-none" aria-hidden>
           {Array.from({ length: 10 }).map((_, i) => (
@@ -333,82 +302,61 @@ export default function EvaluacionPage() {
                 transform: "rotate(-30deg)",
               }}
             >
-              {`${datosAprendiz.nombres} ${datosAprendiz.apellidos} · ${datosAprendiz.tipoDocumento}: ${datosAprendiz.numeroDocumento}`}
+              {Array.from({ length: 4 })
+                .map(() => `${datosAprendiz.nombres} ${datosAprendiz.apellidos} · ${enmascararDocumento(datosAprendiz.tipoDocumento, datosAprendiz.numeroDocumento)}`)
+                .join("     ")}
             </span>
           ))}
         </div>
       )}
 
-      {/* Tab-switch / focus-loss overlay */}
-      {tabBlurred && (
-        <div
-          className="fixed inset-0 z-50 bg-black/95 flex flex-col items-center justify-center gap-4"
-        >
-          <ShieldAlert className={cn(
-            "w-16 h-16",
-            tabSwitches >= umbralAlto ? "text-red-400" : "text-amber-400"
-          )} />
-
-          {tabSwitches >= umbralAlto ? (
-            /* ── Pantalla de anulación ── */
-            <>
-              <p className="text-white text-2xl font-black uppercase tracking-widest">Evaluación Anulada</p>
-              <p className="text-white/70 text-sm text-center max-w-sm px-4">
-                Se superó el límite de incidencias antiplagio ({umbralAlto}). Esta evaluación ha sido registrada con calificación <span className="text-red-400 font-bold">0%</span>.
-              </p>
-              <div className="flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded-full bg-red-500/20 text-red-300">
-                <AlertTriangle size={12} />
-                {tabSwitches} incidencias registradas
-              </div>
-              {anulando ? (
-                <div className="mt-2 flex items-center gap-2 text-white/60 text-sm">
-                  <Loader2 size={16} className="animate-spin" />
-                  Guardando resultado...
-                </div>
-              ) : estado === "evaluando" ? (
-                <button
-                  className="mt-2 bg-red-500/30 hover:bg-red-500/50 text-white text-sm px-6 py-2 rounded-lg transition-colors"
-                  onClick={() => dispararAnulacion()}
-                >
-                  Reintentar
-                </button>
-              ) : (
-                <p className="mt-2 text-white/50 text-xs">Redirigiendo al resumen...</p>
-              )}
-            </>
-          ) : (
-            /* ── Pantalla de pausa normal ── */
-            <>
-              <p className="text-white text-xl font-bold">Evaluación en pausa</p>
-              <p className="text-white/70 text-sm text-center max-w-sm px-4">
-                {tabSwitches <= 1
-                  ? "Se detectó un cambio de pantalla. Esta actividad ha quedado registrada en tu sesión."
-                  : tabSwitches <= umbralMedio
-                  ? "Has salido de la evaluación varias veces. Cada incidencia queda registrada en tu reporte."
-                  : `¡Atención! Solo quedan ${umbralAlto - tabSwitches} incidencia(s) antes de que la evaluación sea anulada automáticamente.`}
-              </p>
-              <div className="flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded-full bg-amber-500/20 text-amber-300">
-                <AlertTriangle size={12} />
-                {tabSwitches} {tabSwitches === 1 ? "incidencia registrada" : "incidencias registradas"}
-              </div>
-              <button
-                className="mt-2 bg-white/10 hover:bg-white/20 text-white text-sm px-6 py-2 rounded-lg transition-colors"
-                onClick={(e) => { e.stopPropagation(); setTabBlurred(false); requestFullscreen(); }}
-              >
-                Volver a la evaluación
-              </button>
-            </>
-          )}
-        </div>
-      )}
+      {/* Tab-switch / focus-loss notice: modal, so keyboard focus stays on it */}
+      <Aviso.Root open={tabBlurred}>
+        <Aviso.Portal>
+          <Aviso.Content
+            onEscapeKeyDown={(e) => e.preventDefault()}
+            className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-4 overflow-y-auto bg-black/95 px-4 text-center"
+          >
+            <ShieldAlert className="w-14 h-14 text-amber-300" aria-hidden />
+            <Aviso.Title className="text-white text-xl font-bold">
+              Saliste de la evaluación
+            </Aviso.Title>
+            <Aviso.Description className="text-white/80 text-sm max-w-md">
+              {testMode
+                ? `Se contó una salida. En modo prueba no se guarda; para un aprendiz, con ${umbralAlto} el intento queda marcado para revisión.`
+                : marcado
+                  ? `Quedó registrado. Con ${incidencias}, tu intento queda marcado para que el instructor lo revise. Se califica normalmente y puedes terminarlo; el instructor puede anularlo.`
+                  : `Quedó registrado. Llevas ${incidencias}; con ${umbralAlto}, tu intento queda marcado para que el instructor lo revise.`}
+            </Aviso.Description>
+            <p className="text-amber-200 text-sm font-semibold">
+              El tiempo sigue corriendo: quedan{" "}
+              <span className="font-mono tabular-nums">
+                {Math.floor(tiempoRestante / 60)}:{String(tiempoRestante % 60).padStart(2, "0")}
+              </span>
+            </p>
+            <Aviso.Action
+              className="mt-1 rounded-lg bg-white px-6 py-2.5 text-sm font-bold text-sena-blue focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sena-green"
+              onClick={() => {
+                isHiddenRef.current = false;
+                setTabBlurred(false);
+                requestFullscreen();
+              }}
+            >
+              Volver a la evaluación
+            </Aviso.Action>
+          </Aviso.Content>
+        </Aviso.Portal>
+      </Aviso.Root>
 
       <div className={cn(
-        "container max-w-5xl mx-auto w-full space-y-4 transition-[filter] duration-75",
+        "max-w-[90rem] mx-auto w-full space-y-4",
         tabBlurred && "blur-xl pointer-events-none"
       )}>
         <EvaluacionStartModal
           open={showStartModal}
           curriculo={aprendizInfo?.curriculo}
+          umbralAlto={umbralAlto}
+          reanudacion={reanudacion}
           onStart={() => { setShowStartModal(false); requestFullscreen(); }}
         />
 
@@ -418,7 +366,7 @@ export default function EvaluacionPage() {
             <FlaskConical className="w-5 h-5 text-amber-600 shrink-0" />
             <div>
               <p className="text-sm font-bold text-amber-700">MODO PRUEBA</p>
-              <p className="text-xs text-amber-600">Los resultados de esta sesión no serán guardados en la base de datos.</p>
+              <p className="text-xs text-amber-600">Los resultados de esta sesión no se guardan.</p>
             </div>
           </div>
         )}
@@ -433,64 +381,22 @@ export default function EvaluacionPage() {
           </div>
         )}
 
-        {/* First-incident warning banner — auto-dismisses after 8s */}
-        {showFirstWarning && (
-          <div className="flex items-start gap-3 bg-amber-50 border border-amber-300 rounded-xl px-4 py-3 animate-fade-in-up">
-            <ShieldAlert className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold text-amber-700">Actividad registrada</p>
-              <p className="text-xs text-amber-600 mt-0.5">
-                Se detectó un cambio de contexto. Tu actividad durante la evaluación queda registrada y el instructor podrá verla en el reporte de tu sesión.
-              </p>
-            </div>
-            <button
-              onClick={() => setShowFirstWarning(false)}
-              className="text-amber-500 hover:text-amber-700 shrink-0 p-0.5"
-              aria-label="Cerrar aviso"
-            >
-              <X size={16} />
-            </button>
-          </div>
-        )}
-
-        {/* Competencia & Resultado de Aprendizaje Banner */}
-        {/* Collapsed by default so the question and its options stay on screen */}
-        <details className="bg-white border border-sena-gray-dark/10 rounded-xl shadow-sm px-4 py-2.5">
+        {/* Collapsed on narrow screens so the question and its options stay on screen */}
+        <details className="bg-white border border-sena-gray-dark/10 rounded-lg px-4 py-2.5 xl:hidden">
           <summary className="cursor-pointer text-sm font-bold text-sena-blue">
             Competencia y resultados de aprendizaje
           </summary>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3">
-            <div className="flex gap-3 items-start">
-              <Target className="w-5 h-5 text-sena-green shrink-0 mt-0.5" />
-              <div className="text-sm">
-                <span className="font-bold text-sena-blue">Competencia:</span>
-                <p className="text-sena-gray-dark/80 mt-0.5">
-                  {aprendizInfo?.competencia ?? APP_CONFIG.competencia.nombre}
-                </p>
-              </div>
-            </div>
-            <div className="flex gap-3 items-start">
-              <BookOpen className="w-5 h-5 text-sena-green shrink-0 mt-0.5" />
-              <div className="text-sm">
-                <span className="font-bold text-sena-blue">Resultado de Aprendizaje:</span>
-                <p className="text-sena-gray-dark/80 mt-0.5">
-                  {aprendizInfo?.curriculo?.aprendizajes?.map((ra) => ra.nombre).join("; ") ??
-                    aprendizInfo?.resultadoAprendizaje ??
-                    APP_CONFIG.resultadoAprendizaje.nombre}
-                </p>
-              </div>
-            </div>
-          </div>
+          <Curriculo competencia={competencia} resultados={resultadosAprendizaje} />
         </details>
 
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
           {/* Main Interface (Left / Center) */}
-          <div className="lg:col-span-3 flex flex-col gap-6">
+          <div className="min-w-0 flex flex-col gap-6">
             <Card className="border-t-4 border-t-sena-blue shadow-lg animate-fade-in-up gap-0 py-4">
               <CardHeader className="flex flex-row items-center justify-between pb-3 border-b border-sena-gray-dark/10">
                 <div className="flex flex-col">
                   <h2 className="text-lg font-bold text-sena-blue">
-                    {testMode ? "Evaluación — Modo Prueba" : "Evaluación Técnica en Curso"}
+                    {testMode ? "Evaluación — Modo Prueba" : "Evaluación en curso"}
                   </h2>
                   <p className="text-sm text-sena-gray-dark/80">
                     {testMode
@@ -502,7 +408,9 @@ export default function EvaluacionPage() {
                 <EvaluacionTimer />
               </CardHeader>
               <CardContent className="pt-4 pb-4 min-h-[240px]">
-                <QuestionRenderer />
+                <div className="max-w-4xl mx-auto">
+                  <QuestionRenderer />
+                </div>
               </CardContent>
               <CardFooter className="flex flex-col sm:flex-row items-center justify-center gap-4 border-t border-sena-gray-dark/10 pt-6">
                 <div className="hidden sm:block text-sm font-medium text-sena-gray-dark">
@@ -521,7 +429,7 @@ export default function EvaluacionPage() {
                             : "bg-sena-gray-dark cursor-not-allowed opacity-50",
                         )}
                       >
-                        {finalizando ? "Evaluando..." : "Finalizar Prueba"}
+                        {finalizando ? "Enviando..." : "Finalizar prueba"}
                       </Button>
                     </AlertDialogTrigger>
                     <AlertDialogContent className="bg-sena-white border-sena-blue">
@@ -531,8 +439,8 @@ export default function EvaluacionPage() {
                         </AlertDialogTitle>
                         <AlertDialogDescription className="text-sena-gray-dark">
                           {faltanPorResponder > 0
-                            ? `Atención: Aún tiene ${faltanPorResponder} pregunta(s) sin responder. ¿Está seguro de que desea enviar la prueba ahora?`
-                            : "Ha respondido todas las preguntas. ¿Desea enviar la prueba para su calificación?"}
+                            ? `Te faltan ${faltanPorResponder} pregunta(s) por responder; cuentan como incorrectas. ¿Enviar de todas formas?`
+                            : "Respondiste todas las preguntas. Al enviar se califica y no puedes cambiar las respuestas."}
                         </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>
@@ -540,14 +448,14 @@ export default function EvaluacionPage() {
                           disabled={finalizando}
                           className="border-sena-gray-dark/20"
                         >
-                          Revisar respuestas
+                          Seguir en la evaluación
                         </AlertDialogCancel>
                         <AlertDialogAction
-                          onClick={handleFinalizar}
+                          onClick={enviar}
                           disabled={finalizando}
                           className="bg-sena-green hover:bg-sena-green-dark text-white"
                         >
-                          {finalizando ? "Evaluando..." : "Sí, enviar ahora"}
+                          {finalizando ? "Enviando..." : "Sí, enviar ahora"}
                         </AlertDialogAction>
                       </AlertDialogFooter>
                     </AlertDialogContent>
@@ -563,7 +471,7 @@ export default function EvaluacionPage() {
                         : "bg-sena-gray-dark cursor-not-allowed opacity-50",
                     )}
                   >
-                    Siguiente Pregunta
+                    Siguiente pregunta
                   </Button>
                 )}
               </CardFooter>
@@ -571,18 +479,21 @@ export default function EvaluacionPage() {
           </div>
 
           {/* Sidebar Navigation Panel (Right) */}
-          <div className="lg:col-span-1">
-            <Card className="sticky top-24 shadow-md border border-sena-gray-dark/10 bg-sena-white">
+          <div className="min-w-0 space-y-4">
+            <div className="hidden xl:block rounded-lg border border-sena-gray-dark/10 bg-white px-4 py-3">
+              <Curriculo competencia={competencia} resultados={resultadosAprendizaje} />
+            </div>
+            <Card className="lg:sticky lg:top-24 shadow-sm border border-sena-gray-dark/10 bg-sena-white">
               <CardHeader className="py-4 border-b border-sena-gray-dark/10">
                 <h3 className="font-bold text-sena-blue text-sm uppercase tracking-wide">
-                  Navegación
+                  Preguntas
                 </h3>
                 <Progress
                   value={progress}
                   className="h-2 mt-2 bg-sena-gray-light [&>div]:bg-sena-green"
                 />
               </CardHeader>
-              <CardContent className="p-4 grid grid-cols-5 sm:grid-cols-10 lg:grid-cols-4 gap-2">
+              <CardContent className="p-4 grid grid-cols-5 sm:grid-cols-10 lg:grid-cols-5 gap-2">
                 {preguntasSeleccionadas.map((q, idx) => {
                   const isAnswered = !!respuestas[String(q.id)];
                   const isCurrent = preguntaActualIndex === idx;
@@ -627,36 +538,51 @@ export default function EvaluacionPage() {
                 {/* Integrity monitor — visible in both real and test mode */}
                 <div className="w-full border-t border-sena-gray-dark/10 mt-1 pt-2 space-y-1">
                   <div className="flex items-center justify-between w-full">
-                    <span className="text-sena-gray-dark">Integridad:</span>
+                    <span className="text-sena-gray-dark">Salidas de la evaluación:</span>
                     <span className={cn(
-                      "inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full",
+                      "inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full",
                       tabSwitches === 0
-                        ? "bg-green-100 text-green-700"
+                        ? "bg-green-100 text-green-800"
                         : tabSwitches < umbralMedio
-                        ? "bg-amber-100 text-amber-700"
-                        : "bg-red-100 text-red-700"
+                        ? "bg-amber-100 text-amber-800"
+                        : "bg-red-100 text-red-800"
                     )}>
-                      {tabSwitches === 0 ? (
-                        <><CheckCircle2 size={10} /> Normal</>
-                      ) : (
-                        <><AlertTriangle size={10} /> {tabSwitches} {tabSwitches === 1 ? "incidencia" : "incidencias"}</>
-                      )}
+                      {tabSwitches === 0 ? <CheckCircle2 size={11} /> : <AlertTriangle size={11} />}
+                      {tabSwitches === 0 ? "Ninguna" : tabSwitches}
                     </span>
                   </div>
-                  {tabSwitches > 0 && (
-                    <p className={cn(
-                      "text-[10px] leading-tight",
-                      tabSwitches < umbralMedio ? "text-amber-600" : "text-red-600"
-                    )}>
-                      {tabSwitches < umbralMedio
-                        ? "Tu actividad ha sido registrada."
-                        : "El instructor revisará tu sesión."}
+                  {marcado && (
+                    <p className="text-red-700 leading-snug">
+                      {testMode
+                        ? "Un intento real quedaría marcado para revisión."
+                        : "Tu intento queda marcado para revisión del instructor."}
                     </p>
                   )}
                 </div>
               </CardFooter>
             </Card>
           </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Curriculo({ competencia, resultados }: { competencia: string; resultados: string }) {
+  return (
+    <div className="space-y-3 pt-2 text-sm xl:pt-0">
+      <div className="flex gap-3 items-start">
+        <Target className="w-5 h-5 text-sena-green-dark shrink-0 mt-0.5" />
+        <div>
+          <span className="font-bold text-sena-blue">Competencia</span>
+          <p className="text-sena-gray-dark/80 mt-0.5">{competencia}</p>
+        </div>
+      </div>
+      <div className="flex gap-3 items-start">
+        <BookOpen className="w-5 h-5 text-sena-green-dark shrink-0 mt-0.5" />
+        <div>
+          <span className="font-bold text-sena-blue">Resultado de aprendizaje</span>
+          <p className="text-sena-gray-dark/80 mt-0.5">{resultados}</p>
         </div>
       </div>
     </div>

@@ -17,6 +17,8 @@ interface EnviarCorreoResultadoParams {
   apellidos: string;
   email: string;
   tiempoUsado: number;
+  incidencias?: number;
+  paraRevision?: boolean;
   resultado: {
     puntajeTotal: number;
     preguntasCorrectas: number;
@@ -72,9 +74,11 @@ function buildHtmlInstructor(params: {
   aprobado: boolean;
   tiempoUsado: number;
   resultadosRA?: ResultadoRA[];
+  incidencias?: number;
+  paraRevision?: boolean;
 }): string {
   const { nombres, apellidos, tipoDocumento, cedula, email, fichaNumero, fichaPrograma,
-    puntajeTotal, preguntasCorrectas, totalPreguntas, aprobado, tiempoUsado, resultadosRA } = params;
+    puntajeTotal, preguntasCorrectas, totalPreguntas, aprobado, tiempoUsado, resultadosRA, incidencias, paraRevision } = params;
   const estadoTexto = aprobado ? "APROBADO" : "NO APROBADO";
   const colorEstado = aprobado ? "#39A900" : "#EF4444";
 
@@ -100,6 +104,7 @@ function buildHtmlInstructor(params: {
           <div style="font-size: 48px; font-weight: bold; color: ${colorEstado};">${puntajeTotal}%</div>
           <div style="font-size: 18px; font-weight: bold; color: ${colorEstado}; margin-top: 5px;">${estadoTexto}</div>
         </div>
+        ${paraRevision ? `<p style="margin: 0 0 20px; padding: 12px 14px; background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; color: #92400e; font-size: 14px;"><strong>Marcada para revisión:</strong> se registraron ${incidencias} incidencias. La nota es la normal; en Resultados puedes anularla o descartar la alerta.</p>` : ""}
         ${tablaRA(resultadosRA)}
         <table style="width: 100%; border-collapse: collapse;">
           <tbody>
@@ -130,6 +135,8 @@ export async function enviarCorreoResultado(
     email,
     tiempoUsado,
     resultado,
+    incidencias,
+    paraRevision,
   } = params;
 
   try {
@@ -178,12 +185,14 @@ export async function enviarCorreoResultado(
       fichaNumero, fichaPrograma,
       puntajeTotal, preguntasCorrectas, totalPreguntas, aprobado, tiempoUsado,
       resultadosRA: resultado.resultadosRA,
+      incidencias,
+      paraRevision,
     });
 
     const { error: errInstructor } = await resend.emails.send({
       from: senderEmail,
       to: [evaluacion.instructor.email],
-      subject: `Resultados Evaluación - ${nombres} ${apellidos} - Ficha ${fichaNumero}`,
+      subject: `${paraRevision ? "[Para revisión] " : ""}Resultados Evaluación - ${nombres} ${apellidos} - Ficha ${fichaNumero}`,
       html: htmlInstructor,
     });
 

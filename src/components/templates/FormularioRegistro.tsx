@@ -192,6 +192,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
         data.aprendizInfo ?? null,
         false,
         data.umbralAntiplagio ?? null,
+        { incidencias: data.incidencias ?? 0, reanudado: data.reanudado ?? false },
       );
 
       router.push("/evaluacion");
@@ -210,7 +211,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
         `/api/evaluacion/pdf-resultado/${aprendiz.ultimoResultadoId}?cedula=${encodeURIComponent(cedula.trim())}`,
       );
       if (!res.ok) return;
-      const { resultado, preguntas } = await res.json();
+      const { resultado, preguntas, umbralAntiplagio } = await res.json();
 
       // Build result from DB-stored values — questions are sanitized (no respuestaCorrecta)
       // so recalculating would yield 0. Use the authoritative persisted score.
@@ -223,6 +224,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
         totalPreguntas: resultado.totalPreguntas,
         puntajePorTema: {},
         resultadosRA: resultado.resultadosRA,
+        revision: resultado.revision,
         competencia: resultado.competencia,
         aprendizajes: resultado.aprendizajes,
       };
@@ -243,6 +245,8 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
         resultado.tiempoUsado,
         preguntas,
         respuestas,
+        resultado.incidenciasAntiplagio,
+        umbralAntiplagio,
       );
       savePdf(
         bytes,
@@ -262,10 +266,10 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
         <CardHeader className="text-center space-y-2">
           <CardTitle className="text-2xl text-sena-blue font-bold flex items-center justify-center gap-2">
             <User className="w-6 h-6 text-sena-green" />
-            Verificar Registro
+            Consultar mis evaluaciones
           </CardTitle>
           <CardDescription>
-            Ingresa tu número de ficha y cédula para verificar tu inscripción en la evaluación.
+            Selecciona tu ficha y escribe tu número de documento.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
@@ -323,7 +327,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
             className="w-full bg-sena-green hover:bg-sena-green-dark text-white font-bold py-6 text-base shadow-md gap-2"
           >
             {lookupLoading && <Loader2 className="w-5 h-5 animate-spin" />}
-            {lookupLoading ? "Verificando..." : "Buscar mi registro"}
+            {lookupLoading ? "Buscando..." : "Buscar mi evaluación"}
             {!lookupLoading && <ChevronRight className="w-5 h-5" />}
           </Button>
         </CardContent>
@@ -380,7 +384,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-6 h-6 text-sena-green shrink-0" />
             <CardTitle className="text-xl text-sena-blue font-bold">
-              Registro encontrado
+              Estás inscrito
             </CardTitle>
           </div>
         </CardHeader>
@@ -479,7 +483,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
             <div className="space-y-1.5">
               <Label className="font-semibold text-sena-blue text-sm">
                 Correo electrónico{" "}
-                <span className="font-normal text-sena-gray-dark/50">(opcional)</span>
+                <span className="font-normal text-sena-gray-dark/70">(opcional, aparece en tu informe; no te enviamos correos)</span>
               </Label>
               <Input
                 type="email"
@@ -518,7 +522,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
                 className="flex-1 bg-sena-green hover:bg-sena-green-dark text-white font-bold py-6 text-base shadow-md gap-2"
               >
                 {step === "starting" && <Loader2 className="w-5 h-5 animate-spin" />}
-                {step === "starting" ? "Iniciando..." : "Confirmar e Iniciar Evaluación"}
+                {step === "starting" ? "Iniciando..." : "Iniciar evaluación"}
                 {step !== "starting" && <ChevronRight className="w-5 h-5" />}
               </Button>
             )}

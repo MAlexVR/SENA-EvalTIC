@@ -1,6 +1,8 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { PDFDocument } from "@cantoo/pdf-lib";
+import { ETIQUETA_REVISION } from "@/lib/revision";
+import { espaciosCompletar, rangoAceptado, textoDecimal, textosHotspot } from "@/lib/detalle-respuesta";
 import { APP_CONFIG } from "./config";
 import { EvaluacionResultado, calcularCreditoPregunta } from "./score";
 import { DatosAprendiz, RespuestaAprendiz } from "@/stores/evaluacion-store";
@@ -407,7 +409,12 @@ export async function generatePDF(
     head: [["Ítem", "Detalle"]],
     body: [
       ["Puntaje Obtenido", fmtScore(resultado.puntajeTotal) + " / 100"],
-      ["Estado", resultado.aprobado ? "APROBADO" : "NO APROBADO"],
+      [
+        "Estado",
+        resultado.revision === "anulada" || resultado.revision === "anulada_automatica"
+          ? "ANULADA (no aprobado)"
+          : resultado.aprobado ? "APROBADO" : "NO APROBADO",
+      ],
       [
         "Respuestas Correctas",
         resultado.preguntasParciales > 0
@@ -425,6 +432,7 @@ export async function generatePDF(
           ? `Nivel Medio — ${incidenciasAntiplagio} incidencias detectadas`
           : `Nivel Alto — ${incidenciasAntiplagio} incidencias detectadas`,
       ]] : []),
+      ...(resultado.revision ? [["Revisión antiplagio", ETIQUETA_REVISION[resultado.revision]]] : []),
     ],
     theme: "grid",
     headStyles: {
@@ -516,7 +524,10 @@ export async function generatePDF(
   });
 
   // ---- 4. Desempeño por Área Temática (página aparte) ----
+  const anulada =
+    resultado.revision === "anulada" || resultado.revision === "anulada_automatica";
   if (
+    !anulada &&
     resultado.puntajePorTema &&
     Object.keys(resultado.puntajePorTema).length > 0
   ) {
@@ -686,7 +697,8 @@ export async function generatePDF(
     let creditoInfo = "";
 
     if (ua) {
-      const credito = calcularCreditoPregunta(q, ua);
+      // A report without answer keys carries the credit computed by the server
+      const credito = (q as { credito?: number }).credito ?? calcularCreditoPregunta(q, ua);
       isCorrect = credito === 1 ? "Correcta" : credito > 0 ? "Parcial" : "Incorrecta";
 
       if (q.tipo === "seleccion_unica" || q.tipo === "seleccion_multiple") {
@@ -787,7 +799,7 @@ export async function generatePDF(
       const valor = ua.valorNumerico;
       const displayValue =
         valor !== undefined && valor !== null
-          ? `${valor}${unitSuffix}`
+          ? `${textoDecimal(valor)}${unitSuffix}`
           : "(sin respuesta)";
 
       ctx.y = checkPage(ctx, 10);
@@ -801,13 +813,42 @@ export async function generatePDF(
       else tc(doc, GRAY);
       ctx.y = wrapText(ctx, displayValue, MARGIN + 38, CONTENT_W - 41, 5);
 
-      if (isCorrect !== "Correcta") {
-        const respCorrectaNum: number = (q as any).respuestaCorrecta ?? 0;
-        const tolerancia: number = (q as any).tolerancia ?? 0;
-        correctTextStr = tolerancia > 0
-          ? `${respCorrectaNum} +/- ${tolerancia}${unitSuffix}`
-          : `${respCorrectaNum}${unitSuffix}`;
+      const clave = (q as any).respuestaCorrecta;
+      if (isCorrect !== "Correcta" && clave !== undefined) {
+        correctTextStr = rangoAceptado(clave, (q as any).tolerancia ?? 0, unidad);
       }
+    } else if (
+      ua &&
+      (q as { credito?: number }).credito !== undefined &&
+      ["ordenamiento", "clasificacion", "emparejamiento"].includes(q.tipo)
+    ) {
+      // Public report: no answer key, so only what the learner answered
+      const texto = new Map<string, string>(
+        [...((q as any).elementos ?? []), ...((q as any).categorias ?? [])].map(
+          (e: any) => [e.id, e.texto ?? e.etiqueta],
+        ),
+      );
+      const nombre = (id: string) => texto.get(id) ?? id;
+      answerText = n(
+        q.tipo === "ordenamiento"
+          ? (ua.ordenamiento ?? []).map((id, i) => `${i + 1}. ${nombre(id)}`).join("; ")
+          : q.tipo === "clasificacion"
+            ? Object.entries(ua.clasificacion ?? {})
+                .map(([cat, ids]) => `${nombre(cat)}: ${(ids as string[]).map(nombre).join(", ")}`)
+                .join("; ")
+            : Object.entries(ua.emparejamientos ?? {})
+                .map(([izq, der]) => `${izq} → ${der}`)
+                .join("; "),
+      );
+      ctx.y = checkPage(ctx, 10);
+      doc.setFontSize(8.5);
+      doc.setFont(font, "bold");
+      tc(doc, SENA_BLUE);
+      doc.text("Su respuesta:", MARGIN + 3, ctx.y);
+      doc.setFont(font, "normal");
+      if (isCorrect === "Correcta") tc(doc, SENA_GREEN);
+      else tc(doc, RED);
+      ctx.y = wrapText(ctx, answerText || "(sin respuesta)", MARGIN + 38, CONTENT_W - 41, 5);
     } else if (q.tipo === "ordenamiento" && ua) {
       const elementos: Array<{ id: string; texto: string }> = (q as any).elementos ?? [];
       const idToTexto = Object.fromEntries(elementos.map((e) => [e.id, e.texto]));
@@ -1000,143 +1041,33 @@ export async function generatePDF(
       });
       ctx.y = (doc as unknown as DocWithTable).lastAutoTable.finalY + 3;
     } else if (q.tipo === "hotspot" && ua) {
-      const zonas: Array<{ id: string; etiqueta: string; esCorrecta?: boolean }> = (q as any).zonas ?? [];
-      const correctas = zonas.filter((z) => z.esCorrecta);
-      const selectedIds: string[] = ua.respuestaIds ?? [];
-
-      const tableBody = correctas.map((zona) => {
-        const isOk = selectedIds.includes(zona.id);
-        return [n(zona.etiqueta), isOk ? "1" : "0"];
-      });
-
-      // Also include incorrectly clicked zones (selected but not correct)
-      const incorrectClicks = selectedIds.filter((id) => !correctas.some((z) => z.id === id));
-      for (const id of incorrectClicks) {
-        const zona = zonas.find((z) => z.id === id);
-        tableBody.push([n(zona?.etiqueta ?? id) + " (incorrecta)", "0"]);
-      }
-
-      if (isCorrect === "Parcial") {
-        const aciertos = correctas.filter((z) => selectedIds.includes(z.id)).length;
-        creditoInfo = `${aciertos} de ${correctas.length} zonas correctas`;
-      }
-
-      if (tableBody.length > 0) {
-        const hotEstimate = 10 + tableBody.length * 9 + 6;
-        ctx.y = checkPage(ctx, hotEstimate);
-
-        // Show image URL as text reference
-        const imgUrl: string = (q as any).imagen ?? "";
-        if (imgUrl) {
-          ctx.y = checkPage(ctx, 10);
-          doc.setFontSize(8);
-          doc.setFont(font, "normal");
-          tc(doc, GRAY);
-          doc.text("Imagen de referencia:", MARGIN + 3, ctx.y);
-          ctx.y += 4;
-          doc.setFont(font, "italic");
-          ctx.y = wrapText(ctx, n(imgUrl), MARGIN + 5, CONTENT_W - 8, 4);
-          ctx.y += 2;
-        }
-
-        autoTable(doc, {
-          startY: ctx.y,
-          head: [["Zona esperada", "Val."]],
-          body: tableBody,
-          theme: "grid",
-          headStyles: {
-            fillColor: SENA_BLUE,
-            textColor: 255,
-            fontSize: 8,
-            halign: "center",
-            ...tbl({}),
-          },
-          bodyStyles: { fontSize: 8, ...tbl({}) },
-          columnStyles: {
-            0: { cellWidth: CONTENT_W - 14 },
-            1: { cellWidth: 10, halign: "center" },
-          },
-          margin: { top: HEADER_BOTTOM, left: MARGIN, right: MARGIN, bottom: 22 },
-          pageBreak: "auto",
-          showHead: "everyPage",
-          didParseCell: (data) => {
-            if (data.section !== "body") return;
-            const raw = data.row.raw as string[];
-            const isOK = raw[1] === "1";
-            if (data.column.index === 1) {
-              data.cell.text = [""];
-              data.cell.styles.fillColor = isOK ? SENA_GREEN : RED;
-            }
-            if (data.column.index === 0) {
-              data.cell.styles.textColor = isOK ? SENA_GREEN : RED;
-            }
-          },
-          didDrawCell: (data) => {
-            if (data.section !== "body" || data.column.index !== 1) return;
-            const raw = data.row.raw as string[];
-            const isOK = raw[1] === "1";
-            const cx = data.cell.x + data.cell.width / 2;
-            const cy = data.cell.y + data.cell.height / 2;
-            doc.setFillColor(255, 255, 255);
-            doc.circle(cx, cy, 2.2, "F");
-            doc.setLineWidth(0.4);
-            if (isOK) {
-              doc.setDrawColor(SENA_GREEN[0], SENA_GREEN[1], SENA_GREEN[2]);
-              doc.line(cx - 1, cy, cx - 0.2, cy + 1.2);
-              doc.line(cx - 0.2, cy + 1.2, cx + 1.2, cy - 1);
-            } else {
-              doc.setDrawColor(RED[0], RED[1], RED[2]);
-              doc.line(cx - 1, cy - 1, cx + 1, cy + 1);
-              doc.line(cx + 1, cy - 1, cx - 1, cy + 1);
-            }
-            tc(doc, BLACK);
-          },
-          didDrawPage: (data) => {
-            if (data.pageNumber > 1) {
-              ctx.y = addHeader(doc, dateStr, font);
-              addWatermark(doc, watermarkText);
-            }
-          },
-        });
-        ctx.y = (doc as unknown as DocWithTable).lastAutoTable.finalY + 3;
-      } else {
-        // No zones defined — show text summary
-        ctx.y = checkPage(ctx, 10);
-        doc.setFontSize(8.5);
-        doc.setFont(font, "bold");
-        tc(doc, SENA_BLUE);
-        doc.text("Su respuesta:", MARGIN + 3, ctx.y);
-        doc.setFont(font, "normal");
-        if (isCorrect === "Correcta") tc(doc, SENA_GREEN);
-        else tc(doc, RED);
-        const clickedText = selectedIds.length > 0 ? selectedIds.join(", ") : "(ninguna zona)";
-        ctx.y = wrapText(ctx, clickedText, MARGIN + 38, CONTENT_W - 41, 5);
-      }
+      const { marcada, esperada } = textosHotspot(q as any, ua);
+      ctx.y = checkPage(ctx, 10);
+      doc.setFontSize(8.5);
+      doc.setFont(font, "bold");
+      tc(doc, SENA_BLUE);
+      doc.text("Su respuesta:", MARGIN + 3, ctx.y);
+      doc.setFont(font, "normal");
+      if (isCorrect === "Correcta") tc(doc, SENA_GREEN);
+      else tc(doc, RED);
+      ctx.y = wrapText(ctx, marcada, MARGIN + 38, CONTENT_W - 41, 5);
+      if (isCorrect !== "Correcta") correctTextStr = esperada;
     } else if (q.tipo === "completar" && ua) {
-      const segmentos: Array<{ tipo: "texto" | "espacio"; contenido?: string; id?: string; respuestaCorrecta?: string }> =
-        (q as any).segmentos ?? [];
-      const espacioSegs = segmentos.filter((s) => s.tipo === "espacio") as Array<{
-        tipo: "espacio"; id: string; respuestaCorrecta?: string;
-      }>;
-      const espaciosRespuestas: Record<string, string> = ua.espacios ?? {};
+      const espacios = espaciosCompletar(q as any, ua);
+      // The public report has no answer key: it shows the question's status only
+      const conClave = (q as any).credito === undefined;
+      const tableBody = espacios.map((e, i) => [
+        `Espacio ${i + 1}`,
+        n(e.respuesta || "(sin respuesta)"),
+        e.ok ? "1" : "0",
+        n(conClave ? e.correcta : "-"),
+      ]);
 
-      const tableBody = espacioSegs.map((espacio) => {
-        const studentAnswer = espaciosRespuestas[espacio.id] ?? "(sin respuesta)";
-        const correctAnswer = espacio.respuestaCorrecta ?? "";
-        const isOk = studentAnswer.trim().toLowerCase() === correctAnswer.trim().toLowerCase();
-        return [n(`[[${espacio.id}]]`), n(studentAnswer), isOk ? "1" : "0", n(correctAnswer)];
-      });
-
-      if (isCorrect === "Parcial") {
-        const aciertos = espacioSegs.filter((s) => {
-          const student = (espaciosRespuestas[s.id] ?? "").trim().toLowerCase();
-          const correct = (s.respuestaCorrecta ?? "").trim().toLowerCase();
-          return student === correct;
-        }).length;
-        creditoInfo = `${aciertos} de ${espacioSegs.length} espacios correctos`;
+      if (isCorrect === "Parcial" && conClave) {
+        creditoInfo = `${espacios.filter((e) => e.ok).length} de ${espacios.length} espacios correctos`;
       }
 
-      const compEstimate = 10 + espacioSegs.length * 9 + 6;
+      const compEstimate = 10 + espacios.length * 9 + 6;
       ctx.y = checkPage(ctx, compEstimate);
       autoTable(doc, {
         startY: ctx.y,

@@ -40,20 +40,41 @@ export function prepareQuestionsForClient(
     }
   }
 
-  return shuffleArray(seleccionadas).map((p: any) => {
-    const pregunta = JSON.parse(JSON.stringify(p));
-    if (!pregunta.enunciado && pregunta.texto) {
-      pregunta.enunciado = pregunta.texto;
-    }
-    if (!pregunta.enunciado && pregunta.instruccion) {
-      pregunta.enunciado = pregunta.instruccion;
-    }
-    pregunta.id = String(pregunta.id);
-    if (aleatorizarOpciones && pregunta.opciones) {
-      pregunta.opciones = shuffleArray([...pregunta.opciones]);
-    }
-    return sanitizarParaCliente(pregunta, p.tipo as TipoPregunta);
+  return shuffleArray(seleccionadas).map((p) => paraCliente(p, aleatorizarOpciones));
+}
+
+/**
+ * The questions an attempt already presented, in the same order. Null when the
+ * bank no longer matches them and a new sample is needed.
+ */
+export function prepararPreguntasPresentadas(
+  banco: any[],
+  presentadas: { id: string; codigoRA?: string | null }[],
+  aleatorizarOpciones: boolean,
+): any[] | null {
+  const preguntas = presentadas.map((v) => {
+    const iguales = banco.filter(
+      (p) => String(p.id) === v.id && (p.codigoRA ?? null) === (v.codigoRA ?? null),
+    );
+    return iguales.length === 1 ? iguales[0] : null;
   });
+  if (preguntas.length === 0 || preguntas.includes(null)) return null;
+  return preguntas.map((p) => paraCliente(p, aleatorizarOpciones));
+}
+
+function paraCliente(p: any, aleatorizarOpciones: boolean): any {
+  const pregunta = JSON.parse(JSON.stringify(p));
+  if (!pregunta.enunciado && pregunta.texto) {
+    pregunta.enunciado = pregunta.texto;
+  }
+  if (!pregunta.enunciado && pregunta.instruccion) {
+    pregunta.enunciado = pregunta.instruccion;
+  }
+  pregunta.id = String(pregunta.id);
+  if (aleatorizarOpciones && pregunta.opciones) {
+    pregunta.opciones = shuffleArray([...pregunta.opciones]);
+  }
+  return sanitizarParaCliente(pregunta, p.tipo as TipoPregunta);
 }
 
 /**

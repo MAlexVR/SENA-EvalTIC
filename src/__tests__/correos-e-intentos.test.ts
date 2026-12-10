@@ -9,7 +9,7 @@ const db = vi.hoisted(() => ({
   resultado: { count: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn() },
   intentoExtra: { findUnique: vi.fn() },
   sesionEvaluacion: { upsert: vi.fn(), findUnique: vi.fn(), deleteMany: vi.fn(), create: vi.fn() },
-  incidenciaAntiplagio: { count: vi.fn() },
+  incidenciaAntiplagio: { findMany: vi.fn() },
   aprendiz: { findUnique: vi.fn(), findFirst: vi.fn() },
 }));
 const send = vi.hoisted(() => vi.fn());
@@ -91,7 +91,7 @@ beforeEach(() => {
   db.resultado.findMany.mockResolvedValue([]);
   db.resultado.findFirst.mockResolvedValue(null);
   db.resultado.create.mockResolvedValue({ id: "r1" });
-  db.incidenciaAntiplagio.count.mockResolvedValue(0);
+  db.incidenciaAntiplagio.findMany.mockResolvedValue([]);
   db.sesionEvaluacion.findUnique.mockImplementation(async () => guardada);
   db.sesionEvaluacion.deleteMany.mockImplementation(async () => {
     const count = guardada ? 1 : 0;

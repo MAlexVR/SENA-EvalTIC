@@ -2,6 +2,8 @@ import { requireInstructor } from "@/lib/auth-utils";
 import { prisma } from "@/lib/prisma";
 import { indicadoresPorFicha } from "@/lib/dashboard";
 import { Users2 } from "lucide-react";
+import { PageHeader } from "@/components/molecules/PageHeader";
+import { RevisionAntiplagio } from "@/components/molecules/RevisionAntiplagio";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import Link from "next/link";
 
@@ -24,7 +26,9 @@ export default async function DashboardPage() {
   const session = await requireInstructor();
   const instructorId = session.user.instructorId;
 
-  const [evaluaciones, instructorConfig] = await Promise.all([
+  const pendientes = { esPrueba: false, paraRevision: true, revision: null, evaluacion: { instructorId } };
+
+  const [evaluaciones, instructorConfig, porRevisar, totalPorRevisar] = await Promise.all([
     prisma.evaluacion.findMany({
       where: { instructorId },
       select: {
@@ -43,6 +47,25 @@ export default async function DashboardPage() {
       where: { id: instructorId },
       select: { emailNotificaciones: true, resendApiKey: true },
     }),
+    prisma.resultado.findMany({
+      where: pendientes,
+      orderBy: { presentadoEn: "desc" },
+      take: 5,
+      select: {
+        id: true,
+        nombres: true,
+        apellidos: true,
+        puntaje: true,
+        incidenciasAntiplagio: true,
+        anulada: true,
+        paraRevision: true,
+        revision: true,
+        eventosAntiplagio: true,
+        evaluacion: { select: { nombre: true } },
+        ficha: { select: { numero: true } },
+      },
+    }),
+    prisma.resultado.count({ where: pendientes }),
   ]);
 
   // Indicators depend on the ficha: nothing is aggregated across fichas
@@ -71,13 +94,36 @@ export default async function DashboardPage() {
         </Alert>
       )}
 
-      {/* Page header */}
-      <div>
-        <h1 className="text-2xl font-black text-sena-blue">Dashboard</h1>
-        <p className="text-sm text-sena-gray-dark/60 mt-0.5">
-          Bienvenido, {session.user.name}. Aquí tienes un resumen por ficha y evaluación.
-        </p>
-      </div>
+      <PageHeader
+        title="Dashboard"
+        description="Resultados por ficha y evaluación."
+      />
+
+      {totalPorRevisar > 0 && (
+        <section className="rounded-lg border border-amber-300 bg-white" aria-label="Intentos para revisar">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2.5">
+            <h2 className="text-base font-semibold text-amber-900">
+              {totalPorRevisar} intento{totalPorRevisar !== 1 ? "s" : ""} para revisar
+            </h2>
+            <Link href="/instructor/resultados?revision=pendiente" className="text-sm font-semibold text-sena-blue underline underline-offset-2">
+              Ver todos
+            </Link>
+          </div>
+          <ul>
+            {porRevisar.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-sena-gray-dark/10 px-4 py-2.5 last:border-b-0">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-sena-blue">{r.nombres} {r.apellidos}</p>
+                  <p className="text-xs text-sena-gray-dark/70">
+                    {r.evaluacion.nombre} · ficha {r.ficha.numero} · {r.incidenciasAntiplagio} incidencias
+                  </p>
+                </div>
+                <RevisionAntiplagio resultado={r} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {fichas.length === 0 ? (
         <p className="text-sena-gray-dark/50 text-sm text-center py-12 border-2 border-dashed border-sena-gray-dark/10 rounded-xl">
@@ -95,7 +141,7 @@ export default async function DashboardPage() {
                 <span className="font-normal text-sena-gray-dark/60"> — {ficha.programa}</span>
               </h2>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4">
               {ficha.evaluaciones.map((ev) => {
                 const sinDatos  = ev.presentaron === 0;
                 const colorTasa = colorPorcentaje(ev.tasa, sinDatos);

@@ -1,3 +1,5 @@
+import { aciertaEspacio } from "@/lib/detalle-respuesta";
+import type { EstadoRevision } from "@/lib/revision";
 import { RespuestaAprendiz } from "@/stores/evaluacion-store";
 
 export interface EvaluacionResultado {
@@ -14,6 +16,8 @@ export interface EvaluacionResultado {
   competencia?: { codigo: string; nombre: string };
   // Every RA of the evaluation, single-RA ones included
   aprendizajes?: { codigo: string; nombre: string }[];
+  // Antiplagio review state of a stored or just finished attempt
+  revision?: EstadoRevision | null;
 }
 
 // Minimum score required in every RA when an evaluation covers several.
@@ -72,7 +76,9 @@ export function calcularCreditoPregunta(
     const respuestaCorrecta: number = pregunta.respuestaCorrecta ?? 0;
     const tolerancia: number = pregunta.tolerancia ?? 0;
     // tolerancia=0 → exact match (diff must be exactly 0)
-    return Math.abs(valorNumerico - respuestaCorrecta) <= tolerancia ? 1 : 0;
+    // The slack absorbs binary rounding: |3.1 - 3| is 0.10000000000000009
+    const holgura = 1e-9 * Math.max(1, Math.abs(respuestaCorrecta));
+    return Math.abs(valorNumerico - respuestaCorrecta) <= tolerancia + holgura ? 1 : 0;
   }
 
   if (pregunta.tipo === "ordenamiento") {
@@ -91,17 +97,9 @@ export function calcularCreditoPregunta(
     const espacios = segmentos.filter((s: any) => s.tipo === "espacio");
     if (espacios.length === 0) return 0;
     const respuestaEspacios: Record<string, string> = respuestaApp.espacios ?? {};
-    let correctos = 0;
-    for (const espacio of espacios) {
-      const studentAnswer = (respuestaEspacios[espacio.id] ?? "").trim().toLowerCase();
-      if (studentAnswer.length === 0) continue;
-      const correctAnswer = (espacio.respuestaCorrecta ?? "").trim().toLowerCase();
-      const alternativas: string[] = Array.isArray(espacio.respuestasAlternativas)
-        ? espacio.respuestasAlternativas
-        : [];
-      const respuestasValidas = [correctAnswer, ...alternativas.map((a: string) => a.trim().toLowerCase())];
-      if (respuestasValidas.includes(studentAnswer)) correctos++;
-    }
+    const correctos = espacios.filter((e: any) =>
+      aciertaEspacio(e, respuestaEspacios[e.id] ?? ""),
+    ).length;
     return correctos / espacios.length;
   }
 

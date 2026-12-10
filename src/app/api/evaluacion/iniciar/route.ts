@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { APP_CONFIG } from "@/lib/config";
-import { prepareQuestionsForClient } from "@/lib/question-preparation";
+import { prepareQuestionsForClient, prepararPreguntasPresentadas } from "@/lib/question-preparation";
+import { MARGEN_SEGUNDOS, intentoActivo, segundosRestantes } from "@/lib/integridad";
 import { listaRA, raSinCobertura, mensajeSinCobertura, datosCurriculares } from "@/lib/resultados-aprendizaje";
 import allQuestions from "@/data/preguntas.json";
 import fs from "fs";
@@ -117,43 +118,69 @@ export async function POST(request: Request) {
       };
       const banco = evaluacion.preguntas as any[];
       const codigosRA = listaRA(evaluacion).map((r) => r.codigo);
-      const preguntasCliente = prepareQuestionsForClient(
-        banco,
-        config.distribucionPreguntas,
-        config.aleatorizarOpciones,
-        codigosRA,
-      );
+
+      // A started, unexpired attempt is resumed: same start, deadline,
+      // questions and counted incidents
+      const clave = { cedula, evaluacionId, fichaId: fichaDB.id };
+      const sesion = await prisma.sesionEvaluacion.findUnique({
+        where: { cedula_evaluacionId_fichaId: clave },
+      });
+      const activa = intentoActivo(sesion) ? sesion : null;
+      const mismas = activa
+        ? prepararPreguntasPresentadas(
+            banco,
+            (activa.preguntasPresentadas ?? []) as { id: string; codigoRA: string | null }[],
+            config.aleatorizarOpciones,
+          )
+        : null;
+
+      const preguntasCliente =
+        mismas ??
+        prepareQuestionsForClient(
+          banco,
+          config.distribucionPreguntas,
+          config.aleatorizarOpciones,
+          codigosRA,
+        );
       const faltantes =
         codigosRA.length > 1 ? raSinCobertura(preguntasCliente, codigosRA) : [];
       if (faltantes.length > 0) {
         return NextResponse.json({ error: mensajeSinCobertura(faltantes) }, { status: 422 });
       }
-      const preguntasPresentadas = preguntasCliente.map((p) => ({
-        id: p.id,
-        codigoRA: p.codigoRA ?? null,
-      }));
 
       // A5 — Registrar inicio de sesión en BD para validación server-side del tiempo
-      const margenSegundos = 30;
-      const expiradoEn = new Date(
-        Date.now() + (config.timeLimitMinutes * 60 + margenSegundos) * 1000,
-      );
-      await prisma.sesionEvaluacion.upsert({
-        where: {
-          cedula_evaluacionId_fichaId: {
-            cedula,
-            evaluacionId,
-            fichaId: fichaDB.id,
-          },
-        },
-        create: { cedula, evaluacionId, fichaId: fichaDB.id, expiradoEn, preguntasPresentadas },
-        update: { iniciadoEn: new Date(), expiradoEn, preguntasPresentadas },
-      });
+      if (!mismas) {
+        const preguntasPresentadas = preguntasCliente.map((p) => ({
+          id: p.id,
+          codigoRA: p.codigoRA ?? null,
+        }));
+        const ahora = new Date();
+        const expiradoEn = new Date(
+          ahora.getTime() + (config.timeLimitMinutes * 60 + MARGEN_SEGUNDOS) * 1000,
+        );
+        await prisma.sesionEvaluacion.upsert({
+          where: { cedula_evaluacionId_fichaId: clave },
+          create: { ...clave, expiradoEn, preguntasPresentadas },
+          update: activa
+            ? { preguntasPresentadas }
+            : { iniciadoEn: ahora, expiradoEn, preguntasPresentadas },
+        });
+      }
+
+      const incidencias = activa
+        ? await prisma.incidenciaAntiplagio.count({
+            where: { ...clave, registradoEn: { gte: activa.iniciadoEn } },
+          })
+        : 0;
 
       return NextResponse.json({
         yaPresento: false,
         preguntas: preguntasCliente,
-        tiempoLimite: config.timeLimitMinutes * 60,
+        tiempoLimite: activa
+          ? segundosRestantes(activa.expiradoEn)
+          : config.timeLimitMinutes * 60,
+        reanudado: !!activa,
+        incidencias,
         fichaId: fichaDB.id,
         evaluacionId,
         intentoNumero: intentosUsados + 1,

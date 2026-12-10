@@ -7,7 +7,7 @@ const db = vi.hoisted(() => ({
   resultado: { count: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn() },
   intentoExtra: { findUnique: vi.fn() },
   sesionEvaluacion: { upsert: vi.fn(), findUnique: vi.fn(), deleteMany: vi.fn() },
-  incidenciaAntiplagio: { count: vi.fn() },
+  incidenciaAntiplagio: { findMany: vi.fn(), count: vi.fn() },
   aprendiz: { findUnique: vi.fn(), findFirst: vi.fn() },
 }));
 
@@ -95,7 +95,7 @@ beforeEach(() => {
   db.resultado.count.mockResolvedValue(0);
   db.resultado.findMany.mockResolvedValue([]);
   db.resultado.findFirst.mockResolvedValue(null);
-  db.incidenciaAntiplagio.count.mockResolvedValue(0);
+  db.incidenciaAntiplagio.findMany.mockResolvedValue([]);
 });
 
 describe("starting a multi-RA evaluation", () => {
@@ -193,7 +193,7 @@ describe("only presented questions are graded", () => {
     db.resultado.count.mockResolvedValue(0);
     db.resultado.findMany.mockResolvedValue([]);
     db.resultado.findFirst.mockResolvedValue(null);
-    db.incidenciaAntiplagio.count.mockResolvedValue(0);
+    db.incidenciaAntiplagio.findMany.mockResolvedValue([]);
     db.resultado.create.mockResolvedValue({ id: "r1" });
   };
   const enviar = async () => {

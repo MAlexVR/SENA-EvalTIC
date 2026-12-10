@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { EVENTOS_ANTIPLAGIO, VENTANA_INTERRUPCION_MS, intentoActivo } from "@/lib/integridad";
 
 const heartbeatSchema = z.object({
   cedula:       z.string().min(4).max(20),
   evaluacionId: z.string().min(1).max(100),
   fichaId:      z.string().min(1).max(100),
-  evento:       z.enum(["blur", "visibilitychange", "fullscreen_exit", "copy", "print"]),
+  evento:       z.enum(EVENTOS_ANTIPLAGIO),
   clientTimestamp: z.number().optional(),
 });
 
@@ -16,18 +17,34 @@ export async function POST(req: NextRequest) {
   }
 
   const { cedula, evaluacionId, fichaId, evento } = raw.data;
+  const clave = { cedula, evaluacionId, fichaId };
 
   const { prisma } = await import("@/lib/prisma");
 
-  await prisma.incidenciaAntiplagio.create({
-    data: {
-      cedula,
-      evaluacionId,
-      fichaId,
-      evento,
-      // registradoEn se asigna por @default(now()) — no confiamos en el cliente
-    },
+  const sesion = await prisma.sesionEvaluacion.findUnique({
+    where: { cedula_evaluacionId_fichaId: clave },
   });
+  if (!intentoActivo(sesion)) {
+    return NextResponse.json({ ok: false }, { status: 409 });
+  }
+
+  // registradoEn se asigna por @default(now()) — no confiamos en el cliente
+  const nueva = await prisma.incidenciaAntiplagio.create({ data: { ...clave, evento } });
+  // One record per interruption: create first, then keep only the earliest, so
+  // simultaneous reports cannot both survive (no transactions on Neon HTTP)
+  const primera = await prisma.incidenciaAntiplagio.findFirst({
+    where: {
+      ...clave,
+      registradoEn: {
+        gte: new Date(nueva.registradoEn.getTime() - VENTANA_INTERRUPCION_MS),
+        lte: nueva.registradoEn,
+      },
+    },
+    orderBy: [{ registradoEn: "asc" }, { id: "asc" }],
+  });
+  if (primera && primera.id !== nueva.id) {
+    await prisma.incidenciaAntiplagio.delete({ where: { id: nueva.id } });
+  }
 
   return NextResponse.json({ ok: true });
 }

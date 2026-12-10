@@ -8,19 +8,23 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { APP_CONFIG } from "@/lib/config";
-import type { AprendizInfo } from "@/stores/evaluacion-store";
+import type { AprendizInfo, Reanudacion } from "@/stores/evaluacion-store";
 import { BookOpen, Target, AlertTriangle, ShieldAlert } from "lucide-react";
 
 interface EvaluacionStartModalProps {
   open: boolean;
   onStart: () => void;
   curriculo?: AprendizInfo["curriculo"];
+  umbralAlto: number;
+  reanudacion?: Reanudacion | null;
 }
 
 export function EvaluacionStartModal({
   open,
   onStart,
   curriculo,
+  umbralAlto,
+  reanudacion,
 }: EvaluacionStartModalProps) {
   // Legacy (JSON) mode has no evaluation record: APP_CONFIG describes it
   const competencia = curriculo?.competencia ?? APP_CONFIG.competencia;
@@ -35,7 +39,7 @@ export function EvaluacionStartModal({
       >
         <DialogHeader className="px-5 py-3 border-b bg-muted/20 flex-none m-0">
           <DialogTitle className="text-sena-blue text-xl font-bold">
-            Información de la Evaluación
+            Antes de responder
           </DialogTitle>
           <div id="start-modal-description" className="sr-only">
             Instrucciones antes de iniciar
@@ -43,6 +47,12 @@ export function EvaluacionStartModal({
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto min-h-0 p-3 md:p-4 flex flex-col gap-2">
+          {reanudacion?.reanudado && (
+            <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+              Retomaste un intento que ya estaba en curso: el tiempo siguió corriendo, las respuestas
+              marcadas antes no se guardaron y conservas {reanudacion.incidencias} incidencia(s).
+            </p>
+          )}
           {/* Competencia */}
           <div className="flex gap-3 items-start bg-sena-gray-light/50 rounded-lg p-3">
             <Target className="w-5 h-5 text-sena-green shrink-0 mt-0.5" />
@@ -70,28 +80,29 @@ export function EvaluacionStartModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 shrink-0">
           {/* Integrity monitoring notice */}
           <div className="flex gap-3 items-start bg-blue-50 border border-blue-200 rounded-lg p-3">
-            <ShieldAlert className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
-            <div className="text-sm">
-              <p className="font-bold text-blue-700">Monitoreo de integridad</p>
-              <ul className="text-blue-700/80 mt-1.5 space-y-1 text-xs list-disc list-inside">
-                <li>Los cambios de pestaña y salidas de pantalla quedan registrados</li>
-                <li>Las capturas de pantalla llevan tu nombre e identificación visibles</li>
-                <li>El portapapeles (copiar/pegar) está deshabilitado durante la evaluación</li>
-                <li>El instructor verá el número de incidencias detectadas en tu sesión</li>
+            <ShieldAlert className="w-5 h-5 text-blue-700 shrink-0 mt-0.5" />
+            <div className="text-sm text-blue-900">
+              <p className="font-bold">Integridad de la prueba</p>
+              <ul className="mt-1.5 space-y-1 text-xs list-disc list-outside pl-4">
+                <li>Salir de la pestaña, de la ventana o de pantalla completa cuenta como incidencia.</li>
+                <li>Con {umbralAlto} incidencias el intento queda marcado para revisión: se califica normalmente y el instructor decide si lo anula.</li>
+                <li>Copiar y pegar están bloqueados.</li>
+                <li>La pantalla muestra tu nombre y los últimos 4 dígitos de tu documento; no impide tomar capturas.</li>
               </ul>
             </div>
           </div>
 
           {/* Warning */}
           <div className="flex gap-3 items-start bg-amber-50 border border-amber-200 rounded-lg p-3">
-            <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
-            <div className="text-sm">
-              <p className="font-bold text-amber-700">Importante</p>
-              <p className="text-amber-700/90 mt-1">
-                Una vez que seleccione su respuesta y haga clic en{" "}
-                <strong>Siguiente</strong>, no podrá regresar a la pregunta
-                anterior. Lea cada pregunta con detenimiento antes de responder.
-              </p>
+            <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+            <div className="text-sm text-amber-900">
+              <p className="font-bold">Importante</p>
+              <ul className="mt-1.5 space-y-1 text-xs list-disc list-outside pl-4">
+                <li>El tiempo ya está corriendo.</li>
+                <li>Cuando pasas a otra pregunta, no puedes volver a las que ya respondiste.</li>
+                <li>Si el tiempo se acaba, se envía lo que hayas respondido.</li>
+                <li>No recargues la página: perderías las respuestas marcadas.</li>
+              </ul>
             </div>
           </div>
           </div>
@@ -100,9 +111,9 @@ export function EvaluacionStartModal({
         <div className="flex-none p-3 border-t bg-muted/20">
           <Button
             onClick={onStart}
-            className="w-full bg-sena-green hover:bg-sena-green-dark text-white font-bold"
+            className="w-full bg-sena-green-dark hover:bg-sena-green-dark/90 text-white font-bold"
           >
-            Entendido — Iniciar Evaluación
+            Entendido, ir a las preguntas
           </Button>
         </div>
       </DialogContent>

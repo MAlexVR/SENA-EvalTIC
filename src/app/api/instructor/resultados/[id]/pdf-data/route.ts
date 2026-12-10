@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireInstructor } from "@/lib/auth-utils";
 import { prisma } from "@/lib/prisma";
 import { APP_CONFIG } from "@/lib/config";
+import { estadoRevision } from "@/lib/revision";
 import { datosCurriculares } from "@/lib/resultados-aprendizaje";
 
 export async function GET(
@@ -68,6 +69,7 @@ export async function GET(
       presentadoEn: resultado.presentadoEn.toISOString(),
       respuestas: resultado.respuestas,
       resultadosRA: resultado.resultadosRA ?? undefined,
+      revision: estadoRevision(resultado),
       ...datosCurriculares(resultado.evaluacion),
       incidenciasAntiplagio: resultado.incidenciasAntiplagio,
     },

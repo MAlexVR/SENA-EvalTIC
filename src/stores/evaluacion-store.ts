@@ -33,6 +33,11 @@ export interface RespuestaAprendiz {
   hotspotClick?: { x: number; y: number };
 }
 
+export interface Reanudacion {
+  incidencias: number;
+  reanudado: boolean;
+}
+
 export interface EvaluacionState {
   datosAprendiz: DatosAprendiz | null;
   preguntasDisponibles: any[];
@@ -54,7 +59,11 @@ export interface EvaluacionState {
   aprendizInfo: AprendizInfo | null;
   incidenciasAntiplagio: number | null;
   umbralAntiplagio: { medio: number; alto: number } | null;
-  anulada: boolean;
+  paraRevision: boolean;
+  // Set by the server when it hands back an attempt that was already running
+  reanudacion: Reanudacion | null;
+  // Deadline in epoch ms: background tabs delay intervals, the clock must not
+  finEn: number;
 
   // Acciones
   setDatosAprendiz: (datos: DatosAprendiz) => void;
@@ -67,13 +76,14 @@ export interface EvaluacionState {
     aprendizInfo?: AprendizInfo | null,
     testMode?: boolean,
     umbralAntiplagio?: { medio: number; alto: number } | null,
+    reanudacion?: Reanudacion | null,
   ) => void;
   responderPregunta: (respuesta: RespuestaAprendiz) => void;
   siguientePregunta: () => void;
   preguntaAnterior: () => void;
   avanzarAPregunta: (index: number) => void;
   tickTiempo: () => void;
-  finalizarEvaluacion: (incidenciasAntiplagio?: number, anulada?: boolean) => Promise<void>;
+  finalizarEvaluacion: (incidenciasAntiplagio?: number) => Promise<void>;
   reiniciarEstado: () => void;
 }
 
@@ -94,7 +104,9 @@ export const useEvaluacionStore = create<EvaluacionState>((set, get) => ({
   aprendizInfo: null,
   incidenciasAntiplagio: null,
   umbralAntiplagio: null,
-  anulada: false,
+  paraRevision: false,
+  reanudacion: null,
+  finEn: 0,
 
   setDatosAprendiz: (datos) => set({ datosAprendiz: datos }),
 
@@ -107,6 +119,7 @@ export const useEvaluacionStore = create<EvaluacionState>((set, get) => ({
     aprendizInfo = null,
     testMode = false,
     umbralAntiplagio = null,
+    reanudacion = null,
   ) => {
     if (typeof window !== "undefined") {
       localStorage.removeItem("evaluacion-storage");
@@ -125,7 +138,9 @@ export const useEvaluacionStore = create<EvaluacionState>((set, get) => ({
       testMode,
       umbralAntiplagio,
       incidenciasAntiplagio: null,
-      anulada: false,
+      paraRevision: false,
+      reanudacion,
+      finEn: Date.now() + tiempo * 1000,
     });
   },
 
@@ -161,13 +176,15 @@ export const useEvaluacionStore = create<EvaluacionState>((set, get) => ({
   tickTiempo: () =>
     set((state) => {
       if (state.estado !== "evaluando") return state;
+      const restante = Math.max(0, Math.round((state.finEn - Date.now()) / 1000));
       return {
-        tiempoRestante: Math.max(0, state.tiempoRestante - 1),
-        tiempoTranscurrido: state.tiempoTranscurrido + 1,
+        tiempoRestante: restante,
+        tiempoTranscurrido:
+          state.tiempoTranscurrido + Math.max(0, state.tiempoRestante - restante),
       };
     }),
 
-  finalizarEvaluacion: async (incidenciasAntiplagio?: number, anulada?: boolean) => {
+  finalizarEvaluacion: async (incidenciasAntiplagio?: number) => {
     const state = get();
     if (state.estado !== "evaluando") return;
     // In test mode datosAprendiz may be null; allow it through
@@ -195,7 +212,6 @@ export const useEvaluacionStore = create<EvaluacionState>((set, get) => ({
           intentoNumero: state.intentoNumero ?? undefined,
           esPrueba: state.testMode,
           incidenciasAntiplagio: incidenciasAntiplagio ?? 0,
-          anulada: anulada ?? false,
         }),
       });
       clearTimeout(timeoutId);
@@ -212,8 +228,9 @@ export const useEvaluacionStore = create<EvaluacionState>((set, get) => ({
         estado: "resultados",
         preguntasSeleccionadas:
           data.preguntasCompletas || state.preguntasSeleccionadas,
-        incidenciasAntiplagio: incidenciasAntiplagio ?? 0,
-        anulada: data.anulada ?? false,
+        // The server count is the one that gets stored
+        incidenciasAntiplagio: data.incidenciasAntiplagio ?? incidenciasAntiplagio ?? 0,
+        paraRevision: data.paraRevision ?? false,
         resultado: data.resultado ?? null,
       });
     } catch (error) {
@@ -246,7 +263,8 @@ export const useEvaluacionStore = create<EvaluacionState>((set, get) => ({
       aprendizInfo: null,
       incidenciasAntiplagio: null,
       umbralAntiplagio: null,
-      anulada: false,
+      paraRevision: false,
+      reanudacion: null,
     });
   },
 }));

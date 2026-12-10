@@ -137,6 +137,15 @@ model Resultado {
   esPrueba               Boolean    @default(false)
   incidenciasAntiplagio  Int        @default(0)
   anulada                Boolean    @default(false)
+  // Antiplagio review: flagged at the high threshold, decided by the instructor
+  paraRevision           Boolean    @default(false)
+  // null (pending) | "anulada" | "descartada"
+  revision               String?
+  revisadaEn             DateTime?
+  // { puntaje, aprobado, resultadosRA } while annulled, so it can be undone
+  antesDeAnular          Json?
+  // [{ evento, registradoEn }] counted for this attempt
+  eventosAntiplagio      Json?
   evaluacion             Evaluacion @relation(fields: [evaluacionId], references: [id])
   evaluacionId       String
   ficha              Ficha      @relation(fields: [fichaId], references: [id], onDelete: Cascade)

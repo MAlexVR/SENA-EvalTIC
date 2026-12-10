@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useEvaluacionStore } from "@/stores/evaluacion-store";
 import { APP_CONFIG } from "@/lib/config";
+import { espaciosCompletar, rangoAceptado, textoDecimal, textosHotspot } from "@/lib/detalle-respuesta";
 import { calcularCreditoPregunta } from "@/lib/score";
 import {
   Card,
@@ -28,7 +29,6 @@ import {
   Loader2,
   ShieldAlert,
   AlertTriangle,
-  Ban,
 } from "lucide-react";
 import { generatePDF, savePdf } from "@/lib/pdf-generator";
 import { fmtScore, cn } from "@/lib/utils";
@@ -52,7 +52,7 @@ export default function ResultadosPage() {
     evaluacionId,
     incidenciasAntiplagio,
     umbralAntiplagio,
-    anulada,
+    paraRevision,
     resultado: storeResultado,
   } = useEvaluacionStore();
 
@@ -82,7 +82,7 @@ export default function ResultadosPage() {
       }
     : null);
 
-  if (!mounted || estado !== "resultados" || (!anulada && !result) || !effectiveDatos) {
+  if (!mounted || estado !== "resultados" || !result || !effectiveDatos) {
     return (
       <div className="flex h-[calc(100vh-140px)] items-center justify-center">
         <div className="animate-pulse flex flex-col items-center gap-4">
@@ -93,19 +93,10 @@ export default function ResultadosPage() {
     );
   }
 
-  // Para evaluaciones anuladas, forzar puntaje 0 independientemente del cálculo cliente
-  const anuladaResult = {
-    // An annulled attempt keeps its competencia and RA in the report
-    ...result,
-    puntajeTotal: 0,
-    aprobado: false,
-    preguntasCorrectas: 0,
-    preguntasIncorrectas: preguntasSeleccionadas.length,
-    preguntasParciales: 0,
-    totalPreguntas: result?.totalPreguntas ?? preguntasSeleccionadas.length,
-    puntajePorTema: {} as Record<string, number>,
+  const displayResult = {
+    ...result!,
+    ...(paraRevision && { revision: "pendiente" as const }),
   };
-  const displayResult = anulada ? anuladaResult : result!;
 
   const {
     puntajeTotal,
@@ -162,7 +153,7 @@ export default function ResultadosPage() {
       savePdf(bytes, fileName);
     } catch (error) {
       console.error("Error al generar PDF:", error);
-      alert("Hubo un error al generar el PDF. Por favor, intente de nuevo.");
+      alert("Hubo un error al generar el PDF. Inténtalo de nuevo.");
     } finally {
       setIsGeneratingPDF(false);
     }
@@ -277,25 +268,18 @@ export default function ResultadosPage() {
     }
 
     if (q.tipo === "numerica") {
-      const unidad: string = q.unidad ?? "";
-      const unitSuffix = unidad ? ` ${unidad}` : "";
       const valor = userAnswer.valorNumerico;
       const userText =
         valor !== undefined && valor !== null
-          ? `${valor}${unitSuffix}`
+          ? `${textoDecimal(valor)}${q.unidad ? ` ${q.unidad}` : ""}`
           : "Sin respuesta";
-      const respuestaCorrecta: number = q.respuestaCorrecta ?? 0;
-      const tolerancia: number = q.tolerancia ?? 0;
-      const correctText =
-        status !== "correcta"
-          ? tolerancia > 0
-            ? `${respuestaCorrecta} ± ${tolerancia}${unitSuffix}`
-            : `${respuestaCorrecta}${unitSuffix}`
-          : "";
       return {
         status,
         userText,
-        correctText,
+        correctText:
+          status !== "correcta"
+            ? rangoAceptado(q.respuestaCorrecta ?? 0, q.tolerancia ?? 0, q.unidad)
+            : "",
         creditoInfo: null,
         retroalimentacion: q.retroalimentacion || "",
       };
@@ -398,79 +382,32 @@ export default function ResultadosPage() {
     }
 
     if (q.tipo === "hotspot") {
-      const zonas: { id: string; etiqueta: string; esCorrecta?: boolean }[] = (q as any).zonas ?? [];
-      const correctas = zonas.filter((z) => z.esCorrecta);
-      const selectedIds: string[] = userAnswer.respuestaIds ?? [];
-
-      const aciertos = correctas.filter((z) => selectedIds.includes(z.id)).length;
-
-      const userText =
-        selectedIds.length > 0
-          ? selectedIds
-              .map((id) => {
-                const zona = zonas.find((z) => z.id === id);
-                const isOk = correctas.some((z) => z.id === id);
-                return `${zona?.etiqueta ?? id}${isOk ? " ✓" : " ✗"}`;
-              })
-              .join(", ")
-          : "Ninguna zona seleccionada";
-
-      const correctText =
-        status !== "correcta"
-          ? correctas.map((z) => z.etiqueta).join(", ") || "—"
-          : "";
-
-      const creditoInfo =
-        status === "parcial"
-          ? `${aciertos} de ${correctas.length} zonas correctas`
-          : null;
-
+      const { marcada, esperada } = textosHotspot(q, userAnswer);
       return {
         status,
-        userText,
-        correctText,
-        creditoInfo,
+        userText: marcada,
+        correctText: status !== "correcta" ? esperada : "",
+        creditoInfo: null,
         retroalimentacion: q.retroalimentacion || "",
       };
     }
 
     if (q.tipo === "completar") {
-      const segmentos: Array<{ tipo: "texto" | "espacio"; contenido?: string; id?: string; respuestaCorrecta?: string }> = q.segmentos ?? [];
-      const espacioSegs = segmentos.filter((s) => s.tipo === "espacio") as Array<{ tipo: "espacio"; id: string; respuestaCorrecta?: string }>;
-      const espaciosRespuestas: Record<string, string> = userAnswer.espacios ?? {};
-
-      const aciertos = espacioSegs.filter((s) => {
-        const student = (espaciosRespuestas[s.id] ?? "").trim().toLowerCase();
-        const correct = (s.respuestaCorrecta ?? "").trim().toLowerCase();
-        return student === correct;
-      }).length;
-
-      // Build filled sentence with color markers for display
-      const userText = segmentos.map((s) => {
-        if (s.tipo === "texto") return s.contenido ?? "";
-        const answer = espaciosRespuestas[s.id ?? ""] ?? "";
-        const isOk = answer.trim().toLowerCase() === (s.respuestaCorrecta ?? "").trim().toLowerCase();
-        return answer ? `[${answer}${isOk ? "✓" : "✗"}]` : "[—]";
-      }).join("");
-
-      const correctText =
-        status !== "correcta"
-          ? segmentos.map((s) => {
-              if (s.tipo === "texto") return s.contenido ?? "";
-              return `[${s.respuestaCorrecta ?? ""}]`;
-            }).join("")
-          : "";
-
-      const creditoInfo =
-        status === "parcial"
-          ? `${aciertos} de ${espacioSegs.length} espacios correctos`
-          : null;
-
+      const segmentos: Array<{ tipo: "texto" | "espacio"; contenido?: string; id?: string }> = q.segmentos ?? [];
+      const espacios = espaciosCompletar(q, userAnswer);
+      const deId = new Map(espacios.map((e) => [e.id, e]));
+      const frase = (valor: (e: (typeof espacios)[number]) => string) =>
+        segmentos
+          .map((s) => (s.tipo === "texto" ? (s.contenido ?? "") : valor(deId.get(s.id!)!)))
+          .join("");
       return {
         status,
-        userText,
-        correctText,
-        creditoInfo,
+        userText: frase((e) => (e.respuesta ? `[${e.respuesta} ${e.ok ? "✓" : "✗"}]` : "[—]")),
+        correctText: status !== "correcta" ? frase((e) => `[${e.correcta}]`) : "",
+        creditoInfo:
+          status === "parcial"
+            ? `${espacios.filter((e) => e.ok).length} de ${espacios.length} espacios correctos`
+            : null,
         retroalimentacion: q.retroalimentacion || "",
       };
     }
@@ -486,27 +423,17 @@ export default function ResultadosPage() {
 
   return (
     <div className="w-full min-h-[calc(100vh-140px)] flex flex-col items-center py-8 px-4 bg-sena-gray-light/30">
-      <div className="container max-w-4xl mx-auto space-y-8 animate-slideUpAndFade">
-        {/* Evaluación anulada — banner prominente */}
-        {anulada && (
-          <div className="flex items-start gap-4 bg-red-50 border-2 border-red-400 rounded-xl px-5 py-4">
-            <Ban className="h-7 w-7 text-red-500 shrink-0 mt-0.5" />
-            <div className="flex-1">
-              <p className="text-base font-black text-red-700 uppercase tracking-wide">Evaluación Anulada por Antiplagio</p>
-              <p className="text-sm text-red-600 mt-1">
-                Se superó el límite de incidencias registradas durante la sesión. Esta evaluación ha sido
-                calificada automáticamente con <span className="font-bold">0%</span> y quedó registrada en la base de datos.
+      <div className="w-full max-w-6xl mx-auto space-y-6 animate-slideUpAndFade">
+        {paraRevision && (
+          <div className="flex items-start gap-3 bg-amber-50 border border-amber-300 rounded-lg px-4 py-3" role="status">
+            <ShieldAlert className="h-5 w-5 text-amber-700 shrink-0 mt-0.5" />
+            <div className="text-sm text-amber-900">
+              <p className="font-bold">Intento marcado para revisión</p>
+              <p>
+                {testMode
+                  ? "Un intento real con estas incidencias quedaría marcado para que lo revises."
+                  : "Esta es tu nota según las respuestas. Se registraron varias salidas de la evaluación y el instructor revisará el intento; puede anularlo o dejarlo como está."}
               </p>
-              {(aprendizInfo?.competencia || aprendizInfo?.resultadoAprendizaje) && (
-                <div className="mt-3 space-y-1 text-xs text-red-700/80">
-                  {aprendizInfo.competencia && (
-                    <p><span className="font-semibold">Competencia:</span> {aprendizInfo.competencia}</p>
-                  )}
-                  {aprendizInfo.resultadoAprendizaje && (
-                    <p><span className="font-semibold">Resultado de Aprendizaje:</span> {aprendizInfo.resultadoAprendizaje}</p>
-                  )}
-                </div>
-              )}
             </div>
           </div>
         )}
@@ -524,8 +451,8 @@ export default function ResultadosPage() {
 
         {/* Header summary */}
         <div className="text-center space-y-4">
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-sena-blue">
-            Resumen de Resultados
+          <h1 className="text-2xl sm:text-3xl font-bold text-sena-blue">
+            Tus resultados
           </h1>
           <p className="text-lg text-sena-gray-dark/80">
             {effectiveDatos.nombres} {effectiveDatos.apellidos}
@@ -549,7 +476,7 @@ export default function ResultadosPage() {
           </div>
         </div>
 
-        {!anulada && result?.resultadosRA && (
+        {result?.resultadosRA && (
           <Card className="border-t-[6px] border-t-sena-blue shadow-lg">
             <CardHeader className="pb-2">
               <CardTitle className="text-xl font-bold text-sena-blue text-center">
@@ -762,18 +689,18 @@ export default function ResultadosPage() {
                 )}
               </span>
               <p className="text-sm text-sena-gray-dark/70">
-                {incidenciasAntiplagio < umbralMedio
-                  ? "La sesión transcurrió sin incidencias significativas."
+                {incidenciasAntiplagio === 0
+                  ? "No saliste de la evaluación."
                   : incidenciasAntiplagio < umbralAlto
-                  ? "Se detectaron cambios de contexto durante la evaluación. El instructor revisará el reporte."
-                  : "Se registraron múltiples incidencias. El instructor evaluará la integridad de esta sesión."}
+                    ? `Veces que saliste de la evaluación. El instructor puede ver este número; el intento se marca para revisión desde ${umbralAlto}.`
+                    : "El intento quedó marcado para que el instructor lo revise."}
               </p>
             </CardContent>
           </Card>
         )}
 
         {/* Detailed question review — hidden when annulled (no answer key leak) */}
-        {!anulada && <Card className="shadow-lg border-t-[6px] border-t-sena-green">
+        <Card className="shadow-lg border-t-[6px] border-t-sena-green xl:col-span-2">
           <CardHeader
             className="cursor-pointer select-none"
             onClick={() => setShowDetail(!showDetail)}
@@ -790,12 +717,12 @@ export default function ResultadosPage() {
               )}
             </div>
             <CardDescription>
-              Revise cada pregunta, su respuesta, la correcta y la
+              Revisa cada pregunta, tu respuesta, la correcta y la
               retroalimentación.
             </CardDescription>
           </CardHeader>
           {showDetail && (
-            <CardContent className="space-y-4 pt-0">
+            <CardContent className="grid items-start gap-4 pt-0 xl:grid-cols-2">
               {preguntasSeleccionadas.map((q, index) => {
                 const qResult = getQuestionResult(q);
                 const statusColor =
@@ -841,7 +768,7 @@ export default function ResultadosPage() {
                     <div className="text-sm space-y-1">
                       <p>
                         <span className="font-semibold text-sena-gray-dark">
-                          Su respuesta:{" "}
+                          Tu respuesta:{" "}
                         </span>
                         <span
                           className={
@@ -883,7 +810,7 @@ export default function ResultadosPage() {
               })}
             </CardContent>
           )}
-        </Card>}
+        </Card>
 
         {/* Actions */}
         <div className="flex flex-col sm:flex-row gap-4 items-center justify-center pt-6">

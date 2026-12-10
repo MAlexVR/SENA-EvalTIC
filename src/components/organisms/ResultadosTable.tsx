@@ -11,6 +11,8 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { ResultadoBadge } from "@/components/molecules/ResultadoBadge";
+import { RevisionAntiplagio } from "@/components/molecules/RevisionAntiplagio";
+import { estadoRevision } from "@/lib/revision";
 import { ResultadosRADetalle } from "@/components/molecules/ResultadosRADetalle";
 import { ChevronLeft, ChevronRight, Clock } from "lucide-react";
 import { cn, fmtScore } from "@/lib/utils";
@@ -29,6 +31,12 @@ interface Resultado {
   tiempoUsado: number;
   presentadoEn: string;
   resultadosRA?: unknown;
+  incidenciasAntiplagio: number;
+  anulada: boolean;
+  paraRevision: boolean;
+  revision: string | null;
+  eventosAntiplagio?: unknown;
+  antesDeAnular?: unknown;
   ficha: {
     numero: string;
     programa: string;
@@ -64,7 +72,7 @@ export function ResultadosTable({ resultados, page, totalPages, total }: Resulta
       <div className="text-center py-16 text-sena-gray-dark/50">
         <p className="font-semibold">No hay resultados para mostrar.</p>
         <p className="text-sm mt-1">
-          Los resultados aparecerán aquí cuando los aprendices presenten la evaluación.
+          Aparecen cuando los aprendices envían una evaluación. Si usas filtros, prueba a limpiarlos.
         </p>
       </div>
     );
@@ -86,6 +94,7 @@ export function ResultadosTable({ resultados, page, totalPages, total }: Resulta
               </TableHead>
               <TableHead className="font-bold text-sena-blue text-center">Puntaje</TableHead>
               <TableHead className="font-bold text-sena-blue text-center">Estado</TableHead>
+              <TableHead className="font-bold text-sena-blue text-center">Antiplagio</TableHead>
               <TableHead className="font-bold text-sena-blue text-center hidden md:table-cell">
                 Tiempo
               </TableHead>
@@ -144,6 +153,15 @@ export function ResultadosTable({ resultados, page, totalPages, total }: Resulta
                     </TableCell>
                 <TableCell className="text-center">
                   <ResultadoBadge aprobado={r.aprobado} size="sm" />
+                </TableCell>
+                <TableCell className="text-center">
+                  {estadoRevision(r) ? (
+                    <RevisionAntiplagio resultado={r} />
+                  ) : (
+                    <span className="text-xs tabular-nums text-sena-gray-dark/70">
+                      {r.incidenciasAntiplagio || "—"}
+                    </span>
+                  )}
                 </TableCell>
                 <TableCell className="hidden md:table-cell text-center">
                   <span className="inline-flex items-center gap-1 text-xs text-sena-gray-dark/60">

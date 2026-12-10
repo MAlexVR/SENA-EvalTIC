@@ -22,6 +22,8 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { ConfirmDialog } from "@/components/molecules/ConfirmDialog";
+import { EstadoRevisionBadge } from "@/components/molecules/RevisionAntiplagio";
+import { estadoRevision } from "@/lib/revision";
 import { ResultadoBadge } from "@/components/molecules/ResultadoBadge";
 import { Pencil, Trash2, Loader2, PlusCircle, Eraser, FileDown, ShieldAlert } from "lucide-react";
 import { generatePDF, savePdf } from "@/lib/pdf-generator";
@@ -48,6 +50,9 @@ export interface AprendizRow {
     aprobado: boolean;
     presentadoEn: string;
     incidenciasAntiplagio: number;
+    anulada: boolean;
+    paraRevision: boolean;
+    revision: string | null;
   } | null;
 }
 
@@ -213,6 +218,7 @@ export function AprendicesTable({
         ...(resultado.resultadosRA && { resultadosRA: resultado.resultadosRA }),
         competencia: resultado.competencia,
         aprendizajes: resultado.aprendizajes,
+        revision: resultado.revision,
       };
       const bytes = await generatePDF(datosAprendiz, evaluacionResultado, resultado.tiempoUsado, preguntas, respuestas, resultado.incidenciasAntiplagio, umbral);
       const fileName = `Evaluacion_${resultado.nombres.replace(/\s+/g, "")}_${resultado.cedula}_I${resultado.intento}.pdf`;
@@ -342,6 +348,9 @@ export function AprendicesTable({
                           {fmtScore(a.ultimoResultado.puntaje)}%
                         </span>
                         <ResultadoBadge aprobado={a.ultimoResultado.aprobado} />
+                        {estadoRevision(a.ultimoResultado) && (
+                          <EstadoRevisionBadge estado={estadoRevision(a.ultimoResultado)!} />
+                        )}
                         <span className="text-xs text-sena-gray-dark/40">
                           {new Date(a.ultimoResultado.presentadoEn).toLocaleDateString("es-CO")}
                         </span>

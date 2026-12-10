@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AprendicesTable, type AprendizRow } from "@/components/organisms/AprendicesTable";
 import { ExcelUploader } from "@/components/molecules/ExcelUploader";
+import { RevisionAntiplagio } from "@/components/molecules/RevisionAntiplagio";
+import { estadoRevision } from "@/lib/revision";
 import { ResultadoBadge } from "@/components/molecules/ResultadoBadge";
 import { ResultadosRADetalle } from "@/components/molecules/ResultadosRADetalle";
 import {
@@ -36,6 +38,11 @@ interface ResultadoRow {
   esPrueba: boolean;
   presentadoEn: string;
   incidenciasAntiplagio: number;
+  anulada: boolean;
+  paraRevision: boolean;
+  revision: string | null;
+  eventosAntiplagio?: unknown;
+  antesDeAnular?: unknown;
   resultadosRA?: unknown;
 }
 
@@ -250,6 +257,11 @@ export function FichaDetailClient({
                           {r.incidenciasAntiplagio < umbralMedio ? "Bajo" : r.incidenciasAntiplagio < umbralAlto ? "Medio" : "Alto"}
                           {" "}·{" "}{r.incidenciasAntiplagio}
                         </span>
+                      )}
+                      {estadoRevision(r) && (
+                        <div className="mt-1">
+                          <RevisionAntiplagio resultado={r} />
+                        </div>
                       )}
                     </TableCell>
                   </TableRow>

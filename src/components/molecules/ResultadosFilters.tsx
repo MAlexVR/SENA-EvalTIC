@@ -52,7 +52,8 @@ export function ResultadosFilters({ evaluaciones, fichas }: ResultadosFiltersPro
   const hasFilters =
     searchParams.has("evaluacionId") ||
     searchParams.has("fichaId") ||
-    searchParams.has("aprobado");
+    searchParams.has("aprobado") ||
+    searchParams.has("revision");
 
   return (
     <div className="bg-white border border-sena-gray-dark/10 rounded-xl p-4 shadow-sm">
@@ -133,6 +134,27 @@ export function ResultadosFilters({ evaluaciones, fichas }: ResultadosFiltersPro
               <SelectItem value="all">Todos</SelectItem>
               <SelectItem value="true">Aprobados</SelectItem>
               <SelectItem value="false">No aprobados</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Filter: antiplagio review */}
+        <div className="flex flex-col gap-1 min-w-[200px]">
+          <label className="text-xs text-sena-gray-dark/70 font-medium">Revisión antiplagio</label>
+          <Select
+            value={searchParams.get("revision") ?? "all"}
+            onValueChange={(val) =>
+              router.push(`${pathname}?${createQueryString({ revision: val === "all" ? null : val })}`)
+            }
+          >
+            <SelectTrigger className="h-9 text-sm">
+              <SelectValue placeholder="Todos" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos</SelectItem>
+              <SelectItem value="pendiente">Para revisión</SelectItem>
+              <SelectItem value="anulada">Anulados</SelectItem>
+              <SelectItem value="descartada">Alerta descartada</SelectItem>
             </SelectContent>
           </Select>
         </div>
