@@ -86,19 +86,21 @@ export function InstructorMobileNav() {
 
             {/* Nav */}
             <nav className="px-3 py-4 space-y-1">
-              {navItems.map((item) => {
+              <p className="text-[11px] font-semibold text-white/70 uppercase tracking-wide px-2 mb-1.5">Menú principal</p>
+              {navItems.filter((item) => item.href !== "/instructor/perfil").map((item) => {
                 const Icon = item.icon;
                 const active = isActive(item.href);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
+                    aria-current={active ? "page" : undefined}
                     onClick={() => setOpen(false)}
                     className={cn(
-                      "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all",
+                      "flex min-h-11 items-center gap-3 border-l-[3px] px-[9px] rounded-md text-sm font-medium transition-colors",
                       active
-                        ? "bg-sena-green-dark text-white"
-                        : "text-white/70 hover:bg-white/10 hover:text-white"
+                        ? "border-sena-green bg-white/10 text-white font-semibold"
+                        : "border-transparent text-white/80 hover:bg-white/10 hover:text-white"
                     )}
                   >
                     <Icon size={18} className="shrink-0" />
@@ -110,6 +112,7 @@ export function InstructorMobileNav() {
               {session?.user?.isAdmin && (
                 <>
                   <Separator className="bg-white/10 my-3" />
+                  <p className="text-[11px] font-semibold text-white/70 uppercase tracking-wide px-2 mb-1.5">Administración</p>
                   {adminItems.map((item) => {
                     const Icon = item.icon;
                     const active = isActive(item.href);
@@ -117,12 +120,13 @@ export function InstructorMobileNav() {
                       <Link
                         key={item.href}
                         href={item.href}
-                        onClick={() => setOpen(false)}
+                        aria-current={active ? "page" : undefined}
+                    onClick={() => setOpen(false)}
                         className={cn(
-                          "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all",
+                          "flex min-h-11 items-center gap-3 border-l-[3px] px-[9px] rounded-md text-sm font-medium transition-colors",
                           active
-                            ? "bg-sena-green-dark text-white"
-                            : "text-white/70 hover:bg-white/10 hover:text-white"
+                            ? "border-sena-green bg-white/10 text-white font-semibold"
+                            : "border-transparent text-white/80 hover:bg-white/10 hover:text-white"
                         )}
                       >
                         <Icon size={18} className="shrink-0" />
@@ -149,11 +153,25 @@ export function InstructorMobileNav() {
                   <p className="text-[13px] leading-6 text-white/80 truncate">{session?.user?.email}</p>
                 </div>
               </div>
+              <Link
+                href="/instructor/perfil"
+                onClick={() => setOpen(false)}
+                aria-current={isActive("/instructor/perfil") ? "page" : undefined}
+                className={cn(
+                  "mx-3 flex min-h-11 items-center gap-3 border-l-[3px] px-[9px] rounded-md text-sm font-medium",
+                  isActive("/instructor/perfil")
+                    ? "border-sena-green bg-white/10 text-white font-semibold"
+                    : "border-transparent text-white/80 hover:bg-white/10 hover:text-white",
+                )}
+              >
+                <Settings size={18} className="shrink-0" />
+                Mi Perfil
+              </Link>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => signOut({ callbackUrl: "/instructor/login" })}
-                className="mx-3 w-[calc(100%-1.5rem)] h-9 justify-start text-white/70 hover:text-white hover:bg-white/10 text-sm gap-3 px-3 has-[>svg]:px-3"
+                className="mx-3 w-[calc(100%-1.5rem)] h-11 justify-start text-white/80 hover:text-white hover:bg-white/10 text-sm gap-3 px-3 has-[>svg]:px-3"
               >
                 <LogOut size={18} />
                 Cerrar sesión

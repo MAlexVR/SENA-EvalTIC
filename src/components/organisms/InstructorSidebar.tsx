@@ -11,7 +11,6 @@ import {
   BarChart2,
   LogOut,
   UserCog,
-  ChevronRight,
   Settings,
   SlidersHorizontal,
 } from "lucide-react";
@@ -40,11 +39,6 @@ const navItems = [
     href: "/instructor/resultados",
     label: "Resultados",
     icon: BarChart2,
-  },
-  {
-    href: "/instructor/perfil",
-    label: "Mi Perfil",
-    icon: Settings,
   },
 ];
 
@@ -94,7 +88,7 @@ export function InstructorSidebar() {
 
       {/* Main navigation */}
       <nav className="flex-1 px-3 py-4 space-y-1">
-        <p className="text-[10px] font-semibold text-white/70 uppercase tracking-widest px-2 mb-2">
+        <p className="text-[11px] font-semibold text-white/70 uppercase tracking-wide px-2 mb-1.5">
           Menú principal
         </p>
         {navItems.map((item) => {
@@ -104,11 +98,12 @@ export function InstructorSidebar() {
             <Link
               key={item.href}
               href={item.href}
+              aria-current={active ? "page" : undefined}
               className={cn(
-                "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all group",
+                "flex min-h-11 md:min-h-10 items-center gap-3 border-l-[3px] px-[9px] rounded-md text-sm font-medium transition-colors group focus-visible:outline-2 focus-visible:outline-white",
                 active
-                  ? "bg-sena-green-dark text-white shadow-sm"
-                  : "text-white/70 hover:bg-white/10 hover:text-white"
+                  ? "border-sena-green bg-white/10 text-white font-semibold"
+                  : "border-transparent text-white/80 hover:bg-white/10 hover:text-white"
               )}
             >
               <Icon
@@ -119,9 +114,6 @@ export function InstructorSidebar() {
                 )}
               />
               <span className="truncate">{item.label}</span>
-              {active && (
-                <ChevronRight size={14} className="ml-auto text-white/70" />
-              )}
             </Link>
           );
         })}
@@ -130,7 +122,7 @@ export function InstructorSidebar() {
         {session?.user?.isAdmin && (
           <>
             <Separator className="bg-white/10 my-3" />
-            <p className="text-[10px] font-semibold text-white/70 uppercase tracking-widest px-2 mb-2">
+            <p className="text-[11px] font-semibold text-white/70 uppercase tracking-wide px-2 mb-1.5">
               Administración
             </p>
             {adminItems.map((item) => {
@@ -140,11 +132,12 @@ export function InstructorSidebar() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all group",
+                    "flex min-h-11 md:min-h-10 items-center gap-3 border-l-[3px] px-[9px] rounded-md text-sm font-medium transition-colors group focus-visible:outline-2 focus-visible:outline-white",
                     active
-                      ? "bg-sena-green-dark text-white shadow-sm"
-                      : "text-white/70 hover:bg-white/10 hover:text-white"
+                      ? "border-sena-green bg-white/10 text-white font-semibold"
+                      : "border-transparent text-white/80 hover:bg-white/10 hover:text-white"
                   )}
                 >
                   <Icon
@@ -157,9 +150,6 @@ export function InstructorSidebar() {
                     )}
                   />
                   <span className="truncate">{item.label}</span>
-                  {active && (
-                    <ChevronRight size={14} className="ml-auto text-white/70" />
-                  )}
                 </Link>
               );
             })}
@@ -184,11 +174,24 @@ export function InstructorSidebar() {
             </p>
           </div>
         </div>
+        <Link
+          href="/instructor/perfil"
+          aria-current={isActive("/instructor/perfil") ? "page" : undefined}
+          className={cn(
+            "mx-3 flex min-h-11 md:min-h-10 items-center gap-3 border-l-[3px] px-[9px] rounded-md text-sm font-medium focus-visible:outline-2 focus-visible:outline-white",
+            isActive("/instructor/perfil")
+              ? "border-sena-green bg-white/10 text-white font-semibold"
+              : "border-transparent text-white/80 hover:bg-white/10 hover:text-white",
+          )}
+        >
+          <Settings size={18} className="shrink-0" />
+          Mi Perfil
+        </Link>
         <Button
           variant="ghost"
           size="sm"
           onClick={() => signOut({ callbackUrl: "/instructor/login" })}
-          className="mx-3 w-[calc(100%-1.5rem)] h-9 justify-start text-white/70 hover:text-white hover:bg-white/10 text-sm gap-3 px-3 has-[>svg]:px-3"
+          className="mx-3 w-[calc(100%-1.5rem)] h-11 md:h-10 justify-start text-white/80 hover:text-white hover:bg-white/10 text-sm gap-3 px-3 has-[>svg]:px-3"
         >
           <LogOut size={18} />
           Cerrar sesión
