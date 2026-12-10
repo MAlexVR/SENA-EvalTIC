@@ -80,7 +80,7 @@ export function InstructorMobileNav() {
         />
               <div>
                 <p className="text-sm font-bold text-white">EvalTIC</p>
-                <p className="text-[10px] text-white/50">Panel Instructor</p>
+                <p className="text-[10px] text-white/70">Panel Instructor</p>
               </div>
             </div>
 
@@ -97,7 +97,7 @@ export function InstructorMobileNav() {
                     className={cn(
                       "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all",
                       active
-                        ? "bg-sena-green text-white"
+                        ? "bg-sena-green-dark text-white"
                         : "text-white/70 hover:bg-white/10 hover:text-white"
                     )}
                   >
@@ -121,7 +121,7 @@ export function InstructorMobileNav() {
                         className={cn(
                           "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all",
                           active
-                            ? "bg-sena-green text-white"
+                            ? "bg-sena-green-dark text-white"
                             : "text-white/70 hover:bg-white/10 hover:text-white"
                         )}
                       >
@@ -138,7 +138,7 @@ export function InstructorMobileNav() {
             <div className="absolute bottom-0 left-0 right-0 border-t border-white/10 px-4 py-4">
               <div className="flex items-center gap-3 mb-3">
                 <Avatar className="h-8 w-8">
-                  <AvatarFallback className="bg-sena-green text-white text-xs font-bold">
+                  <AvatarFallback className="bg-sena-green-dark text-white text-xs font-bold">
                     {initials}
                   </AvatarFallback>
                 </Avatar>
@@ -165,7 +165,7 @@ export function InstructorMobileNav() {
           <span className="text-sm font-bold">EvalTIC</span>
           {currentItem && (
             <>
-              <span className="text-white/30">/</span>
+              <span className="text-white/70">/</span>
               <span className="text-sm text-white/70">{currentItem.label}</span>
             </>
           )}
@@ -173,7 +173,7 @@ export function InstructorMobileNav() {
       </div>
 
       <Avatar className="h-8 w-8">
-        <AvatarFallback className="bg-sena-green text-white text-xs font-bold">
+        <AvatarFallback className="bg-sena-green-dark text-white text-xs font-bold">
           {initials}
         </AvatarFallback>
       </Avatar>

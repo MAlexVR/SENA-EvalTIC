@@ -65,7 +65,7 @@ function SortableOrdenamientoItem({
         {...attributes}
         {...listeners}
         type="button"
-        className="text-sena-gray-dark/30 hover:text-sena-gray-dark/60 cursor-grab active:cursor-grabbing shrink-0"
+        className="text-sena-gray-dark/70 hover:text-sena-gray-dark/70 cursor-grab active:cursor-grabbing shrink-0"
         aria-label="Arrastrar para reordenar"
       >
         <GripVertical size={18} />

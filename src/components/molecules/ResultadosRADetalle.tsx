@@ -13,7 +13,7 @@ export function ResultadosRADetalle({ valor }: { valor: unknown }) {
           title={ra.nombre}
           className={cn(
             "text-[10px] font-semibold whitespace-nowrap",
-            ra.aprobado ? "text-sena-green" : "text-red-500",
+            ra.aprobado ? "text-sena-green-dark" : "text-red-500",
           )}
         >
           {ra.codigo}: {textoResultadoRA(ra)}

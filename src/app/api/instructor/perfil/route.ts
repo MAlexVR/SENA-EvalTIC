@@ -3,6 +3,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireInstructor } from "@/lib/auth-utils";
 import { encryptValue, safeDecrypt } from "@/lib/crypto";
+import { destinoImagenes } from "@/lib/almacenamiento";
+import { bytesUsados, cuotaImagenesMB, directorioImagenes } from "@/lib/imagenes";
 
 const perfilPutSchema = z.object({
   emailNotificaciones: z.boolean().optional(),
@@ -10,6 +12,7 @@ const perfilPutSchema = z.object({
   cloudinaryCloudName: z.string().max(200).optional(),
   cloudinaryApiKey: z.string().max(200).optional(),
   cloudinaryApiSecret: z.string().max(200).optional(),
+  destinoImagenes: z.enum(["cloudinary", "local"]).optional(),
 });
 
 export async function GET() {
@@ -27,6 +30,8 @@ export async function GET() {
         cloudinaryCloudName: true,
         cloudinaryApiKey: true,
         cloudinaryApiSecret: true,
+        destinoImagenes: true,
+        cuotaImagenesMB: true,
       },
     });
 
@@ -52,6 +57,16 @@ export async function GET() {
         ? `${"*".repeat(Math.max(0, instructor.cloudinaryApiKey.length - 4))}${instructor.cloudinaryApiKey.slice(-4)}`
         : null,
       tieneCloudinary: !!instructor.cloudinaryApiSecret,
+      almacenamiento: {
+        destino: destinoImagenes(
+          instructor.destinoImagenes,
+          !!(instructor.cloudinaryCloudName && instructor.cloudinaryApiKey && instructor.cloudinaryApiSecret),
+          !!directorioImagenes(),
+        ),
+        local: !!directorioImagenes(),
+        usadoBytes: await bytesUsados(id),
+        cuotaMB: await cuotaImagenesMB(instructor.cuotaImagenesMB),
+      },
     });
   } catch {
     return NextResponse.json({ error: "Error al obtener el perfil" }, { status: 500 });
@@ -72,7 +87,7 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    const { emailNotificaciones, resendApiKey, cloudinaryCloudName, cloudinaryApiKey, cloudinaryApiSecret } = parsed.data;
+    const { emailNotificaciones, resendApiKey, cloudinaryCloudName, cloudinaryApiKey, cloudinaryApiSecret, destinoImagenes: destino } = parsed.data;
     const data: Record<string, unknown> = {};
 
     if (typeof emailNotificaciones === "boolean") {
@@ -111,6 +126,10 @@ export async function PUT(req: NextRequest) {
           : cloudinaryApiSecret.trim();
       }
       // Si contiene asteriscos es la versión enmascarada — no sobreescribir
+    }
+
+    if (destino) {
+      data.destinoImagenes = destino;
     }
 
     const updated = await prisma.instructor.update({

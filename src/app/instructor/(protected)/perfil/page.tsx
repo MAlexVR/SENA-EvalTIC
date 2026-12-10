@@ -1,13 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { PageHeader } from "@/components/molecules/PageHeader";
+import { SettingsSection } from "@/components/molecules/SettingsSection";
+import { MB, type Destino } from "@/lib/almacenamiento";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,10 +15,7 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
-  Image,
   Loader2,
-  Mail,
-  User,
 } from "lucide-react";
 
 interface PerfilData {
@@ -33,6 +27,12 @@ interface PerfilData {
   cloudinaryCloudName: string | null;
   cloudinaryApiKey: string | null;
   tieneCloudinary: boolean;
+  almacenamiento?: {
+    destino: Destino | null;
+    local: boolean;
+    usadoBytes: number;
+    cuotaMB: number;
+  };
 }
 
 export default function PerfilPage() {
@@ -111,6 +111,8 @@ export default function PerfilPage() {
       setCloudinaryApiKey(updated.cloudinaryApiKey ?? "");
       setCloudinaryApiSecret("");
       setCloudinarySaveStatus("success");
+      const actual = await fetch("/api/instructor/perfil").then((r) => r.json()).catch(() => null);
+      if (actual) setPerfil(actual);
     } else {
       setCloudinarySaveStatus("error");
     }
@@ -125,58 +127,64 @@ export default function PerfilPage() {
     );
   }
 
+  const elegirDestino = async (destinoImagenes: Destino) => {
+    const res = await fetch("/api/instructor/perfil", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ destinoImagenes }),
+    });
+    if (!res.ok) {
+      setCloudinarySaveStatus("error");
+      return;
+    }
+    setPerfil((prev) =>
+      prev?.almacenamiento
+        ? { ...prev, almacenamiento: { ...prev.almacenamiento, destino: destinoImagenes } }
+        : prev,
+    );
+  };
+
+  const almacen = perfil?.almacenamiento;
+  const usadoMB = (almacen?.usadoBytes ?? 0) / MB;
+
   const showWarning = emailNotificaciones && !perfil?.tieneApiKey && !apiKey.trim();
 
   return (
-    <div className="space-y-6 max-w-2xl">
+    <div className="space-y-6">
+      <PageHeader title="Mi Perfil" description="Tu cuenta, los avisos por correo y las imágenes de tus preguntas." />
+
       <div>
-        <h1 className="text-2xl font-black text-sena-blue">Mi Perfil</h1>
-        <p className="text-sm text-sena-gray-dark/60 mt-0.5">
-          Configuración de tu cuenta y notificaciones por correo.
-        </p>
-      </div>
+        <SettingsSection title="Datos de la cuenta" description="Solo el administrador puede cambiarlos.">
+          <dl className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <dt className="text-xs text-sena-gray-dark/70">Nombre</dt>
+              <dd className="mt-0.5 text-sm font-semibold text-sena-blue break-words">{perfil?.nombre}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-sena-gray-dark/70">Correo institucional</dt>
+              <dd className="mt-0.5 text-sm font-semibold text-sena-blue break-all">{perfil?.email}</dd>
+            </div>
+          </dl>
+        </SettingsSection>
 
-      {/* Account info */}
-      <Card className="shadow-sm border-sena-gray-dark/10">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sena-blue flex items-center gap-2 text-base">
-            <User size={16} className="text-sena-green" />
-            Datos de la cuenta
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div>
-            <Label className="text-xs text-sena-gray-dark/60">Nombre</Label>
-            <p className="text-sm font-semibold text-sena-blue mt-0.5">{perfil?.nombre}</p>
-          </div>
-          <div>
-            <Label className="text-xs text-sena-gray-dark/60">Correo institucional</Label>
-            <p className="text-sm font-semibold text-sena-blue mt-0.5">{perfil?.email}</p>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Email notifications */}
-      <Card className="shadow-sm border-sena-gray-dark/10">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sena-blue flex items-center gap-2 text-base">
-            <Mail size={16} className="text-sena-green" />
-            Notificaciones de resultados
-          </CardTitle>
-          <CardDescription className="text-xs">
-            Cuando un aprendiz complete una evaluación, recibirás sus resultados en tu
-            correo institucional.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-5">
+        <SettingsSection
+          title="Avisos de resultados"
+          description={
+            <>
+              <p>Cuando un aprendiz envía una evaluación tuya, te llega un correo con su nota. A los aprendices no se les envía nada.</p>
+              <p className="mt-2">Resend es el servicio que entrega el correo, y la API Key es la clave que le permite a EvalTIC enviarlo con tu cuenta.</p>
+            </>
+          }
+        >
+          <div className="max-w-2xl space-y-5">
           {/* Toggle */}
           <div className="flex items-center justify-between">
             <div>
               <Label htmlFor="email-toggle" className="text-sm font-medium text-sena-blue">
-                Recibir notificaciones por correo
+                Recibir avisos por correo
               </Label>
-              <p className="text-xs text-sena-gray-dark/60 mt-0.5">
-                Requiere una API Key de Resend activa
+              <p className="text-xs text-sena-gray-dark/70 mt-0.5">
+                Necesita la API Key de abajo
               </p>
             </div>
             <Switch
@@ -203,13 +211,14 @@ export default function PerfilPage() {
               <button
                 type="button"
                 onClick={() => setShowKey((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-sena-gray-dark/40 hover:text-sena-blue transition-colors"
+                aria-label={showKey ? "Ocultar la clave" : "Mostrar la clave"}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-sena-gray-dark/70 hover:text-sena-blue transition-colors"
               >
                 {showKey ? <EyeOff size={15} /> : <Eye size={15} />}
               </button>
             </div>
-            <p className="text-[11px] text-sena-gray-dark/50">
-              Crea una cuenta gratuita en{" "}
+            <p className="text-[11px] text-sena-gray-dark/70">
+              Crea una cuenta en{" "}
               <a
                 href="https://resend.com"
                 target="_blank"
@@ -220,7 +229,7 @@ export default function PerfilPage() {
               </a>
               , ve a{" "}
               <span className="font-mono bg-sena-gray-light px-1 rounded">API Keys</span> y genera
-              una nueva clave. El plan gratuito incluye 3 000 correos/mes.
+              una clave nueva.
             </p>
           </div>
 
@@ -229,7 +238,7 @@ export default function PerfilPage() {
             <Alert variant="destructive" className="py-2.5">
               <AlertCircle className="h-4 w-4" />
               <AlertDescription className="text-xs">
-                Activaste las notificaciones pero no has ingresado una API Key. Los correos{" "}
+                Activaste los avisos pero falta la API Key. Los correos{" "}
                 <strong>no se enviarán</strong> hasta que configures una clave válida.
               </AlertDescription>
             </Alert>
@@ -238,8 +247,8 @@ export default function PerfilPage() {
           {/* Save status */}
           {saveStatus === "success" && (
             <Alert className="py-2.5 border-sena-green/30 bg-sena-green/5">
-              <CheckCircle2 className="h-4 w-4 text-sena-green" />
-              <AlertDescription className="text-xs text-sena-green font-medium">
+              <CheckCircle2 className="h-4 w-4 text-sena-green-dark" />
+              <AlertDescription className="text-xs text-sena-green-dark font-medium">
                 Configuración guardada correctamente.
               </AlertDescription>
             </Alert>
@@ -256,27 +265,73 @@ export default function PerfilPage() {
           <Button
             onClick={handleSave}
             disabled={saving}
-            className="bg-sena-green hover:bg-sena-green-dark text-white font-bold gap-2"
+            className="bg-sena-green-dark hover:bg-sena-green-dark/90 text-white font-bold gap-2"
           >
             {saving && <Loader2 className="w-4 h-4 animate-spin" />}
-            {saving ? "Guardando..." : "Guardar configuración"}
+            {saving ? "Guardando..." : "Guardar"}
           </Button>
-        </CardContent>
-      </Card>
+          </div>
+        </SettingsSection>
 
-      {/* Cloudinary integration */}
-      <Card className="shadow-sm border-sena-gray-dark/10">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sena-blue flex items-center gap-2 text-base">
-            <Image size={16} className="text-sena-green" />
-            Integración Cloudinary
-          </CardTitle>
-          <CardDescription className="text-xs">
-            Configura tu cuenta de Cloudinary para subir imágenes en preguntas tipo punto activo
-            (hotspot).
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+        <SettingsSection
+          title="Imágenes de las preguntas"
+          description={
+            <p>Se usan en las preguntas de punto activo. Ejemplo: subes el diagrama de una red y el aprendiz debe hacer clic sobre el router.</p>
+          }
+        >
+          <div className="space-y-5">
+            {almacen && (
+              <div className="space-y-3 text-sm">
+                <p>
+                  Las imágenes nuevas se guardan en{" "}
+                  <strong>
+                    {almacen.destino === "cloudinary"
+                      ? "tu cuenta de Cloudinary"
+                      : almacen.destino === "local"
+                        ? "el servidor de EvalTIC"
+                        : "ningún sitio todavía: configura Cloudinary abajo"}
+                  </strong>
+                  . Las que ya están en tus preguntas no se mueven.
+                </p>
+                {almacen.local && perfil?.tieneCloudinary && (
+                  <fieldset className="flex flex-wrap gap-4">
+                    <legend className="sr-only">Dónde guardar las imágenes nuevas</legend>
+                    {(["cloudinary", "local"] as const).map((d) => (
+                      <label key={d} className="flex items-center gap-2">
+                        <input
+                          type="radio"
+                          name="destino"
+                          checked={almacen.destino === d}
+                          onChange={() => elegirDestino(d)}
+                          className="accent-sena-green-dark"
+                        />
+                        {d === "cloudinary" ? "Cloudinary" : "Servidor de EvalTIC"}
+                      </label>
+                    ))}
+                  </fieldset>
+                )}
+                {almacen.local && (
+                  <div className="max-w-md space-y-1">
+                    <div className="flex justify-between text-xs tabular-nums">
+                      <span>Tu espacio en el servidor</span>
+                      <span>{usadoMB.toFixed(1).replace(".", ",")} de {almacen.cuotaMB} MB</span>
+                    </div>
+                    <Progress
+                      value={almacen.cuotaMB ? Math.min(100, (usadoMB / almacen.cuotaMB) * 100) : 100}
+                      aria-label="Espacio usado"
+                      className="h-2 bg-sena-gray-light [&>div]:bg-sena-green-dark"
+                    />
+                    <p className="text-xs text-sena-gray-dark/70">
+                      Cada imagen se convierte a WebP con un máximo de 1920 píxeles por lado. Para ampliar el espacio, pídelo al administrador.
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="space-y-4 border-t border-sena-gray-dark/10 pt-4">
+              <h3 className="text-sm font-semibold text-sena-blue">Tu cuenta de Cloudinary (opcional)</h3>
+              <div className="grid gap-4 xl:grid-cols-3">
           {/* Cloud Name */}
           <div className="space-y-1.5">
             <Label htmlFor="cloud-name" className="text-sm font-medium text-sena-blue">
@@ -324,12 +379,13 @@ export default function PerfilPage() {
               <button
                 type="button"
                 onClick={() => setShowCloudinarySecret((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-sena-gray-dark/40 hover:text-sena-blue transition-colors"
+                aria-label={showCloudinarySecret ? "Ocultar el secreto" : "Mostrar el secreto"}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-sena-gray-dark/70 hover:text-sena-blue transition-colors"
               >
                 {showCloudinarySecret ? <EyeOff size={15} /> : <Eye size={15} />}
               </button>
             </div>
-            <p className="text-[11px] text-sena-gray-dark/50">
+            <p className="text-[11px] text-sena-gray-dark/70">
               Encuentra estas credenciales en{" "}
               <a
                 href="https://cloudinary.com/console"
@@ -339,20 +395,20 @@ export default function PerfilPage() {
               >
                 cloudinary.com/console
               </a>
-              . El plan gratuito incluye 25 GB de almacenamiento y 25 créditos de transformación al
-              mes.
+              .
             </p>
           </div>
 
+              </div>
           {/* Status badge */}
           <div className="flex items-center gap-2">
             {perfil?.tieneCloudinary ? (
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-sena-green">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-sena-green-dark">
                 <CheckCircle2 size={13} />
                 Cloudinary configurado
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-sena-gray-dark/50">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-sena-gray-dark/70">
                 <AlertCircle size={13} />
                 Sin configurar
               </span>
@@ -362,8 +418,8 @@ export default function PerfilPage() {
           {/* Save status */}
           {cloudinarySaveStatus === "success" && (
             <Alert className="py-2.5 border-sena-green/30 bg-sena-green/5">
-              <CheckCircle2 className="h-4 w-4 text-sena-green" />
-              <AlertDescription className="text-xs text-sena-green font-medium">
+              <CheckCircle2 className="h-4 w-4 text-sena-green-dark" />
+              <AlertDescription className="text-xs text-sena-green-dark font-medium">
                 Configuración de Cloudinary guardada correctamente.
               </AlertDescription>
             </Alert>
@@ -380,13 +436,15 @@ export default function PerfilPage() {
           <Button
             onClick={handleCloudinarySave}
             disabled={cloudinarySaving}
-            className="bg-sena-green hover:bg-sena-green-dark text-white font-bold gap-2"
+            className="bg-sena-green-dark hover:bg-sena-green-dark/90 text-white font-bold gap-2"
           >
             {cloudinarySaving && <Loader2 className="w-4 h-4 animate-spin" />}
-            {cloudinarySaving ? "Guardando..." : "Guardar configuración"}
+            {cloudinarySaving ? "Guardando..." : "Guardar"}
           </Button>
-        </CardContent>
-      </Card>
+            </div>
+          </div>
+        </SettingsSection>
+      </div>
     </div>
   );
 }

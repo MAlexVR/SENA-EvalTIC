@@ -42,12 +42,12 @@ function getEstadoBadge(activa: boolean, fechaInicio: string | null, fechaFin: s
     if (fechaFin && new Date(fechaFin) < now) {
       return <Badge className="bg-amber-50 text-amber-700 border-amber-200 border">Vencida</Badge>;
     }
-    return <Badge className="bg-sena-green/10 text-sena-green border-sena-green/30 border font-semibold">Activa</Badge>;
+    return <Badge className="bg-sena-green/10 text-sena-green-dark border-sena-green/30 border font-semibold">Activa</Badge>;
   }
   if (fechaInicio && new Date(fechaInicio) > now) {
     return <Badge className="bg-blue-50 text-blue-700 border-blue-200 border">Programada</Badge>;
   }
-  return <Badge variant="secondary" className="text-sena-gray-dark/60">Inactiva</Badge>;
+  return <Badge variant="secondary" className="text-sena-gray-dark/70">Inactiva</Badge>;
 }
 
 export function EvaluacionesTable({ evaluaciones }: EvaluacionesTableProps) {
@@ -103,7 +103,7 @@ export function EvaluacionesTable({ evaluaciones }: EvaluacionesTableProps) {
 
   if (evaluaciones.length === 0) {
     return (
-      <div className="text-center py-16 text-sena-gray-dark/50">
+      <div className="text-center py-16 text-sena-gray-dark/70">
         <p className="font-semibold">No hay evaluaciones registradas.</p>
         <p className="text-sm mt-1">Crea la primera usando el botón "Nueva Evaluación".</p>
       </div>
@@ -137,7 +137,7 @@ export function EvaluacionesTable({ evaluaciones }: EvaluacionesTableProps) {
                 <div>
                   <p className="font-semibold text-sena-blue text-sm">{ev.nombre}</p>
                   {(ev.fechaInicio || ev.fechaFin) && (
-                    <p className="text-[11px] text-sena-gray-dark/50 mt-0.5">
+                    <p className="text-[11px] text-sena-gray-dark/70 mt-0.5">
                       {ev.fechaInicio
                         ? new Date(ev.fechaInicio).toLocaleDateString("es-CO")
                         : "—"}
@@ -156,13 +156,13 @@ export function EvaluacionesTable({ evaluaciones }: EvaluacionesTableProps) {
               </TableCell>
               <TableCell className="text-center">
                 <span className="inline-flex items-center gap-1 text-sm font-bold text-sena-blue">
-                  <Users2 size={14} className="text-sena-green" />
+                  <Users2 size={14} className="text-sena-green-dark" />
                   {ev._count.asignaciones}
                 </span>
               </TableCell>
               <TableCell className="text-center">
                 <span className="inline-flex items-center gap-1 text-sm font-bold text-sena-blue">
-                  <BarChart2 size={14} className="text-sena-green" />
+                  <BarChart2 size={14} className="text-sena-green-dark" />
                   {ev._count.resultados}
                 </span>
               </TableCell>
@@ -175,7 +175,7 @@ export function EvaluacionesTable({ evaluaciones }: EvaluacionesTableProps) {
                   disabled={toggling === ev.id}
                   onCheckedChange={() => handleToggle(ev.id)}
                   title={ev.activa ? "Desactivar evaluación" : "Activar evaluación"}
-                  className="data-[state=checked]:bg-sena-green"
+                  className="data-[state=checked]:bg-sena-green-dark"
                 />
               </TableCell>
               <TableCell className="text-right">
@@ -196,7 +196,7 @@ export function EvaluacionesTable({ evaluaciones }: EvaluacionesTableProps) {
                   </Button>
                   {/* Edit questions */}
                   <Link href={`/instructor/evaluaciones/${ev.id}/preguntas`}>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-sena-green hover:bg-sena-green/5" title="Editar preguntas">
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-sena-green-dark hover:bg-sena-green/5" title="Editar preguntas">
                       <ListChecks size={15} />
                     </Button>
                   </Link>

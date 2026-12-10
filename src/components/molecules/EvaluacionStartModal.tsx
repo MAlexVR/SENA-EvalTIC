@@ -55,7 +55,7 @@ export function EvaluacionStartModal({
           )}
           {/* Competencia */}
           <div className="flex gap-3 items-start bg-sena-gray-light/50 rounded-lg p-3">
-            <Target className="w-5 h-5 text-sena-green shrink-0 mt-0.5" />
+            <Target className="w-5 h-5 text-sena-green-dark shrink-0 mt-0.5" />
             <div className="text-sm">
               <p className="font-bold text-sena-blue">
                 Competencia ({competencia.codigo})
@@ -67,7 +67,7 @@ export function EvaluacionStartModal({
           {/* Resultados de Aprendizaje */}
           {aprendizajes.map((ra) => (
             <div key={ra.codigo} className="flex gap-3 items-start bg-sena-gray-light/50 rounded-lg p-3">
-              <BookOpen className="w-5 h-5 text-sena-green shrink-0 mt-0.5" />
+              <BookOpen className="w-5 h-5 text-sena-green-dark shrink-0 mt-0.5" />
               <div className="text-sm">
                 <p className="font-bold text-sena-blue">
                   Resultado de Aprendizaje ({ra.codigo})

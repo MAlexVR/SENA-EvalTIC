@@ -122,7 +122,7 @@ export function QuestionRenderer({ vista }: QuestionRendererProps = {}) {
   return (
     <div className="space-y-4 animate-fadeIn">
       <div className="flex flex-col gap-2">
-        <span className="text-sm font-semibold text-sena-green uppercase tracking-wider">
+        <span className="text-sm font-semibold text-sena-green-dark uppercase tracking-wider">
           {vista
             ? "Así la ve el aprendiz"
             : `Pregunta ${preguntaActualIndex + 1} de ${preguntasSeleccionadas.length}`}
@@ -159,7 +159,7 @@ export function QuestionRenderer({ vista }: QuestionRendererProps = {}) {
                 <RadioGroupItem
                   value={opcion.id}
                   id={opcion.id}
-                  className="mt-1 md:mt-0 text-sena-green border-sena-gray-dark/40"
+                  className="mt-1 md:mt-0 text-sena-green-dark border-sena-gray-dark/40"
                 />
                 <span className="text-base font-normal text-sena-blue leading-relaxed">
                   <Markdown texto={opcion.texto} />
@@ -191,7 +191,7 @@ export function QuestionRenderer({ vista }: QuestionRendererProps = {}) {
                     onCheckedChange={(checked) =>
                       handleSeleccionMultiple(opcion.id, checked as boolean)
                     }
-                    className="mt-1 md:mt-0 data-[state=checked]:bg-sena-green data-[state=checked]:text-white border-sena-gray-dark/40"
+                    className="mt-1 md:mt-0 data-[state=checked]:bg-sena-green-dark data-[state=checked]:text-white border-sena-gray-dark/40"
                   />
                   <span className="text-base font-normal text-sena-blue leading-relaxed">
                     <Markdown texto={opcion.texto} />
@@ -214,7 +214,7 @@ export function QuestionRenderer({ vista }: QuestionRendererProps = {}) {
                   onClick={() => handleVerdaderoFalso(valor)}
                   className={`flex-1 py-5 rounded-xl border-2 text-lg font-bold transition-all cursor-pointer ${
                     isSelected
-                      ? "border-sena-green bg-sena-green text-white shadow-md"
+                      ? "border-sena-green bg-sena-green-dark text-white shadow-md"
                       : "border-sena-gray-dark/20 bg-white text-sena-blue hover:border-sena-green hover:bg-sena-green/5"
                   }`}
                 >
@@ -264,7 +264,7 @@ export function QuestionRenderer({ vista }: QuestionRendererProps = {}) {
                 <Markdown texto={instruccion} />
               </p>
             )}
-            <p className="text-xs text-sena-gray-dark/50">
+            <p className="text-xs text-sena-gray-dark/70">
               Arrastra los elementos para ordenarlos correctamente.
             </p>
             <OrdenamientoRenderer
@@ -282,7 +282,7 @@ export function QuestionRenderer({ vista }: QuestionRendererProps = {}) {
                 <Markdown texto={instruccion} />
               </p>
             )}
-            <p className="text-xs text-sena-gray-dark/50">
+            <p className="text-xs text-sena-gray-dark/70">
               Escribe o elige la palabra de cada espacio.
             </p>
             <CompletarRenderer
@@ -301,7 +301,7 @@ export function QuestionRenderer({ vista }: QuestionRendererProps = {}) {
                 <Markdown texto={instruccion} />
               </p>
             )}
-            <p className="text-xs text-sena-gray-dark/50">
+            <p className="text-xs text-sena-gray-dark/70">
               Asigna cada elemento a la categoría que corresponde.
             </p>
             <ClasificacionRenderer
@@ -321,7 +321,7 @@ export function QuestionRenderer({ vista }: QuestionRendererProps = {}) {
                 <Markdown texto={instruccion} />
               </p>
             )}
-            <p className="text-xs text-sena-gray-dark/50">
+            <p className="text-xs text-sena-gray-dark/70">
               Haz clic sobre la imagen para marcar tu respuesta.
             </p>
             <HotspotRenderer

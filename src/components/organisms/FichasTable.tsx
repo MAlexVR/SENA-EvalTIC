@@ -104,7 +104,7 @@ export function FichasTable({ fichas, evaluaciones }: FichasTableProps) {
 
   if (fichas.length === 0) {
     return (
-      <div className="text-center py-16 text-sena-gray-dark/50">
+      <div className="text-center py-16 text-sena-gray-dark/70">
         <p className="font-semibold">No hay fichas registradas.</p>
         <p className="text-sm mt-1">Crea una ficha y asígnala a una evaluación.</p>
       </div>
@@ -177,7 +177,7 @@ export function FichasTable({ fichas, evaluaciones }: FichasTableProps) {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8 text-sena-green hover:bg-sena-green/5"
+                          className="h-8 w-8 text-sena-green-dark hover:bg-sena-green/5"
                         >
                           <Users size={15} />
                         </Button>
@@ -285,7 +285,7 @@ export function FichasTable({ fichas, evaluaciones }: FichasTableProps) {
                 !editForm.numero.trim() ||
                 !editForm.programa.trim()
               }
-              className="bg-sena-green hover:bg-sena-green-dark text-white font-bold gap-2"
+              className="bg-sena-green-dark hover:bg-sena-green-dark/90 text-white font-bold gap-2"
             >
               {saving && <Loader2 size={14} className="animate-spin" />}
               {saving ? "Guardando..." : "Guardar cambios"}

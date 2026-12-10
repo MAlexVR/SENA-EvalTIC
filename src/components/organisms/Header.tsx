@@ -16,7 +16,7 @@ export function Header() {
   const [showAbout, setShowAbout] = useState(false);
 
   return (
-    <header className="w-full bg-sena-green text-sena-white py-3 px-4 md:px-8 border-b-4 border-sena-blue shadow-sm sticky top-0 z-50 transition-all">
+    <header className="w-full bg-sena-green-dark text-sena-white py-3 px-4 md:px-8 border-b-4 border-sena-blue shadow-sm sticky top-0 z-50 transition-all">
       <div className="max-w-7xl mx-auto flex flex-row items-center justify-between gap-4">
         {/* Logo and Title (Left) */}
         <div className="flex items-center gap-3 md:gap-4 flex-shrink min-w-0">
@@ -95,7 +95,7 @@ export function Header() {
 
       {/* Mobile Menu Dropdown */}
       {mobileMenuOpen && (
-        <div className="md:hidden bg-sena-green border-t border-sena-white/20 mt-3 pt-2 animate-in slide-in-from-top-2">
+        <div className="md:hidden bg-sena-green-dark border-t border-sena-white/20 mt-3 pt-2 animate-in slide-in-from-top-2">
           <div className="space-y-1">
             <button
               onClick={() => {

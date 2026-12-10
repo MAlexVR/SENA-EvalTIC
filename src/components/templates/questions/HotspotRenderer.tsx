@@ -18,7 +18,7 @@ export function HotspotRenderer({ imagen, imagenAlt, click, onChange }: HotspotR
   if (!imagen) {
     return (
       <div className="flex items-center justify-center h-40 rounded-lg border-2 border-dashed border-sena-gray-dark/20 bg-sena-gray-light/30">
-        <p className="text-sm text-sena-gray-dark/50 italic">Imagen no disponible</p>
+        <p className="text-sm text-sena-gray-dark/70 italic">Imagen no disponible</p>
       </div>
     );
   }
@@ -56,11 +56,11 @@ export function HotspotRenderer({ imagen, imagenAlt, click, onChange }: HotspotR
         )}
       </div>
       {click ? (
-        <p className="text-xs text-sena-gray-dark/60">
+        <p className="text-xs text-sena-gray-dark/70">
           Marcaste ({click.x.toFixed(1)}%, {click.y.toFixed(1)}%) — Haz clic en otro punto para cambiar.
         </p>
       ) : (
-        <p className="text-xs text-sena-gray-dark/50 italic">
+        <p className="text-xs text-sena-gray-dark/70 italic">
           Haz clic sobre la imagen para marcar tu respuesta.
         </p>
       )}

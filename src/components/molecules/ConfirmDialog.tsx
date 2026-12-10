@@ -46,7 +46,7 @@ export function ConfirmDialog({
             className={
               variant === "destructive"
                 ? "bg-red-500 hover:bg-red-600 text-white"
-                : "bg-sena-green hover:bg-sena-green-dark text-white"
+                : "bg-sena-green-dark hover:bg-sena-green-dark/90 text-white"
             }
           >
             {confirmLabel}

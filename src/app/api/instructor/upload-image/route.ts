@@ -3,6 +3,13 @@ import { v2 as cloudinary } from "cloudinary";
 import { prisma } from "@/lib/prisma";
 import { requireInstructor } from "@/lib/auth-utils";
 import { safeDecrypt } from "@/lib/crypto";
+import { destinoImagenes } from "@/lib/almacenamiento";
+import {
+  CuotaSuperada,
+  ImagenInvalida,
+  directorioImagenes,
+  guardarImagenLocal,
+} from "@/lib/imagenes";
 
 export async function POST(req: NextRequest) {
   try {
@@ -15,28 +22,22 @@ export async function POST(req: NextRequest) {
         cloudinaryCloudName: true,
         cloudinaryApiKey: true,
         cloudinaryApiSecret: true,
+        destinoImagenes: true,
+        cuotaImagenesMB: true,
       },
     });
 
-    if (
-      !instructor ||
-      !instructor.cloudinaryCloudName ||
-      !instructor.cloudinaryApiKey ||
-      !instructor.cloudinaryApiSecret
-    ) {
+    const destino = destinoImagenes(
+      instructor?.destinoImagenes,
+      !!(instructor?.cloudinaryCloudName && instructor.cloudinaryApiKey && instructor.cloudinaryApiSecret),
+      !!directorioImagenes(),
+    );
+    if (!instructor || !destino) {
       return NextResponse.json(
         { error: "Cloudinary no configurado" },
         { status: 400 },
       );
     }
-
-    const apiSecret = safeDecrypt(instructor.cloudinaryApiSecret);
-
-    cloudinary.config({
-      cloud_name: instructor.cloudinaryCloudName,
-      api_key: instructor.cloudinaryApiKey,
-      api_secret: apiSecret,
-    });
 
     const formData = await req.formData();
     const file = formData.get("file") as File | null;
@@ -65,6 +66,18 @@ export async function POST(req: NextRequest) {
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
+    if (destino === "local") {
+      return NextResponse.json({
+        url: await guardarImagenLocal(id, buffer, instructor.cuotaImagenesMB),
+      });
+    }
+
+    cloudinary.config({
+      cloud_name: instructor.cloudinaryCloudName!,
+      api_key: instructor.cloudinaryApiKey!,
+      api_secret: safeDecrypt(instructor.cloudinaryApiSecret!),
+    });
+
     const result = await new Promise<{ secure_url: string }>((resolve, reject) => {
       cloudinary.uploader
         .upload_stream(
@@ -79,6 +92,12 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ url: result.secure_url });
   } catch (err) {
+    if (err instanceof ImagenInvalida) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
+    }
+    if (err instanceof CuotaSuperada) {
+      return NextResponse.json({ error: err.message }, { status: 413 });
+    }
     const message = err instanceof Error ? err.message : "Error al subir la imagen";
     return NextResponse.json({ error: message }, { status: 500 });
   }

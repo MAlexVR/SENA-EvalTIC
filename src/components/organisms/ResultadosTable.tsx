@@ -69,7 +69,7 @@ export function ResultadosTable({ resultados, page, totalPages, total }: Resulta
 
   if (resultados.length === 0) {
     return (
-      <div className="text-center py-16 text-sena-gray-dark/50">
+      <div className="text-center py-16 text-sena-gray-dark/70">
         <p className="font-semibold">No hay resultados para mostrar.</p>
         <p className="text-sm mt-1">
           Aparecen cuando los aprendices envían una evaluación. Si usas filtros, prueba a limpiarlos.
@@ -103,7 +103,7 @@ export function ResultadosTable({ resultados, page, totalPages, total }: Resulta
           <TableBody>
             {resultados.map((r) => (
               <TableRow key={r.id} className="hover:bg-sena-gray-light/30">
-                <TableCell className="text-xs text-sena-gray-dark/60 whitespace-normal min-w-[96px]">
+                <TableCell className="text-xs text-sena-gray-dark/70 whitespace-normal min-w-[96px]">
                   {new Date(r.presentadoEn).toLocaleDateString("es-CO", {
                     day: "2-digit",
                     month: "short",
@@ -117,7 +117,7 @@ export function ResultadosTable({ resultados, page, totalPages, total }: Resulta
                     <p className="font-semibold text-sena-blue text-sm">
                       {r.nombres} {r.apellidos}
                     </p>
-                    <p className="text-xs text-sena-gray-dark/50">{r.email}</p>
+                    <p className="text-xs text-sena-gray-dark/70">{r.email}</p>
                   </div>
                 </TableCell>
                 <TableCell className="hidden md:table-cell">
@@ -128,7 +128,7 @@ export function ResultadosTable({ resultados, page, totalPages, total }: Resulta
                 <TableCell className="hidden lg:table-cell">
                   <div>
                     <p className="text-sm font-semibold text-sena-blue">{r.ficha.numero}</p>
-                    <p className="text-xs text-sena-gray-dark/50 max-w-[180px] truncate">
+                    <p className="text-xs text-sena-gray-dark/70 max-w-[180px] truncate">
                       {r.ficha.programa}
                     </p>
                   </div>
@@ -138,7 +138,7 @@ export function ResultadosTable({ resultados, page, totalPages, total }: Resulta
                     className={cn(
                       "text-xl font-black",
                       r.puntaje >= 65
-                        ? "text-sena-green"
+                        ? "text-sena-green-dark"
                         : r.puntaje >= 40
                           ? "text-amber-600"
                           : "text-red-500",
@@ -146,7 +146,7 @@ export function ResultadosTable({ resultados, page, totalPages, total }: Resulta
                   >
                     {fmtScore(r.puntaje)}%
                   </span>
-                  <p className="text-[10px] text-sena-gray-dark/50">
+                  <p className="text-[10px] text-sena-gray-dark/70">
                     {fmtScore(r.puntaje / 100 * r.totalPreguntas)}/{r.totalPreguntas}
                   </p>
                   <ResultadosRADetalle valor={r.resultadosRA} />
@@ -164,7 +164,7 @@ export function ResultadosTable({ resultados, page, totalPages, total }: Resulta
                   )}
                 </TableCell>
                 <TableCell className="hidden md:table-cell text-center">
-                  <span className="inline-flex items-center gap-1 text-xs text-sena-gray-dark/60">
+                  <span className="inline-flex items-center gap-1 text-xs text-sena-gray-dark/70">
                     <Clock size={12} />
                     {formatTime(r.tiempoUsado)}
                   </span>
@@ -178,7 +178,7 @@ export function ResultadosTable({ resultados, page, totalPages, total }: Resulta
       {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex items-center justify-between px-1">
-          <p className="text-sm text-sena-gray-dark/60">
+          <p className="text-sm text-sena-gray-dark/70">
             Página {page} de {totalPages} ({total} registros)
           </p>
           <div className="flex gap-2">

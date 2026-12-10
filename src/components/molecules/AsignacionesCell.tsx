@@ -48,9 +48,9 @@ interface Props {
 }
 
 const ESTADOS: Record<EstadoAsignacion, { label: string; className: string }> = {
-  activa: { label: "Activa", className: "bg-sena-green text-white border-transparent" },
-  inactiva: { label: "Inactiva", className: "text-sena-gray-dark/50" },
-  evaluacion_inactiva: { label: "Eval. inactiva", className: "text-sena-gray-dark/50" },
+  activa: { label: "Activa", className: "bg-sena-green-dark text-white border-transparent" },
+  inactiva: { label: "Inactiva", className: "text-sena-gray-dark/70" },
+  evaluacion_inactiva: { label: "Eval. inactiva", className: "text-sena-gray-dark/70" },
   programada: { label: "Programada", className: "border-amber-400 text-amber-600" },
   vencida: { label: "Vencida", className: "border-red-300 text-red-600" },
 };
@@ -117,7 +117,7 @@ export function AsignacionesCell({ fichaId, fichaNumero, asignaciones, evaluacio
   return (
     <div className="space-y-2 min-w-[240px]">
       {asignaciones.length === 0 && (
-        <p className="text-xs text-sena-gray-dark/40">Sin evaluaciones asignadas</p>
+        <p className="text-xs text-sena-gray-dark/70">Sin evaluaciones asignadas</p>
       )}
       {asignaciones.map((a) => {
         const estado = ESTADOS[getEstadoAsignacion(a, a.evaluacion, new Date())];
@@ -131,14 +131,14 @@ export function AsignacionesCell({ fichaId, fichaNumero, asignaciones, evaluacio
                 enviar(`${base}/${a.evaluacion.id}`, "PATCH", { activa })
               }
               title={a.activa ? "Desactivar asignación" : "Activar asignación"}
-              className="data-[state=checked]:bg-sena-green"
+              className="data-[state=checked]:bg-sena-green-dark"
             />
             <div className="flex-1 min-w-0">
               <p className="text-xs font-semibold text-sena-blue max-w-[220px] truncate">
                 {a.evaluacion.nombre}
               </p>
               {(fechaInicio || fechaFin) && (
-                <p className="text-[11px] text-sena-gray-dark/40">
+                <p className="text-[11px] text-sena-gray-dark/70">
                   {formatFecha(fechaInicio, "sin inicio")} – {formatFecha(fechaFin, "sin fin")}
                 </p>
               )}
@@ -187,7 +187,7 @@ export function AsignacionesCell({ fichaId, fichaNumero, asignaciones, evaluacio
         <Button
           variant="ghost"
           size="sm"
-          className="h-7 px-2 gap-1 text-xs text-sena-green"
+          className="h-7 px-2 gap-1 text-xs text-sena-green-dark"
           onClick={() => {
             setError(null);
             setForm({ evaluacionId: null, seleccion: "", fechaInicio: "", fechaFin: "" });
@@ -255,7 +255,7 @@ export function AsignacionesCell({ fichaId, fichaNumero, asignaciones, evaluacio
             <Button
               onClick={guardar}
               disabled={busy || !form?.seleccion}
-              className="bg-sena-green hover:bg-sena-green-dark text-white font-bold gap-2"
+              className="bg-sena-green-dark hover:bg-sena-green-dark/90 text-white font-bold gap-2"
             >
               {busy && <Loader2 size={14} className="animate-spin" />}
               Guardar

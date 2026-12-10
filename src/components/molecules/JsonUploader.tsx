@@ -106,7 +106,7 @@ export function JsonUploader({
             : "border-sena-gray-dark/30 hover:border-sena-green-dark hover:bg-sena-green/5",
         )}
       >
-        <Upload size={22} className="text-sena-gray-dark/60" />
+        <Upload size={22} className="text-sena-gray-dark/70" />
         <span className="text-sm font-semibold text-sena-blue">
           {lectura ? "Elegir otro archivo JSON" : "Arrastra un archivo JSON o haz clic para elegirlo"}
         </span>

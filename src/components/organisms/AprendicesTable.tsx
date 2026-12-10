@@ -235,12 +235,12 @@ export function AprendicesTable({
           <Button
             onClick={() => setAddOpen(true)}
             size="sm"
-            className="bg-sena-green hover:bg-sena-green-dark text-white gap-1"
+            className="bg-sena-green-dark hover:bg-sena-green-dark/90 text-white gap-1"
           >
             <PlusCircle size={14} /> Agregar aprendiz
           </Button>
         </div>
-        <div className="text-center py-12 text-sena-gray-dark/50">
+        <div className="text-center py-12 text-sena-gray-dark/70">
           <p className="font-semibold">No hay aprendices registrados.</p>
           <p className="text-sm mt-1">Importa un listado Excel o agrega aprendices manualmente.</p>
         </div>
@@ -274,7 +274,7 @@ export function AprendicesTable({
           <Button
             onClick={() => setAddOpen(true)}
             size="sm"
-            className="bg-sena-green hover:bg-sena-green-dark text-white gap-1"
+            className="bg-sena-green-dark hover:bg-sena-green-dark/90 text-white gap-1"
           >
             <PlusCircle size={14} /> Agregar aprendiz
           </Button>
@@ -305,24 +305,24 @@ export function AprendicesTable({
                     (deleting === a.id || grantingId === a.id) && "opacity-40 pointer-events-none"
                   )}
                 >
-                  <TableCell className="text-center text-xs text-sena-gray-dark/40 font-mono">
+                  <TableCell className="text-center text-xs text-sena-gray-dark/70 font-mono">
                     {idx + 1}
                   </TableCell>
                   <TableCell>
                     <p className="font-mono font-semibold text-sena-blue">{a.cedula}</p>
-                    <p className="text-xs text-sena-gray-dark/50">{a.tipoDocumento}</p>
+                    <p className="text-xs text-sena-gray-dark/70">{a.tipoDocumento}</p>
                   </TableCell>
                   <TableCell>
                     <p className="font-medium text-sena-gray-dark/90">
                       {a.nombres} {a.apellidos}
                     </p>
                     {a.email && (
-                      <p className="text-xs text-sena-gray-dark/50 truncate max-w-[200px]" title={a.email}>
+                      <p className="text-xs text-sena-gray-dark/70 truncate max-w-[200px]" title={a.email}>
                         🏫 {a.email}
                       </p>
                     )}
                     {a.emailPersonal && (
-                      <p className="text-xs text-sena-gray-dark/40 truncate max-w-[200px]" title={a.emailPersonal}>
+                      <p className="text-xs text-sena-gray-dark/70 truncate max-w-[200px]" title={a.emailPersonal}>
                         📧 {a.emailPersonal}
                       </p>
                     )}
@@ -332,7 +332,7 @@ export function AprendicesTable({
                       variant={intentosAgotados ? "destructive" : "outline"}
                       className={cn(
                         "text-xs font-semibold",
-                        !intentosAgotados && "border-sena-green text-sena-green"
+                        !intentosAgotados && "border-sena-green text-sena-green-dark"
                       )}
                     >
                       {a.intentosUsados}/{a.intentosPermitidos}
@@ -351,17 +351,17 @@ export function AprendicesTable({
                         {estadoRevision(a.ultimoResultado) && (
                           <EstadoRevisionBadge estado={estadoRevision(a.ultimoResultado)!} />
                         )}
-                        <span className="text-xs text-sena-gray-dark/40">
+                        <span className="text-xs text-sena-gray-dark/70">
                           {new Date(a.ultimoResultado.presentadoEn).toLocaleDateString("es-CO")}
                         </span>
                       </div>
                     ) : (
-                      <span className="text-xs text-sena-gray-dark/40">Sin presentar</span>
+                      <span className="text-xs text-sena-gray-dark/70">Sin presentar</span>
                     )}
                   </TableCell>
                   <TableCell className="text-center">
                     {!a.ultimoResultado ? (
-                      <span className="text-xs text-sena-gray-dark/30">—</span>
+                      <span className="text-xs text-sena-gray-dark/70">—</span>
                     ) : (() => {
                       const n = a.ultimoResultado.incidenciasAntiplagio;
                       if (n === 0) return <span className="text-xs text-green-700 font-medium">Normal</span>;
@@ -386,7 +386,7 @@ export function AprendicesTable({
                           variant="ghost"
                           size="icon"
                           title="Descargar informe PDF (último intento)"
-                          className="h-8 w-8 text-sena-green hover:bg-sena-green/10"
+                          className="h-8 w-8 text-sena-green-dark hover:bg-sena-green/10"
                           onClick={() => handleDownloadPDF(a)}
                           disabled={downloadingPdfId === a.id}
                         >
@@ -500,7 +500,7 @@ export function AprendicesTable({
             <Button
               onClick={handleEdit}
               disabled={saving || !editForm.nombres.trim() || !editForm.apellidos.trim()}
-              className="bg-sena-green hover:bg-sena-green-dark text-white font-bold gap-2"
+              className="bg-sena-green-dark hover:bg-sena-green-dark/90 text-white font-bold gap-2"
             >
               {saving && <Loader2 size={14} className="animate-spin" />}
               {saving ? "Guardando..." : "Guardar cambios"}
@@ -593,7 +593,7 @@ function AddDialog({
           <Button
             onClick={onAdd}
             disabled={adding || !form.cedula.trim() || !form.nombres.trim() || !form.apellidos.trim()}
-            className="bg-sena-green hover:bg-sena-green-dark text-white font-bold gap-2"
+            className="bg-sena-green-dark hover:bg-sena-green-dark/90 text-white font-bold gap-2"
           >
             {adding && <Loader2 size={14} className="animate-spin" />}
             {adding ? "Agregando..." : "Agregar"}

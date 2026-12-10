@@ -94,7 +94,7 @@ function Fila({
       <button
         {...attributes}
         {...listeners}
-        className="mt-0.5 shrink-0 cursor-grab text-sena-gray-dark/40 hover:text-sena-gray-dark active:cursor-grabbing"
+        className="mt-0.5 shrink-0 cursor-grab text-sena-gray-dark/70 hover:text-sena-gray-dark active:cursor-grabbing"
         aria-label={`Mover la pregunta ${numero}`}
       >
         <GripVertical size={16} />
@@ -112,7 +112,7 @@ function Fila({
         type="button"
         variant="ghost"
         size="icon"
-        className="h-8 w-8 shrink-0 text-sena-gray-dark/60 hover:bg-red-50 hover:text-red-700"
+        className="h-8 w-8 shrink-0 text-sena-gray-dark/70 hover:bg-red-50 hover:text-red-700"
         onClick={onDelete}
         aria-label={`Eliminar la pregunta ${numero}`}
       >

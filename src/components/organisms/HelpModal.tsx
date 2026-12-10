@@ -22,8 +22,8 @@ export function HelpModal({ open, onOpenChange }: HelpModalProps) {
       >
         <DialogHeader className="px-5 py-4 border-b bg-muted/20 flex-none m-0">
           <DialogTitle className="flex items-center gap-2 text-xl text-sena-blue">
-            <HelpCircle className="w-6 h-6 text-sena-green" />
-            Guía de Referencia
+            <HelpCircle className="w-6 h-6 text-sena-green-dark" />
+            Cómo presentar tu evaluación
           </DialogTitle>
           <DialogDescription
             id="help-modal-description"
@@ -37,37 +37,37 @@ export function HelpModal({ open, onOpenChange }: HelpModalProps) {
           {[
             {
               step: 1,
-              title: "Registro de Aprendiz",
-              desc: "Ingrese su número de ficha y documento y verifique sus datos. Si su ficha tiene varias evaluaciones disponibles, seleccione la que va a presentar.",
+              title: "Consulta tu evaluación",
+              desc: "Elige tu ficha, escribe tu número de documento y revisa tus datos. Si tienes varias evaluaciones disponibles, elige la que vas a presentar.",
             },
             {
               step: 2,
-              title: "Inicio del Temporizador",
-              desc: "Al iniciar, comenzará el contador de tiempo asignado para la prueba de conocimiento.",
+              title: "El tiempo",
+              desc: "Empieza a correr al iniciar y no se detiene, aunque salgas de la pantalla. Si se acaba, se envía lo que hayas respondido.",
             },
             {
               step: 3,
-              title: "Desarrollo de la Prueba",
-              desc: "Responda a las preguntas aleatorias seleccionando la o las opciones de acuerdo al tipo de pregunta (única, múltiple o emparejamiento).",
+              title: "Cómo se responde",
+              desc: "Las preguntas salen al azar y pueden pedir marcar, emparejar, ordenar, clasificar, completar, escribir un número o hacer clic en una imagen. Cada pantalla dice qué hacer.",
             },
             {
               step: 4,
-              title: "Navegación",
-              desc: "Puede moverse entre las instrucciones, las diferentes preguntas y consultar el resumen donde se colorean contestadas/sin contestar.",
+              title: "Avanzar entre preguntas",
+              desc: "El panel numerado muestra cuáles has respondido. Cuando pasas a otra pregunta, no puedes volver a las que ya respondiste.",
             },
             {
               step: 5,
-              title: "Finalización",
-              desc: "Una vez concluya y revise el resumen, haga clic en 'Finalizar' para enviar las respuestas. El sistema emitirá su informe de resultados automáticamente.",
+              title: "Salidas de la evaluación",
+              desc: "Cambiar de pestaña o de aplicación, salir de pantalla completa o presionar Impr Pant cuenta como incidencia. Con demasiadas, tu intento queda marcado para que el instructor lo revise.",
             },
             {
               step: 6,
-              title: "Recepción de Resultados",
-              desc: "Si la evaluación cubre varios resultados de aprendizaje, verá el puntaje de cada uno y para aprobar necesita mínimo 60% en todos. Podrá descargar el comprobante en PDF detallando las respuestas y el resultado global.",
+              title: "Resultados",
+              desc: "Al enviar ves tu nota y puedes descargar el informe en PDF. Con varios resultados de aprendizaje necesitas mínimo 60% en cada uno. No se te envía ningún correo.",
             },
           ].map((item) => (
             <div key={item.step} className="flex gap-3">
-              <div className="shrink-0 w-7 h-7 rounded-sm bg-sena-green text-white text-xs font-bold flex items-center justify-center mt-0.5">
+              <div className="shrink-0 w-7 h-7 rounded-sm bg-sena-green-dark text-white text-xs font-bold flex items-center justify-center mt-0.5">
                 {item.step}
               </div>
               <div>

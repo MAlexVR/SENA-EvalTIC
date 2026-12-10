@@ -425,7 +425,7 @@ export default function EvaluacionPage() {
                         className={cn(
                           "w-full sm:w-auto font-bold transition-colors text-white",
                           isCurrentQuestionAnswered
-                            ? "bg-sena-green hover:bg-sena-green-dark"
+                            ? "bg-sena-green-dark hover:bg-sena-green-dark/90"
                             : "bg-sena-gray-dark cursor-not-allowed opacity-50",
                         )}
                       >
@@ -453,7 +453,7 @@ export default function EvaluacionPage() {
                         <AlertDialogAction
                           onClick={enviar}
                           disabled={finalizando}
-                          className="bg-sena-green hover:bg-sena-green-dark text-white"
+                          className="bg-sena-green-dark hover:bg-sena-green-dark/90 text-white"
                         >
                           {finalizando ? "Enviando..." : "Sí, enviar ahora"}
                         </AlertDialogAction>
@@ -467,7 +467,7 @@ export default function EvaluacionPage() {
                     className={cn(
                       "w-full sm:w-auto text-white transition-colors",
                       isCurrentQuestionAnswered
-                        ? "bg-sena-green hover:bg-sena-green-dark"
+                        ? "bg-sena-green-dark hover:bg-sena-green-dark/90"
                         : "bg-sena-gray-dark cursor-not-allowed opacity-50",
                     )}
                   >
@@ -490,7 +490,7 @@ export default function EvaluacionPage() {
                 </h3>
                 <Progress
                   value={progress}
-                  className="h-2 mt-2 bg-sena-gray-light [&>div]:bg-sena-green"
+                  className="h-2 mt-2 bg-sena-gray-light [&>div]:bg-sena-green-dark"
                 />
               </CardHeader>
               <CardContent className="p-4 grid grid-cols-5 sm:grid-cols-10 lg:grid-cols-5 gap-2">
@@ -509,9 +509,9 @@ export default function EvaluacionPage() {
                       className={cn(
                         "h-10 w-full rounded-md text-xs font-bold transition-all flex items-center justify-center border",
                         isCurrent
-                          ? "ring-2 ring-sena-green ring-offset-1 border-sena-green bg-sena-green/10 text-sena-green"
+                          ? "ring-2 ring-sena-green ring-offset-1 border-sena-green bg-sena-green/10 text-sena-green-dark"
                           : isAnswered
-                            ? "bg-sena-green text-white border-sena-green cursor-default opacity-80"
+                            ? "bg-sena-green-dark text-white border-sena-green cursor-default opacity-80"
                             : "bg-sena-white text-sena-gray-dark border-sena-gray-dark/30 hover:bg-sena-gray-light hover:text-sena-blue",
                       )}
                       aria-label={`Pregunta ${idx + 1}${isAnswered ? " (respondida)" : ""}`}
@@ -524,7 +524,7 @@ export default function EvaluacionPage() {
               <CardFooter className="bg-sena-gray-light/50 p-4 border-t border-sena-gray-dark/10 flex flex-col gap-1 text-xs">
                 <div className="flex justify-between w-full">
                   <span className="text-sena-gray-dark">Respondidas:</span>
-                  <span className="font-bold text-sena-green">
+                  <span className="font-bold text-sena-green-dark">
                     {preguntasRespondidasCount}
                   </span>
                 </div>

@@ -125,13 +125,13 @@ export default function ResultadosPage() {
     : [];
 
   const getBarColor = (puntaje: number) => {
-    if (puntaje >= 65) return "bg-sena-green";
+    if (puntaje >= 65) return "bg-sena-green-dark";
     if (puntaje >= 40) return "bg-amber-500";
     return "bg-red-500";
   };
 
   const getBarTextColor = (puntaje: number) => {
-    if (puntaje >= 65) return "text-sena-green";
+    if (puntaje >= 65) return "text-sena-green-dark";
     if (puntaje >= 40) return "text-amber-600";
     return "text-red-500";
   };
@@ -494,7 +494,7 @@ export default function ResultadosPage() {
                   <span className="text-sena-blue font-semibold">
                     {ra.codigo} - {ra.nombre}
                   </span>
-                  <span className={cn("font-bold shrink-0", ra.aprobado ? "text-sena-green" : "text-red-500")}>
+                  <span className={cn("font-bold shrink-0", ra.aprobado ? "text-sena-green-dark" : "text-red-500")}>
                     {fmtScore(ra.puntaje)}% — {ra.aprobado ? "Aprobado" : "No aprobado"}
                   </span>
                 </div>
@@ -538,7 +538,7 @@ export default function ResultadosPage() {
                 </svg>
                 <div
                   className="absolute inset-0 flex items-center justify-center"
-                  style={{ color: aprobado ? "#39A900" : "#EF4444" }}
+                  style={{ color: aprobado ? "#2a7f00" : "#EF4444" }}
                 >
                   <span className="flex items-baseline tabular-nums">
                     <span
@@ -558,8 +558,8 @@ export default function ResultadosPage() {
               <div className="flex items-center gap-2 font-bold text-lg">
                 {aprobado ? (
                   <>
-                    <CheckCircle2 className="text-sena-green w-6 h-6" />
-                    <span className="text-sena-green uppercase tracking-wider">
+                    <CheckCircle2 className="text-sena-green-dark w-6 h-6" />
+                    <span className="text-sena-green-dark uppercase tracking-wider">
                       Aprobado
                     </span>
                   </>
@@ -578,7 +578,7 @@ export default function ResultadosPage() {
                   <span className="text-xs text-sena-gray-dark/70 font-bold uppercase mb-1">
                     Completas
                   </span>
-                  <span className="text-xl font-bold text-sena-green">
+                  <span className="text-xl font-bold text-sena-green-dark">
                     {preguntasCorrectas}
                   </span>
                 </div>
@@ -597,7 +597,7 @@ export default function ResultadosPage() {
                     Tiempo
                   </span>
                   <span className="text-base font-bold text-sena-blue flex items-center gap-1">
-                    <Clock className="w-4 h-4 text-sena-green" />
+                    <Clock className="w-4 h-4 text-sena-green-dark" />
                     {formatTime(tiempoTranscurrido)}
                   </span>
                 </div>
@@ -635,14 +635,14 @@ export default function ResultadosPage() {
                   </div>
                 ))
               ) : (
-                <p className="text-sena-gray-dark/60 text-center italic">
+                <p className="text-sena-gray-dark/70 text-center italic">
                   No hay datos suficientes para generar el gráfico por temática.
                 </p>
               )}
               {temasData.length > 0 && (
                 <div className="flex items-center gap-4 text-xs text-sena-gray-dark/70 pt-2 border-t border-sena-gray-dark/10">
                   <span className="flex items-center gap-1">
-                    <span className="w-3 h-3 rounded-full bg-sena-green inline-block" />{" "}
+                    <span className="w-3 h-3 rounded-full bg-sena-green-dark inline-block" />{" "}
                     ≥65%
                   </span>
                   <span className="flex items-center gap-1">
@@ -750,7 +750,7 @@ export default function ResultadosPage() {
                         </span>
                       </h4>
                       {qResult.status === "correcta" ? (
-                        <CheckCircle2 className="w-5 h-5 text-sena-green shrink-0" />
+                        <CheckCircle2 className="w-5 h-5 text-sena-green-dark shrink-0" />
                       ) : qResult.status === "parcial" ? (
                         <div className="flex items-center gap-1 shrink-0">
                           <AlertCircle className="w-5 h-5 text-amber-500" />
@@ -777,7 +777,7 @@ export default function ResultadosPage() {
                         <span
                           className={
                             qResult.status === "correcta"
-                              ? "text-sena-green"
+                              ? "text-sena-green-dark"
                               : "text-red-600"
                           }
                         >
@@ -794,7 +794,7 @@ export default function ResultadosPage() {
                           <span className="font-semibold text-sena-gray-dark">
                             Respuesta correcta:{" "}
                           </span>
-                          <span className="text-sena-green">
+                          <span className="text-sena-green-dark">
                             {textoPlano(qResult.correctText)}
                           </span>
                         </p>

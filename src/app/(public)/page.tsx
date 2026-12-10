@@ -29,13 +29,12 @@ export default async function LandingPage() {
       {/* Hero / Title Banner */}
       <section className="w-full bg-sena-white border-b border-sena-gray-dark/10 py-10 sm:py-14 shadow-sm">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-sena-green tracking-tight animate-slideLeftAndFade">
+          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-sena-green-dark tracking-tight animate-slideLeftAndFade">
             Plataforma de evaluación de conocimientos en línea
           </h2>
           <p className="text-sm sm:text-base text-sena-gray-dark/80 mt-3 leading-relaxed">
-            Bienvenido a la evaluación técnica de conocimientos del programa de
-            formación. Deberá demostrar sus competencias acorde a los resultados
-            de aprendizaje y respectivo contenido temático.
+            Aquí presentas la evaluación de conocimientos de tu programa de
+            formación, según sus resultados de aprendizaje.
           </p>
         </div>
       </section>
@@ -44,27 +43,27 @@ export default async function LandingPage() {
       <section className="w-full bg-sena-white/60 border-b border-sena-gray-dark/5 py-6">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <h3 className="text-lg font-bold text-sena-blue mb-4 flex items-center gap-2">
-            <ShieldCheckIcon className="w-5 h-5 text-sena-green" />
+            <ShieldCheckIcon className="w-5 h-5 text-sena-green-dark" />
             Instrucciones
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {/* Card 1 */}
             <div className="flex gap-3 bg-white rounded-xl p-4 border border-sena-gray-dark/10 shadow-sm">
-              <TimerIcon className="w-6 h-6 shrink-0 text-sena-green mt-0.5" />
+              <TimerIcon className="w-6 h-6 shrink-0 text-sena-green-dark mt-0.5" />
               <div className="text-sm text-sena-gray-dark/90">
                 <p className="font-semibold text-sena-blue mb-1">
                   Tiempo Límite
                 </p>
                 <p>
-                  Cada evaluación define su duración; la verá antes de iniciar. El
-                  temporizador comienza al empezar la prueba.
+                  Cada evaluación define su duración; la ves antes de iniciar y el
+                  tiempo corre desde que inicias.
                 </p>
               </div>
             </div>
 
             {/* Card 2 */}
             <div className="flex gap-3 bg-white rounded-xl p-4 border border-sena-gray-dark/10 shadow-sm">
-              <ShieldCheckIcon className="w-6 h-6 shrink-0 text-sena-green mt-0.5" />
+              <ShieldCheckIcon className="w-6 h-6 shrink-0 text-sena-green-dark mt-0.5" />
               <div className="text-sm text-sena-gray-dark/90">
                 <p className="font-semibold text-sena-blue mb-1">Formato</p>
                 <p>
@@ -80,8 +79,8 @@ export default async function LandingPage() {
               <div className="text-sm text-sena-gray-dark/90">
                 <p className="font-semibold text-sena-blue mb-1">Importante</p>
                 <p>
-                  Si el tiempo expira, la prueba se enviará automáticamente con
-                  las respuestas guardadas.
+                  Si el tiempo se acaba, se envía lo que hayas respondido. No
+                  recargues la página mientras presentas.
                 </p>
               </div>
             </div>

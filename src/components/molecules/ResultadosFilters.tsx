@@ -59,13 +59,13 @@ export function ResultadosFilters({ evaluaciones, fichas }: ResultadosFiltersPro
     <div className="bg-white border border-sena-gray-dark/10 rounded-xl p-4 shadow-sm">
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex items-center gap-2 text-sena-blue font-semibold text-sm mr-2">
-          <Filter size={16} className="text-sena-green" />
+          <Filter size={16} className="text-sena-green-dark" />
           Filtros
         </div>
 
         {/* Filter: Evaluación */}
         <div className="flex flex-col gap-1 min-w-[200px]">
-          <label className="text-xs text-sena-gray-dark/60 font-medium">Evaluación</label>
+          <label className="text-xs text-sena-gray-dark/70 font-medium">Evaluación</label>
           <Select
             value={searchParams.get("evaluacionId") ?? "all"}
             onValueChange={(val) =>
@@ -93,7 +93,7 @@ export function ResultadosFilters({ evaluaciones, fichas }: ResultadosFiltersPro
 
         {/* Filter: Ficha */}
         <div className="flex flex-col gap-1 min-w-[180px]">
-          <label className="text-xs text-sena-gray-dark/60 font-medium">Ficha</label>
+          <label className="text-xs text-sena-gray-dark/70 font-medium">Ficha</label>
           <Select
             value={searchParams.get("fichaId") ?? "all"}
             onValueChange={(val) =>
@@ -118,7 +118,7 @@ export function ResultadosFilters({ evaluaciones, fichas }: ResultadosFiltersPro
 
         {/* Filter: Resultado */}
         <div className="flex flex-col gap-1 min-w-[160px]">
-          <label className="text-xs text-sena-gray-dark/60 font-medium">Resultado</label>
+          <label className="text-xs text-sena-gray-dark/70 font-medium">Resultado</label>
           <Select
             value={searchParams.get("aprobado") ?? "all"}
             onValueChange={(val) =>

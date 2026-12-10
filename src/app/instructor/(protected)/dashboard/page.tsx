@@ -10,8 +10,8 @@ import Link from "next/link";
 export const dynamic = "force-dynamic";
 
 function colorPorcentaje(valor: number, sinDatos: boolean) {
-  if (sinDatos) return { dot: "bg-sena-gray-dark/20", text: "text-sena-gray-dark/40" };
-  if (valor >= 65) return { dot: "bg-sena-green", text: "text-sena-green" };
+  if (sinDatos) return { dot: "bg-sena-gray-dark/20", text: "text-sena-gray-dark/70" };
+  if (valor >= 65) return { dot: "bg-sena-green-dark", text: "text-sena-green-dark" };
   if (valor >= 40) return { dot: "bg-amber-500", text: "text-amber-600" };
   return { dot: "bg-red-500", text: "text-red-600" };
 }
@@ -126,19 +126,19 @@ export default async function DashboardPage() {
       )}
 
       {fichas.length === 0 ? (
-        <p className="text-sena-gray-dark/50 text-sm text-center py-12 border-2 border-dashed border-sena-gray-dark/10 rounded-xl">
+        <p className="text-sena-gray-dark/70 text-sm text-center py-12 border-2 border-dashed border-sena-gray-dark/10 rounded-xl">
           Aún no hay fichas con evaluaciones asignadas.
         </p>
       ) : (
         fichas.map((ficha) => (
           <section key={ficha.id}>
             <div className="flex items-center gap-2 mb-4">
-              <Users2 size={18} className="text-sena-green shrink-0" />
+              <Users2 size={18} className="text-sena-green-dark shrink-0" />
               <h2 className="text-base font-bold text-sena-blue">
                 <Link href={`/instructor/fichas/${ficha.id}`} className="hover:underline">
                   Ficha {ficha.numero}
                 </Link>
-                <span className="font-normal text-sena-gray-dark/60"> — {ficha.programa}</span>
+                <span className="font-normal text-sena-gray-dark/70"> — {ficha.programa}</span>
               </h2>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4">
@@ -160,8 +160,8 @@ export default async function DashboardPage() {
                       <span
                         className={`shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full ${
                           ev.activa
-                            ? "bg-sena-green/10 text-sena-green"
-                            : "bg-sena-gray-dark/10 text-sena-gray-dark/50"
+                            ? "bg-sena-green/10 text-sena-green-dark"
+                            : "bg-sena-gray-dark/10 text-sena-gray-dark/70"
                         }`}
                       >
                         {ev.activa ? "Activa" : "Inactiva"}
@@ -174,11 +174,11 @@ export default async function DashboardPage() {
                       <div className="text-center">
                         <p className="text-lg font-black text-sena-blue leading-none">
                           {ev.presentaron}
-                          <span className="text-xs font-normal text-sena-gray-dark/40">
+                          <span className="text-xs font-normal text-sena-gray-dark/70">
                             /{ev.inscritos}
                           </span>
                         </p>
-                        <p className="text-[10px] text-sena-gray-dark/50 mt-1">Presentaron</p>
+                        <p className="text-[10px] text-sena-gray-dark/70 mt-1">Presentaron</p>
                       </div>
 
                       {/* Tasa aprobación */}
@@ -189,7 +189,7 @@ export default async function DashboardPage() {
                             {sinDatos ? "—" : `${ev.tasa}%`}
                           </p>
                         </div>
-                        <p className="text-[10px] text-sena-gray-dark/50 mt-1">Aprobación</p>
+                        <p className="text-[10px] text-sena-gray-dark/70 mt-1">Aprobación</p>
                       </div>
 
                       {/* Promedio */}
@@ -200,7 +200,7 @@ export default async function DashboardPage() {
                             {sinDatos ? "—" : `${ev.promedio}%`}
                           </p>
                         </div>
-                        <p className="text-[10px] text-sena-gray-dark/50 mt-1">Promedio</p>
+                        <p className="text-[10px] text-sena-gray-dark/70 mt-1">Promedio</p>
                       </div>
                     </div>
                   </div>

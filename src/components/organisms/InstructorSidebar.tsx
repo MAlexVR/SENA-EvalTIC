@@ -88,13 +88,13 @@ export function InstructorSidebar() {
         />
         <div className="min-w-0">
           <p className="text-sm font-bold text-white truncate">EvalTIC</p>
-          <p className="text-[10px] text-white/50 truncate">Panel Instructor</p>
+          <p className="text-[10px] text-white/70 truncate">Panel Instructor</p>
         </div>
       </div>
 
       {/* Main navigation */}
       <nav className="flex-1 px-3 py-4 space-y-1">
-        <p className="text-[10px] font-semibold text-white/40 uppercase tracking-widest px-2 mb-2">
+        <p className="text-[10px] font-semibold text-white/70 uppercase tracking-widest px-2 mb-2">
           Menú principal
         </p>
         {navItems.map((item) => {
@@ -107,7 +107,7 @@ export function InstructorSidebar() {
               className={cn(
                 "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all group",
                 active
-                  ? "bg-sena-green text-white shadow-sm"
+                  ? "bg-sena-green-dark text-white shadow-sm"
                   : "text-white/70 hover:bg-white/10 hover:text-white"
               )}
             >
@@ -115,7 +115,7 @@ export function InstructorSidebar() {
                 size={18}
                 className={cn(
                   "shrink-0 transition-colors",
-                  active ? "text-white" : "text-white/50 group-hover:text-white"
+                  active ? "text-white" : "text-white/70 group-hover:text-white"
                 )}
               />
               <span className="truncate">{item.label}</span>
@@ -130,7 +130,7 @@ export function InstructorSidebar() {
         {session?.user?.isAdmin && (
           <>
             <Separator className="bg-white/10 my-3" />
-            <p className="text-[10px] font-semibold text-white/40 uppercase tracking-widest px-2 mb-2">
+            <p className="text-[10px] font-semibold text-white/70 uppercase tracking-widest px-2 mb-2">
               Administración
             </p>
             {adminItems.map((item) => {
@@ -143,7 +143,7 @@ export function InstructorSidebar() {
                   className={cn(
                     "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all group",
                     active
-                      ? "bg-sena-green text-white shadow-sm"
+                      ? "bg-sena-green-dark text-white shadow-sm"
                       : "text-white/70 hover:bg-white/10 hover:text-white"
                   )}
                 >
@@ -153,7 +153,7 @@ export function InstructorSidebar() {
                       "shrink-0 transition-colors",
                       active
                         ? "text-white"
-                        : "text-white/50 group-hover:text-white"
+                        : "text-white/70 group-hover:text-white"
                     )}
                   />
                   <span className="truncate">{item.label}</span>
@@ -170,8 +170,8 @@ export function InstructorSidebar() {
       {/* User section */}
       <div className="border-t border-white/10 px-4 py-4">
         <div className="flex items-center gap-3 mb-3 min-w-0">
-          <Avatar className="h-8 w-8 shrink-0 bg-sena-green text-white">
-            <AvatarFallback className="bg-sena-green text-white text-xs font-bold">
+          <Avatar className="h-8 w-8 shrink-0 bg-sena-green-dark text-white">
+            <AvatarFallback className="bg-sena-green-dark text-white text-xs font-bold">
               {initials}
             </AvatarFallback>
           </Avatar>
@@ -179,7 +179,7 @@ export function InstructorSidebar() {
             <p className="text-sm font-semibold text-white truncate">
               {session?.user?.name ?? "Instructor"}
             </p>
-            <p className="text-[10px] text-white/50 truncate">
+            <p className="text-[10px] text-white/70 truncate">
               {session?.user?.email}
             </p>
           </div>

@@ -265,7 +265,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
       <Card className="w-full max-w-2xl mx-auto shadow-lg border-t-4 border-t-sena-green animate-slideUpAndFade">
         <CardHeader className="text-center space-y-2">
           <CardTitle className="text-2xl text-sena-blue font-bold flex items-center justify-center gap-2">
-            <User className="w-6 h-6 text-sena-green" />
+            <User className="w-6 h-6 text-sena-green-dark" />
             Consultar mis evaluaciones
           </CardTitle>
           <CardDescription>
@@ -324,7 +324,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
           <Button
             onClick={() => handleLookup()}
             disabled={lookupLoading || !fichaSeleccionada || !cedula.trim()}
-            className="w-full bg-sena-green hover:bg-sena-green-dark text-white font-bold py-6 text-base shadow-md gap-2"
+            className="w-full bg-sena-green-dark hover:bg-sena-green-dark/90 text-white font-bold py-6 text-base shadow-md gap-2"
           >
             {lookupLoading && <Loader2 className="w-5 h-5 animate-spin" />}
             {lookupLoading ? "Buscando..." : "Buscar mi evaluación"}
@@ -358,7 +358,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
             >
               <span>
                 <span className="block font-bold text-sena-blue">{o.evaluacion}</span>
-                <span className="block text-xs text-sena-gray-dark/60">{o.competencia}</span>
+                <span className="block text-xs text-sena-gray-dark/70">{o.competencia}</span>
               </span>
               <ChevronRight className="w-4 h-4 shrink-0" />
             </Button>
@@ -382,7 +382,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
       <Card className="w-full max-w-2xl mx-auto shadow-lg border-t-4 border-t-sena-green animate-slideUpAndFade">
         <CardHeader className="space-y-2">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-6 h-6 text-sena-green shrink-0" />
+            <CheckCircle2 className="w-6 h-6 text-sena-green-dark shrink-0" />
             <CardTitle className="text-xl text-sena-blue font-bold">
               Estás inscrito
             </CardTitle>
@@ -396,13 +396,13 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
                 <p className="font-bold text-sena-blue text-lg leading-tight">
                   {aprendiz.nombres} {aprendiz.apellidos}
                 </p>
-                <p className="text-sm text-sena-gray-dark/60">
+                <p className="text-sm text-sena-gray-dark/70">
                   {aprendiz.tipoDocumento} {cedula}
                 </p>
               </div>
               <Badge
                 variant={aprendiz.puedeIniciar ? "default" : "destructive"}
-                className={aprendiz.puedeIniciar ? "bg-sena-green text-white shrink-0" : "shrink-0"}
+                className={aprendiz.puedeIniciar ? "bg-sena-green-dark text-white shrink-0" : "shrink-0"}
               >
                 Intento {aprendiz.intentosUsados + 1} de {aprendiz.intentosPermitidos}
               </Badge>
@@ -418,11 +418,11 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
                 <span className="font-semibold text-sena-blue">Evaluación:</span>{" "}
                 {aprendiz.ficha.evaluacion.nombre}
               </p>
-              <p className="text-xs text-sena-gray-dark/60 leading-relaxed">
+              <p className="text-xs text-sena-gray-dark/70 leading-relaxed">
                 <span className="font-semibold">Competencia:</span>{" "}
                 {aprendiz.ficha.evaluacion.competencia}
               </p>
-              <p className="text-xs text-sena-gray-dark/60 leading-relaxed">
+              <p className="text-xs text-sena-gray-dark/70 leading-relaxed">
                 <span className="font-semibold">Resultado de aprendizaje:</span>{" "}
                 {aprendiz.ficha.evaluacion.resultadoAprendizaje}
               </p>
@@ -437,7 +437,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
                     </span>
                   )}
                   {aprendiz.totalPreguntas != null && aprendiz.totalPreguntas > 0 && (
-                    <span className="inline-flex items-center gap-1.5 bg-sena-green/8 text-sena-green text-xs font-semibold px-2.5 py-1 rounded-full border border-sena-green/20">
+                    <span className="inline-flex items-center gap-1.5 bg-sena-green/8 text-sena-green-dark text-xs font-semibold px-2.5 py-1 rounded-full border border-sena-green/20">
                       <FileText size={11} />
                       {aprendiz.totalPreguntas} preguntas
                     </span>
@@ -519,7 +519,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
               <Button
                 onClick={handleStart}
                 disabled={step === "starting"}
-                className="flex-1 bg-sena-green hover:bg-sena-green-dark text-white font-bold py-6 text-base shadow-md gap-2"
+                className="flex-1 bg-sena-green-dark hover:bg-sena-green-dark/90 text-white font-bold py-6 text-base shadow-md gap-2"
               >
                 {step === "starting" && <Loader2 className="w-5 h-5 animate-spin" />}
                 {step === "starting" ? "Iniciando..." : "Iniciar evaluación"}
@@ -698,7 +698,7 @@ function LegacyForm({ fichas }: { fichas: FichaOption[] }) {
             <Button
               type="submit"
               disabled={loading}
-              className="w-full bg-sena-green hover:bg-sena-green-dark text-white font-bold py-6 text-lg mt-4 shadow-md gap-2"
+              className="w-full bg-sena-green-dark hover:bg-sena-green-dark/90 text-white font-bold py-6 text-lg mt-4 shadow-md gap-2"
             >
               {loading && <Loader2 className="w-5 h-5 animate-spin" />}
               {loading ? "Verificando..." : "Iniciar Evaluación"}

@@ -277,14 +277,14 @@ export function ExcelUploader({ fichaId, onImportComplete }: ExcelUploaderProps)
         />
         <div className="flex flex-col items-center gap-2">
           {fileName ? (
-            <FileSpreadsheet size={32} className="text-sena-green" />
+            <FileSpreadsheet size={32} className="text-sena-green-dark" />
           ) : (
-            <Upload size={32} className="text-sena-gray-dark/40" />
+            <Upload size={32} className="text-sena-gray-dark/70" />
           )}
           {fileName ? (
             <div>
-              <p className="text-sm font-semibold text-sena-green">{fileName}</p>
-              <p className="text-xs text-sena-gray-dark/50 mt-0.5">
+              <p className="text-sm font-semibold text-sena-green-dark">{fileName}</p>
+              <p className="text-xs text-sena-gray-dark/70 mt-0.5">
                 {parsed?.length} aprendices detectados
               </p>
             </div>
@@ -293,7 +293,7 @@ export function ExcelUploader({ fichaId, onImportComplete }: ExcelUploaderProps)
               <p className="text-sm font-semibold text-sena-blue">
                 Arrastre el listado Excel aquí
               </p>
-              <p className="text-xs text-sena-gray-dark/50 mt-0.5">
+              <p className="text-xs text-sena-gray-dark/70 mt-0.5">
                 Compatible con SOFIA Plus · .xlsx o .xls
               </p>
             </div>
@@ -312,11 +312,11 @@ export function ExcelUploader({ fichaId, onImportComplete }: ExcelUploaderProps)
       {/* Import result */}
       {importResult && (
         <div className="flex items-start gap-2 bg-sena-green/5 border border-sena-green/20 rounded-lg p-3 text-sm text-sena-blue">
-          <CheckCircle2 size={16} className="shrink-0 mt-0.5 text-sena-green" />
+          <CheckCircle2 size={16} className="shrink-0 mt-0.5 text-sena-green-dark" />
           <span>
             <span className="font-bold">{importResult.insertados} aprendices importados</span>
             {importResult.omitidos > 0 && (
-              <span className="text-sena-gray-dark/60">, {importResult.omitidos} omitidos (ya existían)</span>
+              <span className="text-sena-gray-dark/70">, {importResult.omitidos} omitidos (ya existían)</span>
             )}
           </span>
         </div>
@@ -327,7 +327,7 @@ export function ExcelUploader({ fichaId, onImportComplete }: ExcelUploaderProps)
         <div className="bg-sena-green/5 border border-sena-green/20 rounded-xl p-4 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <CheckCircle2 size={16} className="text-sena-green" />
+              <CheckCircle2 size={16} className="text-sena-green-dark" />
               <p className="text-sm font-bold text-sena-blue">
                 {parsed.length} aprendices listos para importar
               </p>
@@ -337,7 +337,7 @@ export function ExcelUploader({ fichaId, onImportComplete }: ExcelUploaderProps)
               variant="ghost"
               size="sm"
               onClick={handleClear}
-              className="text-sena-gray-dark/50 hover:text-red-500 h-auto p-1"
+              className="text-sena-gray-dark/70 hover:text-red-500 h-auto p-1"
             >
               <X size={14} />
             </Button>
@@ -360,13 +360,13 @@ export function ExcelUploader({ fichaId, onImportComplete }: ExcelUploaderProps)
                 {preview.map((r, i) => (
                   <tr key={i} className="border-b border-sena-gray-dark/5 last:border-0">
                     <td className="py-1 pr-3 font-mono text-sena-blue">{r.cedula}</td>
-                    <td className="py-1 pr-3 text-sena-gray-dark/60">{r.tipoDocumento}</td>
+                    <td className="py-1 pr-3 text-sena-gray-dark/70">{r.tipoDocumento}</td>
                     <td className="py-1 pr-3">{r.nombres}</td>
                     <td className="py-1 pr-3">{r.apellidos}</td>
-                    <td className="py-1 pr-3 text-sena-gray-dark/50 truncate max-w-[120px]">
+                    <td className="py-1 pr-3 text-sena-gray-dark/70 truncate max-w-[120px]">
                       {r.email ?? "—"}
                     </td>
-                    <td className="py-1 text-sena-gray-dark/50 truncate max-w-[120px]">
+                    <td className="py-1 text-sena-gray-dark/70 truncate max-w-[120px]">
                       {r.emailPersonal ?? "—"}
                     </td>
                   </tr>
@@ -374,7 +374,7 @@ export function ExcelUploader({ fichaId, onImportComplete }: ExcelUploaderProps)
               </tbody>
             </table>
             {parsed.length > 5 && (
-              <p className="text-xs text-sena-gray-dark/40 mt-1 text-right">
+              <p className="text-xs text-sena-gray-dark/70 mt-1 text-right">
                 y {parsed.length - 5} más…
               </p>
             )}
@@ -383,7 +383,7 @@ export function ExcelUploader({ fichaId, onImportComplete }: ExcelUploaderProps)
           <Button
             onClick={handleConfirm}
             disabled={importing}
-            className="w-full bg-sena-green hover:bg-sena-green-dark text-white font-bold gap-2"
+            className="w-full bg-sena-green-dark hover:bg-sena-green-dark/90 text-white font-bold gap-2"
           >
             {importing && <Loader2 size={14} className="animate-spin" />}
             {importing ? "Importando..." : `Confirmar importación (${parsed.length} aprendices)`}

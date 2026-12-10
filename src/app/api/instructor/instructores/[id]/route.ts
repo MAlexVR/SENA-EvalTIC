@@ -29,6 +29,8 @@ const editarInstructorSchema = z.object({
       },
     )
     .optional(),
+  // null goes back to the global quota
+  cuotaImagenesMB: z.number().int().min(0).max(100_000).nullable().optional(),
 });
 
 export async function PUT(req: NextRequest, { params }: Params) {
@@ -51,9 +53,10 @@ export async function PUT(req: NextRequest, { params }: Params) {
       );
     }
 
-    const { nombre, email, password } = parsed.data;
+    const { nombre, email, password, cuotaImagenesMB } = parsed.data;
 
     const data: Record<string, unknown> = { nombre, email };
+    if (cuotaImagenesMB !== undefined) data.cuotaImagenesMB = cuotaImagenesMB;
     if (password && password.trim()) {
       data.password = await bcrypt.hash(password, 12);
     }

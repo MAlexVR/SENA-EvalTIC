@@ -103,7 +103,7 @@ export function ClasificacionRenderer({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__none__">
-                    <span className="text-sena-gray-dark/50 italic">Sin clasificar</span>
+                    <span className="text-sena-gray-dark/70 italic">Sin clasificar</span>
                   </SelectItem>
                   {categorias.map((cat) => (
                     <SelectItem key={cat.id} value={cat.id}>

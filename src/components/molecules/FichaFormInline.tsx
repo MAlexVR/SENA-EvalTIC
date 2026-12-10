@@ -116,7 +116,7 @@ export function FichaFormInline({ evaluaciones }: FichaFormInlineProps) {
     <Card className="shadow-sm border-sena-gray-dark/10">
       <CardHeader className="pb-4">
         <CardTitle className="text-sena-blue flex items-center gap-2 text-base">
-          <PlusCircle size={18} className="text-sena-green" />
+          <PlusCircle size={18} className="text-sena-green-dark" />
           Registrar nueva ficha
         </CardTitle>
       </CardHeader>
@@ -127,7 +127,7 @@ export function FichaFormInline({ evaluaciones }: FichaFormInlineProps) {
           </div>
         )}
         {success && (
-          <div className="mb-4 bg-sena-green/5 border border-sena-green/20 rounded-lg p-3 text-sm text-sena-green font-semibold">
+          <div className="mb-4 bg-sena-green/5 border border-sena-green/20 rounded-lg p-3 text-sm text-sena-green-dark font-semibold">
             ✓ Ficha creada exitosamente
           </div>
         )}
@@ -256,7 +256,7 @@ export function FichaFormInline({ evaluaciones }: FichaFormInlineProps) {
               <Button
                 type="submit"
                 disabled={isSaving}
-                className="bg-sena-green hover:bg-sena-green-dark text-white font-bold gap-2 shadow-sm"
+                className="bg-sena-green-dark hover:bg-sena-green-dark/90 text-white font-bold gap-2 shadow-sm"
               >
                 {isSaving ? (
                   <Loader2 size={16} className="animate-spin" />

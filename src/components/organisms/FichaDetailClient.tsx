@@ -100,7 +100,7 @@ export function FichaDetailClient({
       <TabsContent value="aprendices" className="space-y-4">
         {/* Actions bar */}
         <div className="flex flex-wrap items-center gap-2 justify-between">
-          <p className="text-sm text-sena-gray-dark/60">
+          <p className="text-sm text-sena-gray-dark/70">
             {aprendices.length} aprendice{aprendices.length !== 1 ? "s" : ""} en esta ficha
           </p>
           <div className="flex items-center gap-2 flex-wrap">
@@ -110,7 +110,7 @@ export function FichaDetailClient({
                 <Button
                   variant="outline"
                   size="sm"
-                  className="gap-1.5 border-sena-green text-sena-green hover:bg-sena-green hover:text-white font-semibold"
+                  className="gap-1.5 border-sena-green text-sena-green-dark hover:bg-sena-green-dark hover:text-white font-semibold"
                 >
                   <FileSpreadsheet size={14} />
                   Importar Excel
@@ -120,7 +120,7 @@ export function FichaDetailClient({
                 <DialogHeader>
                   <DialogTitle className="text-sena-blue">Importar aprendices desde Excel</DialogTitle>
                 </DialogHeader>
-                <p className="text-sm text-sena-gray-dark/60 -mt-1">
+                <p className="text-sm text-sena-gray-dark/70 -mt-1">
                   Compatible con listados de SOFIA Plus. El número de ficha se toma del contexto actual.
                 </p>
                 <ExcelUploader
@@ -138,7 +138,7 @@ export function FichaDetailClient({
               <Button
                 variant="ghost"
                 size="sm"
-                className="gap-1.5 text-sena-gray-dark/60 hover:text-sena-blue"
+                className="gap-1.5 text-sena-gray-dark/70 hover:text-sena-blue"
               >
                 <Download size={14} />
                 Plantilla
@@ -161,14 +161,14 @@ export function FichaDetailClient({
       {/* ── Resultados tab ── */}
       <TabsContent value="resultados" className="space-y-4">
         <div className="flex items-center justify-between">
-          <p className="text-sm text-sena-gray-dark/60">
+          <p className="text-sm text-sena-gray-dark/70">
             {visibleResultados.length} presentación{visibleResultados.length !== 1 ? "es" : ""}
           </p>
           <a href={exportExcelUrl} download>
             <Button
               variant="outline"
               size="sm"
-              className="gap-1.5 border-sena-green text-sena-green hover:bg-sena-green hover:text-white font-semibold"
+              className="gap-1.5 border-sena-green text-sena-green-dark hover:bg-sena-green-dark hover:text-white font-semibold"
             >
               <Download size={14} />
               Exportar Excel
@@ -177,7 +177,7 @@ export function FichaDetailClient({
         </div>
 
         {visibleResultados.length === 0 ? (
-          <div className="text-center py-16 text-sena-gray-dark/50">
+          <div className="text-center py-16 text-sena-gray-dark/70">
             <p className="font-semibold">Aún no hay resultados.</p>
             <p className="text-sm mt-1">Aparecerán aquí cuando los aprendices presenten la evaluación.</p>
           </div>
@@ -199,7 +199,7 @@ export function FichaDetailClient({
               <TableBody>
                 {visibleResultados.map((r) => (
                   <TableRow key={r.id} className="hover:bg-sena-gray-light/30">
-                    <TableCell className="text-xs text-sena-gray-dark/60 whitespace-nowrap">
+                    <TableCell className="text-xs text-sena-gray-dark/70 whitespace-nowrap">
                       {new Date(r.presentadoEn).toLocaleDateString("es-CO", {
                         day: "2-digit", month: "short", year: "numeric",
                       })}
@@ -208,26 +208,26 @@ export function FichaDetailClient({
                       <p className="font-semibold text-sena-blue text-sm">
                         {r.nombres} {r.apellidos}
                       </p>
-                      <p className="text-xs text-sena-gray-dark/50">{r.email}</p>
+                      <p className="text-xs text-sena-gray-dark/70">{r.email}</p>
                     </TableCell>
                     <TableCell className="hidden md:table-cell">
                       <p className="text-sm text-sena-gray-dark/70 font-mono">{r.cedula}</p>
                     </TableCell>
                     <TableCell className="text-center">
-                      <span className="text-sm text-sena-gray-dark/60 font-semibold">#{r.intento}</span>
+                      <span className="text-sm text-sena-gray-dark/70 font-semibold">#{r.intento}</span>
                     </TableCell>
                     <TableCell className="text-center">
                       <span
                         className={cn(
                           "text-xl font-black",
-                          r.puntaje >= 65 ? "text-sena-green"
+                          r.puntaje >= 65 ? "text-sena-green-dark"
                           : r.puntaje >= 40 ? "text-amber-600"
                           : "text-red-500"
                         )}
                       >
                         {fmtScore(r.puntaje)}%
                       </span>
-                      <p className="text-[10px] text-sena-gray-dark/50">
+                      <p className="text-[10px] text-sena-gray-dark/70">
                         {fmtScore(r.puntaje / 100 * r.totalPreguntas)}/{r.totalPreguntas}
                       </p>
                       <ResultadosRADetalle valor={r.resultadosRA} />
@@ -236,7 +236,7 @@ export function FichaDetailClient({
                       <ResultadoBadge aprobado={r.aprobado} size="sm" />
                     </TableCell>
                     <TableCell className="hidden md:table-cell text-center">
-                      <span className="inline-flex items-center gap-1 text-xs text-sena-gray-dark/60">
+                      <span className="inline-flex items-center gap-1 text-xs text-sena-gray-dark/70">
                         <Clock size={12} />
                         {formatTime(r.tiempoUsado)}
                       </span>

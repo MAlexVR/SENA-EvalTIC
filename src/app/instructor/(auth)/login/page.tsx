@@ -94,7 +94,7 @@ export default function InstructorLoginPage() {
         {/* Login card */}
         <div className="bg-white rounded-2xl shadow-2xl p-8 border-t-4 border-t-sena-green">
           <h2 className="text-xl font-bold text-sena-blue mb-6 flex items-center gap-2">
-            <Lock className="w-5 h-5 text-sena-green" />
+            <Lock className="w-5 h-5 text-sena-green-dark" />
             Iniciar Sesión
           </h2>
 
@@ -117,7 +117,7 @@ export default function InstructorLoginPage() {
                     </FormLabel>
                     <FormControl>
                       <div className="relative">
-                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-sena-gray-dark/50" />
+                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-sena-gray-dark/70" />
                         <Input
                           type="email"
                           placeholder="instructor@sena.edu.co"
@@ -142,7 +142,7 @@ export default function InstructorLoginPage() {
                     </FormLabel>
                     <FormControl>
                       <div className="relative">
-                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-sena-gray-dark/50" />
+                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-sena-gray-dark/70" />
                         <Input
                           type="password"
                           placeholder="••••••••"
@@ -160,7 +160,7 @@ export default function InstructorLoginPage() {
               <Button
                 type="submit"
                 disabled={isLoading}
-                className="w-full bg-sena-green hover:bg-sena-green-dark text-white font-bold py-6 text-base mt-2 shadow-md transition-all"
+                className="w-full bg-sena-green-dark hover:bg-sena-green-dark/90 text-white font-bold py-6 text-base mt-2 shadow-md transition-all"
               >
                 {isLoading ? (
                   <>

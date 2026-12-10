@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { SettingsSection } from "@/components/molecules/SettingsSection";
 import { Loader2, Save, ShieldCheck, User, Eye, EyeOff, Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -78,7 +78,7 @@ function PasswordRequirements({ value }: { value: string }) {
       </p>
       <ul className="space-y-0.5">
         {reqs.map((r) => (
-          <li key={r.label} className={cn("flex items-center gap-1.5 text-[11px]", r.met ? "text-green-700" : "text-sena-gray-dark/50")}>
+          <li key={r.label} className={cn("flex items-center gap-1.5 text-[11px]", r.met ? "text-green-700" : "text-sena-gray-dark/70")}>
             {r.met ? <Check size={10} className="shrink-0" /> : <X size={10} className="shrink-0" />}
             {r.label}
           </li>
@@ -133,16 +133,13 @@ export function NuevoInstructorForm() {
   };
 
   return (
-    <Card className="shadow-sm border-sena-gray-dark/10">
-      <CardContent className="pt-6">
-        {error && (
-          <div className="mb-4 bg-red-50 border border-red-200 rounded-lg p-3 text-sm text-red-700">
-            {error}
-          </div>
-        )}
-
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)}>
+        <SettingsSection
+          title="Datos de acceso"
+          description="Con este correo y contraseña entra al panel. La contraseña no se envía: entrégasela tú."
+        >
+          <div className="grid gap-4 md:grid-cols-2">
             <FormField
               control={form.control}
               name="nombre"
@@ -195,7 +192,7 @@ export function NuevoInstructorForm() {
                         type="button"
                         tabIndex={-1}
                         onClick={() => setShowPassword((v) => !v)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-sena-gray-dark/40 hover:text-sena-gray-dark transition-colors"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-sena-gray-dark/70 hover:text-sena-gray-dark transition-colors"
                         aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
                       >
                         {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -231,7 +228,7 @@ export function NuevoInstructorForm() {
                         type="button"
                         tabIndex={-1}
                         onClick={() => setShowConfirm((v) => !v)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-sena-gray-dark/40 hover:text-sena-gray-dark transition-colors"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-sena-gray-dark/70 hover:text-sena-gray-dark transition-colors"
                         aria-label={showConfirm ? "Ocultar contraseña" : "Mostrar contraseña"}
                       >
                         {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -243,27 +240,34 @@ export function NuevoInstructorForm() {
               )}
             />
 
+          </div>
+        </SettingsSection>
+
+        <SettingsSection
+          title="Rol"
+          description="Cada instructor ve solo sus evaluaciones, fichas y resultados."
+        >
             {/* Rol */}
             <FormField
               control={form.control}
               name="isAdmin"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="font-semibold text-sena-blue">Rol *</FormLabel>
-                  <div className="grid grid-cols-2 gap-3 pt-1">
+                  <FormLabel className="sr-only">Rol</FormLabel>
+                  <div className="grid gap-3 sm:grid-cols-2 pt-1">
                     <button
                       type="button"
                       onClick={() => field.onChange(false)}
                       className={`flex items-center gap-3 rounded-xl border-2 px-4 py-3 text-left transition-all ${
                         !field.value
-                          ? "border-sena-green bg-sena-green/5 text-sena-green"
-                          : "border-sena-gray-dark/15 text-sena-gray-dark/50 hover:border-sena-gray-dark/30"
+                          ? "border-sena-green bg-sena-green/5 text-sena-green-dark"
+                          : "border-sena-gray-dark/15 text-sena-gray-dark/70 hover:border-sena-gray-dark/30"
                       }`}
                     >
                       <User size={18} className="shrink-0" />
                       <div>
                         <p className="text-sm font-bold leading-tight">Instructor</p>
-                        <p className="text-[11px] opacity-70">Gestiona sus evaluaciones</p>
+                        <p className="text-[11px] opacity-70">Crea y califica sus propias evaluaciones</p>
                       </div>
                     </button>
                     <button
@@ -272,13 +276,13 @@ export function NuevoInstructorForm() {
                       className={`flex items-center gap-3 rounded-xl border-2 px-4 py-3 text-left transition-all ${
                         field.value
                           ? "border-sena-blue bg-sena-blue/5 text-sena-blue"
-                          : "border-sena-gray-dark/15 text-sena-gray-dark/50 hover:border-sena-gray-dark/30"
+                          : "border-sena-gray-dark/15 text-sena-gray-dark/70 hover:border-sena-gray-dark/30"
                       }`}
                     >
                       <ShieldCheck size={18} className="shrink-0" />
                       <div>
                         <p className="text-sm font-bold leading-tight">Administrador</p>
-                        <p className="text-[11px] opacity-70">Acceso total al sistema</p>
+                        <p className="text-[11px] opacity-70">Además gestiona instructores y la configuración</p>
                       </div>
                     </button>
                   </div>
@@ -286,6 +290,13 @@ export function NuevoInstructorForm() {
               )}
             />
 
+        </SettingsSection>
+
+        {error && (
+          <p role="alert" className="mb-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+            {error}
+          </p>
+        )}
             <div className="flex gap-3 justify-end pt-2">
               <Button
                 type="button"
@@ -297,19 +308,17 @@ export function NuevoInstructorForm() {
               <Button
                 type="submit"
                 disabled={isSaving}
-                className="bg-sena-green hover:bg-sena-green-dark text-white font-bold gap-2 shadow-sm"
+                className="bg-sena-green-dark hover:bg-sena-green-dark/90 text-white font-bold gap-2 shadow-sm"
               >
                 {isSaving ? (
                   <Loader2 size={16} className="animate-spin" />
                 ) : (
                   <Save size={16} />
                 )}
-                {isSaving ? "Guardando..." : "Crear Instructor"}
+                {isSaving ? "Guardando..." : "Crear instructor"}
               </Button>
             </div>
-          </form>
-        </Form>
-      </CardContent>
-    </Card>
+      </form>
+    </Form>
   );
 }

@@ -21,6 +21,10 @@ model Instructor {
   cloudinaryCloudName  String?
   cloudinaryApiKey     String?
   cloudinaryApiSecret  String?
+  // "cloudinary" | "local"; null picks Cloudinary when configured
+  destinoImagenes      String?
+  // null uses the global quota
+  cuotaImagenesMB      Int?
   evaluaciones        Evaluacion[]
   fichas              Ficha[]
   creadoEn            DateTime     @default(now())
@@ -49,6 +53,18 @@ model Evaluacion {
   resultados           Resultado[]
   creadoEn             DateTime    @default(now())
   actualizadoEn        DateTime    @updatedAt
+}
+
+// Files kept in UPLOAD_DIR. No relation: a deleted instructor's images may
+// still be used by results, so nothing is removed with them
+model ImagenSubida {
+  id           String   @id @default(cuid())
+  instructorId String
+  nombre       String   @unique
+  bytes        Int
+  creadoEn     DateTime @default(now())
+
+  @@index([instructorId])
 }
 
 // A ficha and its roster are registered once and assigned to many evaluations

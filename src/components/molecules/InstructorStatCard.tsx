@@ -13,8 +13,8 @@ interface InstructorStatCardProps {
 const colorMap = {
   green: {
     border: "border-l-sena-green",
-    icon: "text-sena-green bg-sena-green/10",
-    value: "text-sena-green",
+    icon: "text-sena-green-dark bg-sena-green/10",
+    value: "text-sena-green-dark",
   },
   blue: {
     border: "border-l-sena-blue",
@@ -52,12 +52,12 @@ export function InstructorStatCard({
       <CardContent className="p-4 sm:p-5">
         <div className="flex items-start justify-between">
           <div className="space-y-1 min-w-0 flex-1">
-            <p className="text-xs font-semibold text-sena-gray-dark/60 uppercase tracking-wide">
+            <p className="text-xs font-semibold text-sena-gray-dark/70 uppercase tracking-wide">
               {title}
             </p>
             <p className={cn("text-3xl font-black", colors.value)}>{value}</p>
             {description && (
-              <p className="text-xs text-sena-gray-dark/50">{description}</p>
+              <p className="text-xs text-sena-gray-dark/70">{description}</p>
             )}
           </div>
           <div

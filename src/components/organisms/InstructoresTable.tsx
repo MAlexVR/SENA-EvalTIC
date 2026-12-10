@@ -82,6 +82,7 @@ interface Instructor {
   nombre: string;
   email: string;
   isAdmin: boolean;
+  cuotaImagenesMB: number | null;
   creadoEn: string;
   _count: { evaluaciones: number };
 }
@@ -100,7 +101,7 @@ export function InstructoresTable({
   const router = useRouter();
   const [deleting, setDeleting] = useState<string | null>(null);
   const [editingInstructor, setEditingInstructor] = useState<Instructor | null>(null);
-  const [editForm, setEditForm] = useState({ nombre: "", email: "", password: "", confirmPassword: "" });
+  const [editForm, setEditForm] = useState({ nombre: "", email: "", password: "", confirmPassword: "", cuota: "" });
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -110,7 +111,7 @@ export function InstructoresTable({
   const openEdit = (instructor: Instructor) => {
     setSaveError(null);
     setEditingInstructor(instructor);
-    setEditForm({ nombre: instructor.nombre, email: instructor.email, password: "", confirmPassword: "" });
+    setEditForm({ nombre: instructor.nombre, email: instructor.email, password: "", confirmPassword: "", cuota: instructor.cuotaImagenesMB?.toString() ?? "" });
     setShowEditPassword(false);
     setShowEditConfirm(false);
   };
@@ -139,11 +140,12 @@ export function InstructoresTable({
 
     setSaving(true);
     try {
-      const body: Record<string, string> = {
+      const body: Record<string, unknown> = {
         nombre: editForm.nombre,
         email: editForm.email,
       };
       if (editForm.password.trim()) body.password = editForm.password;
+      body.cuotaImagenesMB = editForm.cuota.trim() === "" ? null : Number(editForm.cuota);
 
       const res = await fetch(`/api/instructor/instructores/${editingInstructor.id}`, {
         method: "PUT",
@@ -178,7 +180,7 @@ export function InstructoresTable({
 
   if (instructores.length === 0) {
     return (
-      <div className="text-center py-16 text-sena-gray-dark/50">
+      <div className="text-center py-16 text-sena-gray-dark/70">
         <p className="font-semibold">No hay instructores registrados.</p>
       </div>
     );
@@ -224,7 +226,7 @@ export function InstructoresTable({
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-sena-blue">{instructor.nombre}</span>
                       {isSelf && (
-                        <span className="text-xs text-sena-gray-dark/40">(tú)</span>
+                        <span className="text-xs text-sena-gray-dark/70">(tú)</span>
                       )}
                     </div>
                   </TableCell>
@@ -238,7 +240,7 @@ export function InstructoresTable({
                         Admin
                       </Badge>
                     ) : (
-                      <Badge variant="outline" className="text-sena-gray-dark/60">
+                      <Badge variant="outline" className="text-sena-gray-dark/70">
                         Instructor
                       </Badge>
                     )}
@@ -249,7 +251,7 @@ export function InstructoresTable({
                     </span>
                   </TableCell>
                   <TableCell className="hidden lg:table-cell">
-                    <span className="text-xs text-sena-gray-dark/50">
+                    <span className="text-xs text-sena-gray-dark/70">
                       {new Date(instructor.creadoEn).toLocaleDateString("es-CO", {
                         year: "numeric",
                         month: "short",
@@ -319,7 +321,7 @@ export function InstructoresTable({
               Anterior
             </Button>
           </Link>
-          <span className="text-sm text-sena-gray-dark/60 px-2">
+          <span className="text-sm text-sena-gray-dark/70 px-2">
             Página {pagination.page} de {pagination.totalPages}
           </span>
           <Link
@@ -375,7 +377,7 @@ export function InstructoresTable({
             <div className="grid gap-1.5">
               <Label className="font-semibold text-sena-blue text-xs">
                 Nueva contraseña{" "}
-                <span className="font-normal text-sena-gray-dark/50">
+                <span className="font-normal text-sena-gray-dark/70">
                   (dejar vacío para no cambiar)
                 </span>
               </Label>
@@ -391,13 +393,28 @@ export function InstructoresTable({
                   type="button"
                   tabIndex={-1}
                   onClick={() => setShowEditPassword((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-sena-gray-dark/40 hover:text-sena-gray-dark transition-colors"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-sena-gray-dark/70 hover:text-sena-gray-dark transition-colors"
                   aria-label={showEditPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
                 >
                   {showEditPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                 </button>
               </div>
               <PasswordStrengthBar value={editForm.password} />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="edit-cuota" className="font-semibold text-sena-blue text-xs">
+                Espacio para imágenes (MB)
+              </Label>
+              <Input
+                id="edit-cuota"
+                inputMode="numeric"
+                value={editForm.cuota}
+                onChange={(e) => setEditForm((f) => ({ ...f, cuota: e.target.value.replace(/\D/g, "") }))}
+                placeholder="Vacío: usa el general"
+              />
+              <p className="text-xs text-sena-gray-dark/70">
+                Solo para este instructor. Déjalo vacío para usar el de Configuración.
+              </p>
             </div>
             {editForm.password.trim() && (
               <div className="grid gap-1.5">
@@ -416,7 +433,7 @@ export function InstructoresTable({
                     type="button"
                     tabIndex={-1}
                     onClick={() => setShowEditConfirm((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-sena-gray-dark/40 hover:text-sena-gray-dark transition-colors"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-sena-gray-dark/70 hover:text-sena-gray-dark transition-colors"
                     aria-label={showEditConfirm ? "Ocultar contraseña" : "Mostrar contraseña"}
                   >
                     {showEditConfirm ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -451,7 +468,7 @@ export function InstructoresTable({
                   editForm.password !== editForm.confirmPassword
                 ))
               }
-              className="bg-sena-green hover:bg-sena-green-dark text-white font-bold gap-2"
+              className="bg-sena-green-dark hover:bg-sena-green-dark/90 text-white font-bold gap-2"
             >
               {saving && <Loader2 size={14} className="animate-spin" />}
               {saving ? "Guardando..." : "Guardar cambios"}

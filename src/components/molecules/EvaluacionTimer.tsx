@@ -42,7 +42,7 @@ export function EvaluacionTimer() {
       {isTimeRunningOut ? (
         <AlertTriangle className="w-5 h-5" />
       ) : (
-        <Timer className="w-5 h-5 text-sena-green" />
+        <Timer className="w-5 h-5 text-sena-green-dark" />
       )}
       <span className="text-lg font-mono tracking-wider">
         {formatTime(tiempoRestante)}

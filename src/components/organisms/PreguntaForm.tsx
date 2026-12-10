@@ -268,7 +268,7 @@ export function PreguntaForm({
                         className="shrink-0 accent-sena-green"
                       />
                     )}
-                    <span className="text-xs font-bold text-sena-gray-dark/40 w-4">{op.id})</span>
+                    <span className="text-xs font-bold text-sena-gray-dark/70 w-4">{op.id})</span>
                     <Input
                       className="h-8 text-sm"
                       value={op.texto}
@@ -293,7 +293,7 @@ export function PreguntaForm({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="gap-1 text-sena-green hover:text-sena-green-dark h-7"
+                    className="gap-1 text-sena-green-dark hover:text-sena-green-dark h-7"
                     onClick={addOpcion}
                   >
                     <Plus size={12} />
@@ -316,7 +316,7 @@ export function PreguntaForm({
                     onChange={(e) => updatePar(idx, "izquierda", e.target.value)}
                     placeholder="Concepto"
                   />
-                  <span className="text-sena-gray-dark/40 shrink-0">↔</span>
+                  <span className="text-sena-gray-dark/70 shrink-0">↔</span>
                   <Input
                     className="h-8 text-sm"
                     value={par.derecha}
@@ -340,7 +340,7 @@ export function PreguntaForm({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="gap-1 text-sena-green hover:text-sena-green-dark h-7"
+                className="gap-1 text-sena-green-dark hover:text-sena-green-dark h-7"
                 onClick={addPar}
               >
                 <Plus size={12} />
@@ -364,8 +364,8 @@ export function PreguntaForm({
                         key={valor}
                         className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-lg border-2 cursor-pointer transition-all ${
                           isSelected
-                            ? "border-sena-green bg-sena-green/5 text-sena-green font-bold"
-                            : "border-sena-gray-dark/20 text-sena-gray-dark/60 hover:border-sena-green/50"
+                            ? "border-sena-green bg-sena-green/5 text-sena-green-dark font-bold"
+                            : "border-sena-gray-dark/20 text-sena-gray-dark/70 hover:border-sena-green/50"
                         }`}
                       >
                         <input
@@ -519,7 +519,7 @@ export function PreguntaForm({
                   </p>
                   {draftOrd.elementos.map((elem, idx) => (
                     <div key={elem.id} className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-sena-gray-dark/40 w-5 text-center shrink-0">
+                      <span className="text-xs font-bold text-sena-gray-dark/70 w-5 text-center shrink-0">
                         {idx + 1}
                       </span>
                       <Input
@@ -533,7 +533,7 @@ export function PreguntaForm({
                           type="button"
                           variant="ghost"
                           size="icon"
-                          className="h-4 w-6 text-sena-gray-dark/40 hover:text-sena-blue"
+                          className="h-4 w-6 text-sena-gray-dark/70 hover:text-sena-blue"
                           onClick={() => idx > 0 && moveElemento(idx, idx - 1)}
                           disabled={idx === 0}
                           aria-label="Mover arriba"
@@ -544,7 +544,7 @@ export function PreguntaForm({
                           type="button"
                           variant="ghost"
                           size="icon"
-                          className="h-4 w-6 text-sena-gray-dark/40 hover:text-sena-blue"
+                          className="h-4 w-6 text-sena-gray-dark/70 hover:text-sena-blue"
                           onClick={() => idx < draftOrd.elementos.length - 1 && moveElemento(idx, idx + 1)}
                           disabled={idx === draftOrd.elementos.length - 1}
                           aria-label="Mover abajo"
@@ -569,7 +569,7 @@ export function PreguntaForm({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="gap-1 text-sena-green hover:text-sena-green-dark h-7"
+                    className="gap-1 text-sena-green-dark hover:text-sena-green-dark h-7"
                     onClick={addElemento}
                   >
                     <Plus size={12} />
@@ -865,7 +865,7 @@ export function PreguntaForm({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="gap-1 text-sena-green hover:text-sena-green-dark h-7"
+                    className="gap-1 text-sena-green-dark hover:text-sena-green-dark h-7"
                     onClick={addCategoria}
                   >
                     <Plus size={12} />
@@ -878,7 +878,7 @@ export function PreguntaForm({
                   <Label className="text-xs font-semibold text-sena-blue">Elementos *</Label>
                   {draftClas.elementos.map((elem, idx) => (
                     <div key={elem.id} className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-sena-gray-dark/40 w-5 text-center shrink-0">{idx + 1}</span>
+                      <span className="text-xs font-bold text-sena-gray-dark/70 w-5 text-center shrink-0">{idx + 1}</span>
                       <Input
                         className="h-8 text-sm flex-1"
                         value={elem.texto}
@@ -902,7 +902,7 @@ export function PreguntaForm({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="gap-1 text-sena-green hover:text-sena-green-dark h-7"
+                    className="gap-1 text-sena-green-dark hover:text-sena-green-dark h-7"
                     onClick={addElemento}
                   >
                     <Plus size={12} />
@@ -977,7 +977,7 @@ export function PreguntaForm({
                 );
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
               } catch (err: any) {
-                setUploadError(err?.message ?? "Error al subir imagen. Verifique las credenciales de Cloudinary en el Perfil del instructor.");
+                setUploadError(err?.message ?? "No se pudo subir la imagen. Revisa el almacenamiento en Mi Perfil.");
               } finally {
                 setUploadingImg(false);
               }
@@ -1068,20 +1068,20 @@ export function PreguntaForm({
                       {uploadingImg ? (
                         <Loader2 size={24} className="animate-spin text-sena-blue/40" />
                       ) : (
-                        <Upload size={24} className="text-sena-gray-dark/30" />
+                        <Upload size={24} className="text-sena-gray-dark/70" />
                       )}
-                      <p className="text-sm text-sena-gray-dark/60">
-                        {uploadingImg ? "Subiendo a Cloudinary…" : "Arrastra la imagen aquí o haz clic para seleccionar"}
+                      <p className="text-sm text-sena-gray-dark/70">
+                        {uploadingImg ? "Subiendo imagen…" : "Arrastra la imagen aquí o haz clic para elegirla"}
                       </p>
                       <p className="text-xs text-sena-gray-dark/70">
-                        La imagen se sube a tu cuenta de Cloudinary configurada en el Perfil
+                        JPEG, PNG, WebP o GIF de hasta 5 MB. Se guarda donde indique Mi Perfil.
                       </p>
                     </div>
                   ) : (
                     /* ── Editor visual ── */
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs text-sena-green font-semibold">✓ Imagen cargada</span>
+                        <span className="text-xs text-sena-green-dark font-semibold">✓ Imagen cargada</span>
                         <Button
                           type="button"
                           variant="ghost"
@@ -1132,7 +1132,7 @@ export function PreguntaForm({
                       </div>
                       {/* Radio slider */}
                       <div className="flex items-center gap-3 mt-1">
-                        <Label className="text-[11px] text-sena-gray-dark/60 shrink-0 w-32">Radio de tolerancia</Label>
+                        <Label className="text-[11px] text-sena-gray-dark/70 shrink-0 w-32">Radio de tolerancia</Label>
                         <input
                           type="range"
                           min={1}

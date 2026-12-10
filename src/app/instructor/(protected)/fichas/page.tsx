@@ -2,7 +2,7 @@ import { requireInstructor } from "@/lib/auth-utils";
 import { prisma } from "@/lib/prisma";
 import { FichasTable } from "@/components/organisms/FichasTable";
 import { FichaFormInline } from "@/components/molecules/FichaFormInline";
-import { Layers } from "lucide-react";
+import { PageHeader } from "@/components/molecules/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -56,15 +56,10 @@ export default async function FichasPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <Layers size={24} className="text-sena-green" />
-        <div>
-          <h1 className="text-2xl font-black text-sena-blue">Fichas</h1>
-          <p className="text-sm text-sena-gray-dark/60 mt-0.5">
-            Registra cada ficha una sola vez y asígnala a las evaluaciones que necesites.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Fichas"
+        description="Registra cada ficha una sola vez y asígnala a las evaluaciones que necesites."
+      />
 
       {/* Inline form to create a ficha */}
       <FichaFormInline evaluaciones={evaluaciones} />

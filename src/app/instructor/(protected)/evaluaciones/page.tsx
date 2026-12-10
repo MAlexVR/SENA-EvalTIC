@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { EvaluacionesTable } from "@/components/organisms/EvaluacionesTable";
 import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
+import { PageHeader } from "@/components/molecules/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -31,21 +32,17 @@ export default async function EvaluacionesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-black text-sena-blue">Evaluaciones</h1>
-          <p className="text-sm text-sena-gray-dark/60 mt-0.5">
-            Gestiona tu banco de evaluaciones, actívalas y asocia fichas.
-          </p>
-        </div>
-        <Link href="/instructor/evaluaciones/nueva">
-          <Button className="bg-sena-green hover:bg-sena-green-dark text-white font-bold gap-2 shadow-sm">
-            <Plus size={16} />
-            <span className="hidden sm:inline">Nueva Evaluación</span>
-            <span className="sm:hidden">Nueva</span>
+      <PageHeader
+        title="Evaluaciones"
+        description="Crea, activa y prueba tus evaluaciones."
+        actions={
+          <Button asChild className="bg-sena-green-dark hover:bg-sena-green-dark/90 text-white font-bold gap-2">
+            <Link href="/instructor/evaluaciones/nueva">
+              <Plus size={16} /> Nueva evaluación
+            </Link>
           </Button>
-        </Link>
-      </div>
+        }
+      />
 
       <EvaluacionesTable evaluaciones={serialized} />
     </div>
