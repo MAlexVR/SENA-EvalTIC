@@ -71,15 +71,13 @@ export function InstructorMobileNav() {
           <SheetContent side="left" className="w-64 bg-sena-blue border-r border-white/10 p-0 text-white">
             {/* Brand */}
             <div className="flex items-center gap-3 px-5 py-5 border-b border-white/10">
-              <div className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center shrink-0">
-                <Image
-                  src="/assets/logos/escudo-semilleros.svg"
-                  alt="SENA"
-                  width={24}
-                  height={24}
-                  className="object-contain"
-                />
-              </div>
+              <Image
+          src="/assets/logos/escudo-semilleros.svg"
+          alt="Grupo de investigación GICS"
+          width={48}
+          height={48}
+          className="shrink-0"
+        />
               <div>
                 <p className="text-sm font-bold text-white">EvalTIC</p>
                 <p className="text-[10px] text-white/50">Panel Instructor</p>
