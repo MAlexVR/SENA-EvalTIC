@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireInstructor } from "@/lib/auth-utils";
-import { encryptValue, safeDecrypt } from "@/lib/crypto";
+import { encryptValue, puedeCifrar, safeDecrypt } from "@/lib/crypto";
 import { destinoImagenes } from "@/lib/almacenamiento";
 import { bytesUsados, cuotaImagenesMB, directorioImagenes } from "@/lib/imagenes";
 
@@ -90,6 +90,19 @@ export async function PUT(req: NextRequest) {
     const { emailNotificaciones, resendApiKey, cloudinaryCloudName, cloudinaryApiKey, cloudinaryApiSecret, destinoImagenes: destino } = parsed.data;
     const data: Record<string, unknown> = {};
 
+    const secretoNuevo = [resendApiKey, cloudinaryApiSecret].some(
+      (v) => v?.trim() && !v.includes("*"),
+    );
+    if (secretoNuevo && !puedeCifrar()) {
+      return NextResponse.json(
+        {
+          error:
+            "No se guardó: el servidor no tiene una ENCRYPTION_KEY válida para cifrar el secreto. Pide al administrador que la configure.",
+        },
+        { status: 503 },
+      );
+    }
+
     if (typeof emailNotificaciones === "boolean") {
       data.emailNotificaciones = emailNotificaciones;
     }
@@ -98,11 +111,8 @@ export async function PUT(req: NextRequest) {
       if (resendApiKey.trim() === "") {
         data.resendApiKey = null;
       } else if (!resendApiKey.includes("*")) {
-        // No es la versión enmascarada — cifrar si hay ENCRYPTION_KEY, sino guardar plano
-        const shouldEncrypt = !!process.env.ENCRYPTION_KEY;
-        data.resendApiKey = shouldEncrypt
-          ? encryptValue(resendApiKey.trim())
-          : resendApiKey.trim();
+        // No es la versión enmascarada
+        data.resendApiKey = encryptValue(resendApiKey.trim());
       }
       // Si contiene asteriscos es la versión enmascarada — no sobreescribir
     }
@@ -119,11 +129,8 @@ export async function PUT(req: NextRequest) {
       if (cloudinaryApiSecret.trim() === "") {
         data.cloudinaryApiSecret = null;
       } else if (!cloudinaryApiSecret.includes("*")) {
-        // No es versión enmascarada — cifrar el secret
-        const shouldEncrypt = !!process.env.ENCRYPTION_KEY;
-        data.cloudinaryApiSecret = shouldEncrypt
-          ? encryptValue(cloudinaryApiSecret.trim())
-          : cloudinaryApiSecret.trim();
+        // No es versión enmascarada
+        data.cloudinaryApiSecret = encryptValue(cloudinaryApiSecret.trim());
       }
       // Si contiene asteriscos es la versión enmascarada — no sobreescribir
     }

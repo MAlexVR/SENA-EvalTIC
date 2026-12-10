@@ -41,6 +41,8 @@ export default function PerfilPage() {
   const [saving, setSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState<"idle" | "success" | "error">("idle");
 
+  // What the server says about a refused save
+  const [errorGuardar, setErrorGuardar] = useState("");
   const [emailNotificaciones, setEmailNotificaciones] = useState(false);
   const [apiKey, setApiKey] = useState("");
   const [showKey, setShowKey] = useState(false);
@@ -85,6 +87,7 @@ export default function PerfilPage() {
       setApiKey(updated.resendApiKey ?? "");
       setSaveStatus("success");
     } else {
+      setErrorGuardar((await res.json().catch(() => ({}))).error ?? "");
       setSaveStatus("error");
     }
     setSaving(false);
@@ -114,6 +117,7 @@ export default function PerfilPage() {
       const actual = await fetch("/api/instructor/perfil").then((r) => r.json()).catch(() => null);
       if (actual) setPerfil(actual);
     } else {
+      setErrorGuardar((await res.json().catch(() => ({}))).error ?? "");
       setCloudinarySaveStatus("error");
     }
     setCloudinarySaving(false);
@@ -257,7 +261,7 @@ export default function PerfilPage() {
             <Alert variant="destructive" className="py-2.5">
               <AlertCircle className="h-4 w-4" />
               <AlertDescription className="text-xs">
-                Error al guardar. Inténtalo de nuevo.
+                {errorGuardar || "Error al guardar. Inténtalo de nuevo."}
               </AlertDescription>
             </Alert>
           )}
@@ -428,7 +432,7 @@ export default function PerfilPage() {
             <Alert variant="destructive" className="py-2.5">
               <AlertCircle className="h-4 w-4" />
               <AlertDescription className="text-xs">
-                Error al guardar. Inténtalo de nuevo.
+                {errorGuardar || "Error al guardar. Inténtalo de nuevo."}
               </AlertDescription>
             </Alert>
           )}

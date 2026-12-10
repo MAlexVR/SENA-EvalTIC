@@ -18,6 +18,8 @@ function getKey(): Buffer {
   return Buffer.from(key, "hex");
 }
 
+export const puedeCifrar = () => /^[0-9a-f]{64}$/i.test(process.env.ENCRYPTION_KEY ?? "");
+
 /** Cifra un texto con AES-256-GCM. Retorna formato: iv:tag:ciphertext (hex) */
 export function encryptValue(plaintext: string): string {
   const key = getKey();
