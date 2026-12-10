@@ -5,52 +5,41 @@ import { fichasDisponibles } from "@/lib/asignaciones";
 
 export const dynamic = "force-dynamic";
 
-// What the platform does today, in the order the learner lives it
+// Short, factual copy: only what the learner needs, as the platform behaves
 const conBaseDeDatos = APP_CONFIG.useDatabaseBackend;
-const MOMENTOS: { titulo: string; puntos: string[] }[] = [
+
+const REGLAS = [
+  "El tiempo empieza al iniciar. Al acabarse se envía lo respondido.",
+  "No puedes regresar a una pregunta anterior.",
+  ...(conBaseDeDatos
+    ? ["Con varios resultados de aprendizaje, apruebas con 60% o más en cada uno."]
+    : []),
+  "Al terminar ves tu nota y descargas el informe en PDF, que se abre con tu documento.",
+];
+
+const ANTIPLAGIO: { titulo: string; detalle: string }[] = [
   {
-    titulo: "Antes de empezar",
-    puntos: [
-      ...(conBaseDeDatos
-        ? [
-            "Tu instructor te inscribe en la ficha. Si tienes varias evaluaciones disponibles, eliges cuál presentar.",
-            "Cada evaluación tiene su tiempo y sus intentos: si tu instructor no los cambia, son 30 minutos y 1 intento.",
-            "Antes de iniciar ves el tiempo, el número de preguntas y el intento en el que vas.",
-          ]
-        : []),
-    ],
+    titulo: "Qué queda registrado",
+    detalle: "Cambiar de pestaña o de aplicación, salir de pantalla completa y oprimir Impr Pant.",
   },
   {
-    titulo: "Mientras presentas",
-    puntos: [
-      "El tiempo corre desde que inicias. Si se acaba, se envía lo que hayas respondido.",
-      "Cuando pasas a otra pregunta, no puedes volver a las que ya respondiste.",
-      ...(conBaseDeDatos
-        ? [
-            "Tus preguntas quedan fijas al iniciar. Si se cierra la página y vuelves a entrar a tiempo, retomas el mismo intento, sin las respuestas que habías marcado.",
-          ]
-        : []),
-      `Cambiar de pestaña o de aplicación, o salir de pantalla completa, queda registrado.${
-        conBaseDeDatos
-          ? " Con varias salidas, el intento puede quedar marcado para que tu instructor lo revise; no se anula solo."
-          : ""
-      }`,
-    ],
+    titulo: "Qué está bloqueado",
+    detalle: "Copiar, pegar, imprimir y el clic derecho.",
   },
   {
-    titulo: "Al terminar",
-    puntos: [
-      "Ves tu nota y puedes descargar el informe en PDF, que se abre con tu número de documento.",
-      ...(conBaseDeDatos
-        ? [
-            "Cuando ya no te quedan intentos, puedes volver a descargar aquí el informe del último.",
-            "Si la evaluación cubre varios resultados de aprendizaje, necesitas mínimo 60% en cada uno.",
-          ]
-        : []),
-      "No te enviamos correos.",
-    ],
+    titulo: "Qué se ve en pantalla",
+    detalle: "Una marca de agua con tu nombre y los últimos 4 dígitos de tu documento.",
   },
-].filter((m) => m.puntos.length > 0);
+  ...(conBaseDeDatos
+    ? [
+        {
+          titulo: "Qué pasa después",
+          detalle:
+            "Al llegar al límite de salidas que fije tu instructor (3, si no lo cambia), tu intento queda para revisión. Tu instructor decide si lo anula.",
+        },
+      ]
+    : []),
+];
 
 export default async function LandingPage() {
   let fichas: { numero: string; programa: string }[] = [];
@@ -76,30 +65,32 @@ export default async function LandingPage() {
         <h2 className="text-2xl lg:text-3xl font-bold text-sena-blue tracking-tight text-balance">
           Presenta tu evaluación de conocimientos
         </h2>
-        <p className="mt-1.5 text-sm sm:text-base text-sena-gray-dark/80 max-w-prose">
-          Busca tu ficha y tu documento. Las preguntas salen de los resultados de
-          aprendizaje de tu programa de formación.
-        </p>
       </div>
 
       <div className="lg:col-start-2 lg:row-start-1 lg:row-span-2">
         <FormularioRegistro fichas={fichas} />
       </div>
 
-      <div className="lg:col-start-1 lg:row-start-2 border-b border-sena-gray-dark/15">
-        {MOMENTOS.map((momento) => (
-          <section
-            key={momento.titulo}
-            className="grid gap-x-6 gap-y-1.5 border-t border-sena-gray-dark/15 py-4 xl:grid-cols-[10rem_minmax(0,1fr)]"
-          >
-            <h3 className="text-sm font-bold text-sena-green-dark">{momento.titulo}</h3>
-            <ul className="space-y-1.5 text-sm leading-relaxed text-sena-gray-dark">
-              {momento.puntos.map((punto) => (
-                <li key={punto}>{punto}</li>
-              ))}
-            </ul>
-          </section>
-        ))}
+      <div className="lg:col-start-1 lg:row-start-2 space-y-6">
+        <ul className="space-y-1.5 text-sm text-sena-gray-dark list-disc pl-5 marker:text-sena-green-dark">
+          {REGLAS.map((regla) => (
+            <li key={regla}>{regla}</li>
+          ))}
+        </ul>
+
+        <section aria-labelledby="antiplagio" className="rounded-lg border border-sena-gray-dark/15 bg-white overflow-hidden">
+          <h3 id="antiplagio" className="bg-sena-blue px-4 py-2.5 text-sm font-bold text-white">
+            Sistema antiplagio
+          </h3>
+          <dl className="divide-y divide-sena-gray-dark/10 text-sm">
+            {ANTIPLAGIO.map(({ titulo, detalle }) => (
+              <div key={titulo} className="grid gap-x-6 gap-y-0.5 px-4 py-2.5 sm:grid-cols-[11rem_minmax(0,1fr)]">
+                <dt className="font-semibold text-sena-blue">{titulo}</dt>
+                <dd className="text-sena-gray-dark">{detalle}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
       </div>
     </div>
   );
