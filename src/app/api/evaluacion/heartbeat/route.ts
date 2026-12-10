@@ -41,6 +41,10 @@ export async function POST(req: NextRequest) {
     if ((error as { code?: string }).code === "P2002") return NextResponse.json({ ok: true });
     throw error;
   }
+  // A report with an id already stands for one exit: its arrival time says
+  // nothing (a delayed one may land next to the following exit)
+  if (id) return NextResponse.json({ ok: true });
+
   // One record per interruption: create first, then keep only the earliest, so
   // simultaneous reports cannot both survive (no transactions on Neon HTTP)
   const primera = await prisma.incidenciaAntiplagio.findFirst({

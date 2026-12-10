@@ -61,8 +61,9 @@ export function nuevoIdReporte(): string {
 }
 
 /**
- * Adds the pending reports to the stored ones: not the ones already delivered,
- * not a second one of the same interruption, none from before the attempt.
+ * Adds the pending reports to the stored ones: not the ones already delivered
+ * and none from before the attempt. Each id is a different exit (the browser
+ * groups the events of one exit), so arrival times never merge two of them.
  */
 export function sumarPendientes(
   guardados: { id?: string; evento: string; registradoEn: Date }[],
@@ -75,10 +76,8 @@ export function sumarPendientes(
   for (const p of [...pendientes].sort((a, b) => b.hace - a.hace)) {
     const registradoEn = new Date(ahora.getTime() - p.hace);
     if (ids.has(idDeReporte(p.id)) || registradoEn < iniciadoEn) continue;
-    const mismaSalida = todos.some(
-      (e) => Math.abs(e.registradoEn.getTime() - registradoEn.getTime()) <= VENTANA_INTERRUPCION_MS,
-    );
-    if (!mismaSalida) todos.push({ id: idDeReporte(p.id), evento: p.evento, registradoEn });
+    ids.add(idDeReporte(p.id));
+    todos.push({ id: idDeReporte(p.id), evento: p.evento, registradoEn });
   }
   return todos.sort((a, b) => a.registradoEn.getTime() - b.registradoEn.getTime());
 }

@@ -194,12 +194,11 @@ describe("reports that never reached the server", () => {
     expect(db.resultado.create.mock.calls[0][0].data.eventosAntiplagio).toHaveLength(3);
   });
 
-  it("are not counted twice, nor from before the attempt", async () => {
+  it("are not counted twice by id, nor from before the attempt", async () => {
     const data = await (
       await finalizar({
         incidenciasPendientes: [
           pendiente(1, 200_000), // the server already has this report
-          pendiente(3, 300_200), // same interruption as a stored one
           pendiente(4, 3_600_000), // before the attempt started
           pendiente(5, 9_000),
           pendiente(5, 9_000),
