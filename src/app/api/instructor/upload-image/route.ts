@@ -3,6 +3,7 @@ import { v2 as cloudinary } from "cloudinary";
 import { prisma } from "@/lib/prisma";
 import { requireInstructor } from "@/lib/auth-utils";
 import { safeDecrypt } from "@/lib/crypto";
+import { demasiadoGrande, leerCuerpo } from "@/lib/cuerpo";
 import { destinoImagenes } from "@/lib/almacenamiento";
 import {
   CuotaSuperada,
@@ -39,7 +40,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const formData = await req.formData();
+    const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+    // The multipart envelope adds a little to the file
+    const cuerpo = await leerCuerpo(req, MAX_SIZE_BYTES + 64 * 1024);
+    if (!cuerpo) return demasiadoGrande();
+    const formData = await new Response(cuerpo, {
+      headers: { "content-type": req.headers.get("content-type") ?? "" },
+    }).formData();
     const file = formData.get("file") as File | null;
 
     if (!file) {
@@ -47,7 +54,6 @@ export async function POST(req: NextRequest) {
     }
 
     const ALLOWED_MIME = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-    const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
     if (!ALLOWED_MIME.includes(file.type)) {
       return NextResponse.json(

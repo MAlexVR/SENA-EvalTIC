@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { APP_CONFIG } from "@/lib/config";
+import { demasiadoGrande, leerJson } from "@/lib/cuerpo";
 
 // POST so the identity document never travels in the URL, which servers log
 export async function POST(req: NextRequest) {
-  const body = (await req.json().catch(() => null)) ?? {};
-  const texto = (valor: unknown) => (typeof valor === "string" ? valor : null);
+  const cuerpo = await leerJson(req, 4 * 1024);
+  if (!cuerpo) return demasiadoGrande();
+  const body = (cuerpo.datos ?? {}) as Record<string, unknown>;
+  const texto = (valor: unknown) =>
+    typeof valor === "string" && valor.length <= 100 ? valor : null;
   const cedula = texto(body.cedula);
   const fichaNumero = texto(body.ficha);
   const asignacionId = texto(body.asignacion);

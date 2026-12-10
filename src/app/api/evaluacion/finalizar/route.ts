@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getInstructorSession } from "@/lib/auth-utils";
+import { demasiadoGrande, leerJson } from "@/lib/cuerpo";
+import { respuestasSchema } from "@/lib/respuestas";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { APP_CONFIG } from "@/lib/config";
@@ -56,7 +58,7 @@ const finalizarSchema = z.object({
   apellidos: z.string().max(100).optional(),
   email: z.string().max(200).optional(),
   programaFormacion: z.string().max(300).optional(),
-  respuestasUsuario: z.record(z.string(), z.unknown()),
+  respuestasUsuario: respuestasSchema,
   fichaId: z.string().max(100).optional(),
   evaluacionId: z.string().max(100).optional(),
   tiempoUsado: z.number().int().min(0).max(18000).optional(),
@@ -79,10 +81,11 @@ const finalizarSchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
-    const rawBody = await request.json();
+    const cuerpo = await leerJson(request, 256 * 1024);
+    if (!cuerpo) return demasiadoGrande();
     // Taken once the whole body has arrived: a slow upload does not buy time
     const recibidoEn = new Date();
-    const parsed = finalizarSchema.safeParse(rawBody);
+    const parsed = finalizarSchema.safeParse(cuerpo.datos);
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message ?? "Datos inválidos" },
@@ -233,8 +236,16 @@ export async function POST(request: NextRequest) {
       }
       const raPresentado = new Map(presentadas.map((p) => [p.id, p.codigoRA]));
 
+      // Only answers to questions of this attempt are graded and stored
+      const idsDelIntento = new Set(presentadas.map((p) => String(p.id)));
+      const respuestas = hayPresentadas
+        ? Object.fromEntries(
+            Object.entries(respuestasUsuario).filter(([id]) => idsDelIntento.has(id)),
+          )
+        : respuestasUsuario;
+
       // 2. Filtrar solo las preguntas que fueron respondidas y normalizar campos
-      const idsRespondidos = Object.keys(respuestasUsuario);
+      const idsRespondidos = Object.keys(respuestas);
       // Grade what the learner saw, even if the bank changed meanwhile
       const delIntento = hayPresentadas
         ? preguntasDelIntento(
@@ -272,7 +283,7 @@ export async function POST(request: NextRequest) {
           ? Object.values(distribucion).reduce((a, b) => a + b, 0)
           : preguntasEvaluadas.length;
 
-      const calculado = calcularPuntaje(preguntasEvaluadas, respuestasUsuario as any, passingScore, totalEsperado, esperadasPorRA);
+      const calculado = calcularPuntaje(preguntasEvaluadas, respuestas as any, passingScore, totalEsperado, esperadasPorRA);
 
       const resultadosRA = multiRA
         ? armarResultadosRA(
@@ -364,7 +375,7 @@ export async function POST(request: NextRequest) {
             preguntasCorrectas: resultado.preguntasCorrectas,
             totalPreguntas: resultado.totalPreguntas,
             tiempoUsado: tiempoUsadoFinal,
-            respuestas: respuestasUsuario as Prisma.InputJsonValue,
+            respuestas: respuestas as Prisma.InputJsonValue,
             ...(resultadosRA && {
               resultadosRA: resultadosRA as unknown as Prisma.InputJsonValue,
             }),

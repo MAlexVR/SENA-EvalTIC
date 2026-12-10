@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { APP_CONFIG } from "@/lib/config";
+import { demasiadoGrande, leerJson } from "@/lib/cuerpo";
 import { calcularCreditoPregunta } from "@/lib/score";
 import { estadoRevision } from "@/lib/revision";
 import { tieneCopia, type Presentada } from "@/lib/intento";
@@ -17,8 +18,11 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const body = (await req.json().catch(() => null)) ?? {};
-  const cedula = typeof body.cedula === "string" ? body.cedula : null;
+  const cuerpo = await leerJson(req, 4 * 1024);
+  if (!cuerpo) return demasiadoGrande();
+  const body = (cuerpo.datos ?? {}) as Record<string, unknown>;
+  const cedula =
+    typeof body.cedula === "string" && body.cedula.length <= 20 ? body.cedula : null;
 
   if (!cedula) {
     return NextResponse.json({ error: "Cédula requerida" }, { status: 400 });

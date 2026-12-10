@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { demasiadoGrande, leerJson } from "@/lib/cuerpo";
 import { EVENTOS_ANTIPLAGIO, VENTANA_INTERRUPCION_MS, intentoActivo, idDeReporte } from "@/lib/integridad";
 
 const heartbeatSchema = z.object({
@@ -13,7 +14,9 @@ const heartbeatSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  const raw = heartbeatSchema.safeParse(await req.json().catch(() => ({})));
+  const cuerpo = await leerJson(req, 4 * 1024);
+  if (!cuerpo) return demasiadoGrande();
+  const raw = heartbeatSchema.safeParse(cuerpo.datos);
   if (!raw.success) {
     return NextResponse.json({ ok: false }, { status: 400 });
   }

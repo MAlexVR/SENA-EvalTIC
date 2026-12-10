@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
+import { demasiadoGrande, leerJson } from "@/lib/cuerpo";
 import { APP_CONFIG } from "@/lib/config";
 import { prepareQuestionsForClient, prepararPreguntasPresentadas } from "@/lib/question-preparation";
 import { conInstantanea, preguntasDelIntento, type Presentada } from "@/lib/intento";
@@ -13,16 +15,21 @@ const COMPLETED_EVALUATIONS_FILE = path.join(
   process.cwd(),
   "src/data/evaluaciones-completadas.json",
 );
-
+const iniciarSchema = z.object({
+  cedula: z.string().min(1, "Cédula requerida").max(20),
+  ficha: z.string().max(50).optional(),
+  asignacionId: z.string().max(100).nullish(),
+});
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const { cedula, ficha, asignacionId } = body;
-
-    if (!cedula) {
-      return NextResponse.json({ error: "Cédula requerida" }, { status: 400 });
+    const cuerpo = await leerJson(request, 4 * 1024);
+    if (!cuerpo) return demasiadoGrande();
+    const parsed = iniciarSchema.safeParse(cuerpo.datos);
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Datos inválidos" }, { status: 400 });
     }
+    const { cedula, ficha, asignacionId } = parsed.data;
 
     // ═══ RAMA DB (feature flag) ═══════════════════════════════════════════════
     if (APP_CONFIG.useDatabaseBackend) {
