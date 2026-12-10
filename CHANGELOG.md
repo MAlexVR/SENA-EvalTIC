@@ -5,6 +5,16 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el v
 
 ---
 
+## [2.2.0] - 2026-12-10
+
+### Portada
+- Nueva distribución: en el computador la consulta de la evaluación queda visible sin desplazarse, junto a lo que conviene saber antes, durante y al terminar; en el celular el formulario va primero.
+- La información describe el comportamiento actual: varias evaluaciones por ficha, tiempo e intentos de cada evaluación, mínimo 60 % por resultado de aprendizaje, preguntas fijas y reanudación del intento, salidas registradas y revisión del instructor, informe PDF y ausencia de correos al aprendiz.
+- La ayuda explica cómo se retoma un intento, con qué se abre el PDF y cuándo se puede volver a descargar.
+- Corregido: en el celular, una ficha con nombre de programa largo ya no desplaza la pantalla; sin intentos disponibles ya no se lee «Intento 2 de 1».
+
+---
+
 ## [2.1.0] - 2026-12-10
 
 > Requiere aplicar las migraciones `20261210000000_revision_antiplagio`, `20261210010000_imagenes_locales` y `20261210020000_copia_preguntas` (`npx prisma migrate deploy`).

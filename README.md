@@ -1,6 +1,6 @@
 # SENA EvalTIC
 
-![SENA](https://img.shields.io/badge/SENA-CEET-39A900?style=flat-square) ![Version](https://img.shields.io/badge/version-2.1.0-blue?style=flat-square) ![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js) ![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat-square&logo=typescript) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38BDF8?style=flat-square&logo=tailwindcss) ![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma) ![PostgreSQL](https://img.shields.io/badge/Neon-Postgres-4169E1?style=flat-square&logo=postgresql) ![NextAuth](https://img.shields.io/badge/NextAuth-v4-FFCF00?style=flat-square&logo=next.js)
+![SENA](https://img.shields.io/badge/SENA-CEET-39A900?style=flat-square) ![Version](https://img.shields.io/badge/version-2.2.0-blue?style=flat-square) ![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js) ![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat-square&logo=typescript) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38BDF8?style=flat-square&logo=tailwindcss) ![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma) ![PostgreSQL](https://img.shields.io/badge/Neon-Postgres-4169E1?style=flat-square&logo=postgresql) ![NextAuth](https://img.shields.io/badge/NextAuth-v4-FFCF00?style=flat-square&logo=next.js)
 
 Sistema interactivo de evaluación técnica en línea para aprendices del **SENA - Centro de Electricidad, Electrónica y Telecomunicaciones (CEET)**. Permite a los instructores aplicar evaluaciones dinámicas con selección aleatoria de preguntas, control de intentos múltiples, temporizador, generación de informes PDF, notificación por correo electrónico al instructor y un **panel de administración completo** para gestionar evaluaciones, fichas de aprendices, resultados e importación masiva desde SOFIA Plus.
 
@@ -319,14 +319,14 @@ Acceso en `/instructor/login`. Incluye enlace **← Volver al inicio** para regr
 
 ## Flujo del Aprendiz
 
-1. Va a la raíz `/`
+1. Va a la raíz `/`: allí encuentra la consulta de su evaluación y lo que conviene saber antes, durante y al terminar
 2. Selecciona ficha en el dropdown (solo fichas con alguna evaluación asignada, activa y dentro de vigencia)
 3. Ingresa su número de cédula → sistema valida contra el roster; si tiene varias evaluaciones disponibles, elige una
 4. Ve pantalla de confirmación con nombre, ficha, competencia, RA e intentos restantes
 5. Ingresa (o confirma) su correo
 6. Inicia evaluación → responde preguntas → finaliza
    Con varios resultados de aprendizaje, la selección incluye preguntas de todos; si el banco o la distribución no alcanzan, la evaluación no inicia y se informa el RA faltante. Las preguntas presentadas y no respondidas cuentan como 0 en su RA, se aprueba con mínimo 60 % en cada uno (el porcentaje mínimo global no aplica) y los puntajes por RA aparecen en resultados y en el PDF.
-7. Ve resultados con PDF descargable, tarjeta de **integridad de sesión** (incidencias antiplagio); el instructor recibe el resultado por correo (al aprendiz no se le envía ningún correo)
+7. Ve resultados con PDF descargable (se abre con su número de documento), tarjeta de **integridad de sesión** (incidencias antiplagio); el instructor recibe el resultado por correo (al aprendiz no se le envía ningún correo)
 
 **Si el aprendiz ya agotó sus intentos:**
 En el paso 4 se muestra el mensaje de intentos agotados y, si existe un resultado previo, aparece el botón **"Descargar mi informe (último intento)"** que genera el PDF directamente en el cliente sin necesidad de cuenta. La seguridad se garantiza verificando que la cédula ingresada coincida con la del resultado en la BD.
