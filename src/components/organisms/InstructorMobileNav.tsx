@@ -76,7 +76,7 @@ export function InstructorMobileNav() {
           alt="Grupo de investigación GICS"
           width={48}
           height={48}
-          className="shrink-0"
+          className="shrink-0 rounded-full ring-2 ring-white"
         />
               <div>
                 <p className="text-sm font-bold text-white">EvalTIC</p>

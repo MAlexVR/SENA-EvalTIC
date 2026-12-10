@@ -84,7 +84,7 @@ export function InstructorSidebar() {
           alt="Grupo de investigación GICS"
           width={48}
           height={48}
-          className="shrink-0"
+          className="shrink-0 rounded-full ring-2 ring-white"
         />
         <div className="min-w-0">
           <p className="text-sm font-bold text-white truncate">EvalTIC</p>
