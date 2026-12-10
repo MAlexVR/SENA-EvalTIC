@@ -70,7 +70,7 @@ export async function POST(_req: NextRequest, { params }: Params) {
     evaluacionId: id,
     intentoNumero: 0,
     testMode: true,
-    umbralAntiplagio: config.umbralAntiplagio ?? { medio: 3, alto: 5 },
+    umbralAntiplagio: config.umbralAntiplagio ?? { medio: 2, alto: 3 },
     aprendizInfo: {
       nombres: session.user.name ?? "Instructor",
       apellidos: "(Modo Prueba)",

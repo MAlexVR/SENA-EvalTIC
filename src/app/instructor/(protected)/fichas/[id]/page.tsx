@@ -55,8 +55,8 @@ export default async function FichaDetailPage({ params, searchParams }: Props) {
 
   const evalConfig = (evaluacion?.config ?? null) as { umbralAntiplagio?: { medio: number; alto: number } } | null;
   const umbralAntiplagio = {
-    medio: evalConfig?.umbralAntiplagio?.medio ?? 3,
-    alto: evalConfig?.umbralAntiplagio?.alto ?? 5,
+    medio: evalConfig?.umbralAntiplagio?.medio ?? 2,
+    alto: evalConfig?.umbralAntiplagio?.alto ?? 3,
   };
 
   // Fetch aprendices with their result stats

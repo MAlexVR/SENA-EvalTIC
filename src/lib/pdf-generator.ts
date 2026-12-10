@@ -228,8 +228,8 @@ export async function generatePDF(
   umbralAntiplagio?: { medio: number; alto: number },
 ) {
   await ensureAssets();
-  const umbralMedio = umbralAntiplagio?.medio ?? 3;
-  const umbralAlto = umbralAntiplagio?.alto ?? 5;
+  const umbralMedio = umbralAntiplagio?.medio ?? 2;
+  const umbralAlto = umbralAntiplagio?.alto ?? 3;
 
   const doc = new jsPDF({ unit: "mm", format: "letter" });
   const font = registerFonts(doc);

@@ -70,6 +70,7 @@ async function main() {
         config: {
           timeLimitMinutes: 30,
           passingScorePercentage: 65,
+          umbralAntiplagio: { medio: 2, alto: 3 },
           distribucionPreguntas: {
             seleccion_unica: 5,
             seleccion_multiple: 3,

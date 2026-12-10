@@ -70,8 +70,8 @@ export function AprendicesTable({
   fichaPrograma,
   umbralAntiplagio,
 }: AprendicesTableProps) {
-  const umbralMedio = umbralAntiplagio?.medio ?? 3;
-  const umbralAlto = umbralAntiplagio?.alto ?? 5;
+  const umbralMedio = umbralAntiplagio?.medio ?? 2;
+  const umbralAlto = umbralAntiplagio?.alto ?? 3;
   const router = useRouter();
   const [deleting, setDeleting] = useState<string | null>(null);
   const [deletingAll, setDeletingAll] = useState(false);

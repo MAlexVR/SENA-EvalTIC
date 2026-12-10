@@ -69,8 +69,8 @@ export function FichaDetailClient({
   exportExcelUrl,
   umbralAntiplagio,
 }: FichaDetailClientProps) {
-  const umbralMedio = umbralAntiplagio?.medio ?? 3;
-  const umbralAlto = umbralAntiplagio?.alto ?? 5;
+  const umbralMedio = umbralAntiplagio?.medio ?? 2;
+  const umbralAlto = umbralAntiplagio?.alto ?? 3;
   const router = useRouter();
   const [importOpen, setImportOpen] = useState(false);
 

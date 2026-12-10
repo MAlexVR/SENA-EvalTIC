@@ -157,7 +157,7 @@ export async function POST(request: Request) {
         fichaId: fichaDB.id,
         evaluacionId,
         intentoNumero: intentosUsados + 1,
-        umbralAntiplagio: config.umbralAntiplagio ?? { medio: 3, alto: 5 },
+        umbralAntiplagio: config.umbralAntiplagio ?? { medio: 2, alto: 3 },
         aprendizInfo: {
           nombres: aprendiz.nombres,
           apellidos: aprendiz.apellidos,

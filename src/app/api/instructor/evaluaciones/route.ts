@@ -108,6 +108,7 @@ export async function POST(req: NextRequest) {
         config: (config ?? {
           timeLimitMinutes: 30,
           passingScorePercentage: 65,
+          umbralAntiplagio: { medio: 2, alto: 3 },
           distribucionPreguntas: {
             seleccion_unica: 5, seleccion_multiple: 3, emparejamiento: 2,
             verdadero_falso: 0, completar: 0, ordenamiento: 0,
