@@ -135,26 +135,27 @@ export function InstructorMobileNav() {
             </nav>
 
             {/* User */}
-            <div className="absolute bottom-0 left-0 right-0 border-t border-white/10 px-4 py-4">
-              <div className="flex items-center gap-3 mb-3">
-                <Avatar className="h-8 w-8">
-                  <AvatarFallback className="bg-sena-green-dark text-white text-xs font-bold">
+            <div className="absolute bottom-0 left-0 right-0 border-t border-white/10 py-4">
+              <div className="flex items-center gap-3 pl-[22px] pr-3 mb-3 min-w-0">
+                <Avatar className="h-12 w-12 shrink-0 ring-2 ring-white">
+                  <AvatarFallback className="bg-sena-green-dark text-white text-base font-bold">
                     {initials}
                   </AvatarFallback>
                 </Avatar>
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-white truncate">
+                  <p className="text-base leading-7 font-bold text-white truncate">
                     {session?.user?.name ?? "Instructor"}
                   </p>
+                  <p className="text-[13px] leading-6 text-white/80 truncate">{session?.user?.email}</p>
                 </div>
               </div>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => signOut({ callbackUrl: "/instructor/login" })}
-                className="w-full justify-start text-white/60 hover:text-white hover:bg-white/10 text-xs gap-2 px-2"
+                className="mx-3 w-[calc(100%-1.5rem)] h-9 justify-start text-white/70 hover:text-white hover:bg-white/10 text-sm gap-3 px-3 has-[>svg]:px-3"
               >
-                <LogOut size={14} />
+                <LogOut size={18} />
                 Cerrar sesión
               </Button>
             </div>
