@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useEvaluacionStore } from "@/stores/evaluacion-store";
 import { APP_CONFIG } from "@/lib/config";
+import { Markdown } from "@/components/molecules/Markdown";
+import { textoPlano } from "@/lib/markdown";
 import { espaciosCompletar, rangoAceptado, textoDecimal, textosHotspot } from "@/lib/detalle-respuesta";
 import { calcularCreditoPregunta } from "@/lib/score";
 import {
@@ -763,7 +765,9 @@ export default function ResultadosPage() {
                       )}
                     </div>
 
-                    <p className="text-sm text-sena-blue">{q.enunciado}</p>
+                    <div className="text-sm text-sena-blue">
+                      <Markdown texto={q.enunciado ?? ""} enlaces />
+                    </div>
 
                     <div className="text-sm space-y-1">
                       <p>
@@ -777,7 +781,7 @@ export default function ResultadosPage() {
                               : "text-red-600"
                           }
                         >
-                          {qResult.userText}
+                          {textoPlano(qResult.userText)}
                         </span>
                       </p>
                       {qResult.creditoInfo && (
@@ -791,7 +795,7 @@ export default function ResultadosPage() {
                             Respuesta correcta:{" "}
                           </span>
                           <span className="text-sena-green">
-                            {qResult.correctText}
+                            {textoPlano(qResult.correctText)}
                           </span>
                         </p>
                       )}
@@ -802,7 +806,7 @@ export default function ResultadosPage() {
                         <span className="font-bold text-sena-blue">
                           Retroalimentación:{" "}
                         </span>
-                        {qResult.retroalimentacion}
+                        <Markdown texto={qResult.retroalimentacion} enlaces />
                       </div>
                     )}
                   </div>

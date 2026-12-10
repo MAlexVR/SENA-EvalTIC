@@ -3,6 +3,7 @@ import autoTable from "jspdf-autotable";
 import { PDFDocument } from "@cantoo/pdf-lib";
 import { ETIQUETA_REVISION } from "@/lib/revision";
 import { espaciosCompletar, rangoAceptado, textoDecimal, textosHotspot } from "@/lib/detalle-respuesta";
+import { textoPlano } from "@/lib/markdown";
 import { APP_CONFIG } from "./config";
 import { EvaluacionResultado, calcularCreditoPregunta } from "./score";
 import { DatosAprendiz, RespuestaAprendiz } from "@/stores/evaluacion-store";
@@ -509,7 +510,16 @@ export async function generatePDF(
     retroalimentacion?: string;
   };
 
-  const preguntas = preguntasSeleccionadas as Pregunta[];
+  // The PDF has no rich text: stems, options and feedback lose their marks.
+  // Matching pairs and other answer keys stay as stored.
+  const preguntas = (preguntasSeleccionadas as Pregunta[]).map((q) => ({
+    ...q,
+    enunciado: textoPlano(q.enunciado || (q as { instruccion?: string }).instruccion),
+    ...(q.opciones && {
+      opciones: q.opciones.map((o) => ({ ...o, texto: textoPlano(o.texto) })),
+    }),
+    ...(q.retroalimentacion && { retroalimentacion: textoPlano(q.retroalimentacion) }),
+  }));
 
   // Build retroalimentación map by theme (deduplicated)
   const retroByTema: Record<string, string[]> = {};

@@ -44,6 +44,7 @@ import {
   type PreguntaBanco,
 } from "@/lib/banco-preguntas";
 import { cn } from "@/lib/utils";
+import { textoPlano } from "@/lib/markdown";
 import { TIPO_LABELS, type Pregunta, type TipoPregunta } from "@/types/preguntas";
 import type { ResultadoAprendizaje } from "@/lib/resultados-aprendizaje";
 
@@ -103,7 +104,7 @@ function Fila({
       </span>
       <button type="button" onClick={onEdit} className="min-w-0 flex-1 text-left">
         <span className="line-clamp-2 text-sm text-sena-gray-dark">
-          {textoPregunta(pregunta) || <em>Sin texto</em>}
+          {textoPlano(textoPregunta(pregunta)) || <em>Sin texto</em>}
         </span>
         <span className="mt-0.5 block text-xs text-sena-gray-dark/70">{detalle.join(" · ")}</span>
       </button>

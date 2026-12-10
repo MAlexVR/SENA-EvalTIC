@@ -1,6 +1,7 @@
 "use client";
 
 import { useEvaluacionStore, type RespuestaAprendiz } from "@/stores/evaluacion-store";
+import { Markdown } from "@/components/molecules/Markdown";
 import { DecimalInput } from "@/components/molecules/DecimalInput";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -127,7 +128,7 @@ export function QuestionRenderer({ vista }: QuestionRendererProps = {}) {
             : `Pregunta ${preguntaActualIndex + 1} de ${preguntasSeleccionadas.length}`}
         </span>
         <h3 className="text-xl font-bold text-sena-blue leading-tight">
-          {pregunta.enunciado}
+          <Markdown texto={pregunta.enunciado ?? ""} />
         </h3>
         {pregunta.tipo === "seleccion_multiple" && (
           <p className="text-sm text-sena-gray-dark/80 italic">
@@ -161,7 +162,7 @@ export function QuestionRenderer({ vista }: QuestionRendererProps = {}) {
                   className="mt-1 md:mt-0 text-sena-green border-sena-gray-dark/40"
                 />
                 <span className="text-base font-normal text-sena-blue leading-relaxed">
-                  {opcion.texto}
+                  <Markdown texto={opcion.texto} />
                 </span>
               </Label>
             ))}
@@ -193,7 +194,7 @@ export function QuestionRenderer({ vista }: QuestionRendererProps = {}) {
                     className="mt-1 md:mt-0 data-[state=checked]:bg-sena-green data-[state=checked]:text-white border-sena-gray-dark/40"
                   />
                   <span className="text-base font-normal text-sena-blue leading-relaxed">
-                    {opcion.texto}
+                    <Markdown texto={opcion.texto} />
                   </span>
                 </Label>
               );
@@ -229,7 +230,7 @@ export function QuestionRenderer({ vista }: QuestionRendererProps = {}) {
           <div className="flex flex-col gap-4">
             {instruccion && (
               <p className="text-sm text-sena-gray-dark/70 italic">
-                {instruccion}
+                <Markdown texto={instruccion} />
               </p>
             )}
             <div className="flex flex-wrap items-start gap-3">
@@ -260,7 +261,7 @@ export function QuestionRenderer({ vista }: QuestionRendererProps = {}) {
           <div className="flex flex-col gap-3">
             {instruccion && (
               <p className="text-sm text-sena-gray-dark/70 italic">
-                {instruccion}
+                <Markdown texto={instruccion} />
               </p>
             )}
             <p className="text-xs text-sena-gray-dark/50">
@@ -278,7 +279,7 @@ export function QuestionRenderer({ vista }: QuestionRendererProps = {}) {
           <div className="flex flex-col gap-3">
             {instruccion && (
               <p className="text-sm text-sena-gray-dark/70 italic">
-                {instruccion}
+                <Markdown texto={instruccion} />
               </p>
             )}
             <p className="text-xs text-sena-gray-dark/50">
@@ -297,7 +298,7 @@ export function QuestionRenderer({ vista }: QuestionRendererProps = {}) {
           <div className="flex flex-col gap-3">
             {instruccion && (
               <p className="text-sm text-sena-gray-dark/70 italic">
-                {instruccion}
+                <Markdown texto={instruccion} />
               </p>
             )}
             <p className="text-xs text-sena-gray-dark/50">
@@ -317,7 +318,7 @@ export function QuestionRenderer({ vista }: QuestionRendererProps = {}) {
           <div className="flex flex-col gap-3">
             {instruccion && (
               <p className="text-sm text-sena-gray-dark/70 italic">
-                {instruccion}
+                <Markdown texto={instruccion} />
               </p>
             )}
             <p className="text-xs text-sena-gray-dark/50">
@@ -342,7 +343,7 @@ export function QuestionRenderer({ vista }: QuestionRendererProps = {}) {
               >
                 <CardContent className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <span className="text-base text-sena-blue font-medium md:flex-1">
-                    {izq}
+                    <Markdown texto={izq} />
                   </span>
                   <div className="w-full md:w-72 shrink-0">
                     <Select
@@ -356,7 +357,7 @@ export function QuestionRenderer({ vista }: QuestionRendererProps = {}) {
                         {(pregunta.derechas ?? []).map(
                           (der: string, i: number) => (
                             <SelectItem key={`der-${i}`} value={der}>
-                              {der}
+                              <Markdown texto={der} />
                             </SelectItem>
                           ),
                         )}

@@ -229,8 +229,12 @@ export function PreguntaForm({
               className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none"
               value={draft.enunciado}
               onChange={(e) => updateDraft({ enunciado: e.target.value })}
-              placeholder="Escriba aquí el enunciado de la pregunta..."
+              placeholder="Escribe aquí el enunciado de la pregunta…"
             />
+            <p className="text-xs text-sena-gray-dark/70">
+              Texto, opciones y retroalimentación admiten **negrita**, *cursiva*, `código`, enlaces,
+              listas, tablas y bloques entre ```. Míralo en «Vista del aprendiz».
+            </p>
           </div>
 
           {/* ── Opciones (selección única / múltiple) ── */}
