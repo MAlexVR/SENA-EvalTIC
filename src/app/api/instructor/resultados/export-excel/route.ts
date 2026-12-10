@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { resumenAprobacion } from "@/lib/aprobacion";
 import { textoResultadosRA } from "@/lib/resultados-aprendizaje";
 import { ETIQUETA_REVISION, estadoRevision, filtroRevision } from "@/lib/revision";
+import { registrarError } from "@/lib/registro";
 
 function textoRevision(r: Parameters<typeof estadoRevision>[0]) {
   const estado = estadoRevision(r);
@@ -133,7 +134,7 @@ export async function GET(req: NextRequest) {
     },
   });
   } catch (error) {
-    console.error("Error al exportar Excel:", error);
+    registrarError("Error al exportar Excel", error);
     return NextResponse.json({ error: "Error al generar el archivo Excel" }, { status: 500 });
   }
 }

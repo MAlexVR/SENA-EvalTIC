@@ -38,6 +38,9 @@ function buildCsp(nonce: string): string {
     "font-src 'self' data:",
     "connect-src 'self' https://api.cloudinary.com",
     "frame-ancestors 'none'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
   ].join("; ");
 }
 

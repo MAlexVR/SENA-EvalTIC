@@ -24,10 +24,13 @@ const securityHeaders = [
     key: "Permissions-Policy",
     value: "camera=(), microphone=(), geolocation=()",
   },
+  // Una ventana abierta desde otro sitio no puede manipular esta
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   // CSP gestionado por src/middleware.ts con nonces por request (M4)
 ];
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   env: {
     NEXT_PUBLIC_APP_VERSION: version,
   },

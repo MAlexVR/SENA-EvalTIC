@@ -25,6 +25,7 @@ import {
 import allQuestions from "@/data/preguntas.json";
 import fs from "fs";
 import path from "path";
+import { registrarError } from "@/lib/registro";
 
 const COMPLETED_EVALUATIONS_FILE = path.join(
   process.cwd(),
@@ -414,7 +415,7 @@ export async function POST(request: NextRequest) {
                 preguntasPresentadas: sesion!.preguntasPresentadas as Prisma.InputJsonValue,
               },
             })
-            .catch((e) => console.error("No se pudo restaurar la sesión:", e));
+            .catch((e) => registrarError("No se pudo restaurar la sesión", e));
         }
       }
 
@@ -461,7 +462,7 @@ export async function POST(request: NextRequest) {
           completadas = JSON.parse(data);
         }
       } catch (e) {
-        console.error("Error parseando JSON de completadas:", e);
+        registrarError("Error leyendo las completadas", e);
         completadas = [];
       }
     }
@@ -502,10 +503,7 @@ export async function POST(request: NextRequest) {
         JSON.stringify(completadas, null, 2),
       );
     } catch (fsError) {
-      console.warn(
-        "No se pudo guardar la evaluación en disco (sistema de archivos de solo lectura). Retornando resultados en memoria.",
-        fsError,
-      );
+      registrarError("No se pudo guardar la evaluación en disco", fsError);
     }
 
     return NextResponse.json({
@@ -513,7 +511,7 @@ export async function POST(request: NextRequest) {
       preguntasCompletas: preguntasEvaluadas.map(sanitizarResultado),
     });
   } catch (error) {
-    console.error("Error al finalizar evaluación:", error);
+    registrarError("Error al finalizar evaluación", error);
     return NextResponse.json(
       { error: "Error interno del servidor" },
       { status: 500 },

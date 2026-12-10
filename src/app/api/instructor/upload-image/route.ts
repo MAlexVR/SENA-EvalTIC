@@ -11,6 +11,8 @@ import {
   directorioImagenes,
   guardarImagenLocal,
 } from "@/lib/imagenes";
+import { registrarError } from "@/lib/registro";
+import { randomUUID } from "crypto";
 
 export async function POST(req: NextRequest) {
   try {
@@ -104,7 +106,12 @@ export async function POST(req: NextRequest) {
     if (err instanceof CuotaSuperada) {
       return NextResponse.json({ error: err.message }, { status: 413 });
     }
-    const message = err instanceof Error ? err.message : "Error al subir la imagen";
-    return NextResponse.json({ error: message }, { status: 500 });
+    // Storage and provider messages stay on the server
+    const referencia = randomUUID().slice(0, 8);
+    registrarError(`Error al subir una imagen [${referencia}]`, err);
+    return NextResponse.json(
+      { error: `No se pudo subir la imagen. Referencia: ${referencia}` },
+      { status: 500 },
+    );
   }
 }

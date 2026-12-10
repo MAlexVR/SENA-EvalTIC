@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { APP_CONFIG } from "@/lib/config";
 import { resolverAsignacion } from "@/lib/asignaciones";
+import { registrarError } from "@/lib/registro";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -63,7 +64,7 @@ export async function GET(req: NextRequest) {
       evaluacion: asignacion.evaluacion.nombre,
     });
   } catch (error) {
-    console.error("Error al validar ficha:", error);
+    registrarError("Error al validar ficha", error);
     return NextResponse.json({ valida: false, error: "Error interno" }, { status: 500 });
   }
 }

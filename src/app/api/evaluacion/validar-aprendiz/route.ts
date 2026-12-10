@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { APP_CONFIG } from "@/lib/config";
 import { demasiadoGrande, leerJson } from "@/lib/cuerpo";
+import { registrarError } from "@/lib/registro";
 
 // POST so the identity document never travels in the URL, which servers log
 export async function POST(req: NextRequest) {
@@ -117,7 +118,7 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (error) {
-    console.error("Error al validar aprendiz:", error);
+    registrarError("Error al validar aprendiz", error);
     return NextResponse.json(
       { encontrado: false, error: "Error interno del servidor" },
       { status: 500 }

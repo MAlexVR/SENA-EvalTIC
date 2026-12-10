@@ -7,6 +7,7 @@ import { Resend } from "resend";
 import { prisma } from "@/lib/prisma";
 import { safeDecrypt } from "@/lib/crypto";
 import { textoResultadoRA, type ResultadoRA } from "@/lib/resultados-aprendizaje";
+import { registrarError } from "@/lib/registro";
 
 interface EnviarCorreoResultadoParams {
   evaluacionId: string;
@@ -197,13 +198,13 @@ export async function enviarCorreoResultado(
     });
 
     if (errInstructor) {
-      console.error("Resend error (instructor):", errInstructor);
+      registrarError("Resend error (instructor)", errInstructor);
       return { success: false, reason: "resend_error" };
     }
 
     return { success: true };
   } catch (err) {
-    console.error("enviarCorreoResultado error:", err);
+    registrarError("enviarCorreoResultado error", err);
     return { success: false, reason: "internal_error" };
   }
 }

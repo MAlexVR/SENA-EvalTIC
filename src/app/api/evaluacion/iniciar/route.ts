@@ -10,6 +10,7 @@ import { listaRA, raSinCobertura, mensajeSinCobertura, datosCurriculares } from 
 import allQuestions from "@/data/preguntas.json";
 import fs from "fs";
 import path from "path";
+import { registrarError } from "@/lib/registro";
 
 const COMPLETED_EVALUATIONS_FILE = path.join(
   process.cwd(),
@@ -228,7 +229,7 @@ export async function POST(request: Request) {
           completadas = JSON.parse(data);
         }
       } catch (e) {
-        console.error("Error parseando JSON de completadas:", e);
+        registrarError("Error leyendo las completadas", e);
         completadas = [];
       }
     }
@@ -256,7 +257,7 @@ export async function POST(request: Request) {
       tiempoLimite: APP_CONFIG.timeLimitMinutes * 60,
     });
   } catch (error) {
-    console.error("Error al iniciar evaluación:", error);
+    registrarError("Error al iniciar evaluación", error);
     return NextResponse.json(
       { error: "Error interno del servidor" },
       { status: 500 },
