@@ -9,15 +9,21 @@ const db = vi.hoisted(() => ({
 
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 vi.mock("@/lib/config", () => ({ APP_CONFIG: { useDatabaseBackend: true, passingScorePercentage: 65 } }));
+const sesion = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/auth-utils", () => ({
   requireInstructor: async () => ({ user: { instructorId: "inst-1" } }),
+  getInstructorSession: sesion,
 }));
+// The cookie alone still names the instructor
 vi.mock("next-auth/jwt", () => ({ getToken: async () => ({ instructorId: "inst-2" }) }));
 
 const post = (url: string, body: unknown) =>
   new NextRequest(`http://localhost${url}`, { method: "POST", body: JSON.stringify(body) });
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  sesion.mockResolvedValue({ user: { instructorId: "inst-2" } });
+});
 
 describe("test mode ownership", () => {
   it("does not reveal another instructor's answers", async () => {
@@ -51,5 +57,17 @@ describe("invalid dates", () => {
     );
     expect(res.status).toBe(400);
     expect(db.asignacion.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("test mode with a revoked session", () => {
+  it("refuses a cookie that still decodes", async () => {
+    sesion.mockResolvedValueOnce(null);
+    const { POST } = await import("@/app/api/evaluacion/finalizar/route");
+    const res = await POST(post("/api/evaluacion/finalizar", {
+      cedula: "123456", evaluacionId: "ev-1", esPrueba: true, respuestasUsuario: {},
+    }));
+    expect(res.status).toBe(401);
+    expect(db.evaluacion.findUnique).not.toHaveBeenCalled();
   });
 });

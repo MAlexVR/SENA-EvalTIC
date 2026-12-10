@@ -17,5 +17,7 @@ declare module "next-auth/jwt" {
   interface JWT {
     instructorId: string;
     isAdmin: boolean;
+    /** Fingerprint of the password the session was opened with */
+    huella?: string;
   }
 }

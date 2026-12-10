@@ -24,9 +24,9 @@ vi.mock("@/lib/crypto", () => ({ safeDecrypt: (v: string) => v }));
 vi.mock("@/lib/config", () => ({
   APP_CONFIG: { useDatabaseBackend: true, passingScorePercentage: 65 },
 }));
-vi.mock("next-auth/jwt", () => ({ getToken: async () => ({ instructorId: "inst-1" }) }));
 vi.mock("@/lib/auth-utils", () => ({
   requireInstructor: async () => ({ user: { instructorId: "inst-1", name: "I" } }),
+  getInstructorSession: async () => ({ user: { instructorId: "inst-1", name: "I" } }),
 }));
 
 const evaluacion = {

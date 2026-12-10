@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getToken } from "next-auth/jwt";
+import { getInstructorSession } from "@/lib/auth-utils";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { APP_CONFIG } from "@/lib/config";
@@ -110,14 +110,15 @@ export async function POST(request: NextRequest) {
     // C3 — Verificar JWT ANTES de cualquier acceso a BD
     let instructorPrueba: string | null = null;
     if (esPrueba === true) {
-      const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET });
-      if (!token?.instructorId) {
+      // Checked against the account: test mode returns the answer key
+      const sesionInstructor = await getInstructorSession();
+      if (!sesionInstructor) {
         return NextResponse.json(
           { error: "No autorizado para modo prueba" },
           { status: 401 },
         );
       }
-      instructorPrueba = token.instructorId as string;
+      instructorPrueba = sesionInstructor.user.instructorId;
     }
 
     // ═══ RAMA DB (feature flag) ═══════════════════════════════════════════════
