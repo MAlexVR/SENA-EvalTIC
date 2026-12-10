@@ -2,241 +2,198 @@
 
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Upload, CheckCircle2, AlertCircle, FileJson, X, FileDown } from "lucide-react";
+import { Upload, CheckCircle2, AlertCircle, FileDown } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { normalizarCodigosRA, validarPreguntasRA } from "@/lib/resultados-aprendizaje";
-import { TIPO_LABELS, type TipoPregunta } from "@/types/preguntas";
-
-const TIPO_COLORS: Record<TipoPregunta, string> = {
-  seleccion_unica: "text-sena-blue",
-  seleccion_multiple: "text-amber-600",
-  emparejamiento: "text-sena-green",
-  verdadero_falso: "text-purple-600",
-  completar: "text-cyan-600",
-  ordenamiento: "text-orange-600",
-  hotspot: "text-rose-600",
-  clasificacion: "text-teal-600",
-  numerica: "text-indigo-600",
-};
-
-interface ParsedStats {
-  total: number;
-  porTipo: Partial<Record<TipoPregunta, number>>;
-}
+import {
+  TIPOS,
+  combinarBancos,
+  validarImportacion,
+  type ErrorImportacion,
+  type PreguntaBanco,
+} from "@/lib/banco-preguntas";
+import { TIPO_LABELS } from "@/types/preguntas";
 
 interface JsonUploaderProps {
-  onPreguntasLoad: (preguntas: unknown[]) => void;
-  onClear?: () => void;
-  className?: string;
+  /** Receives the whole bank as it must stay after the import */
+  onPreguntasLoad: (preguntas: PreguntaBanco[]) => void;
+  /** Questions already in the bank: the user then chooses to append or replace */
+  existentes?: PreguntaBanco[];
   codigosRA?: string[];
+  className?: string;
 }
 
-function parsePreguntas(json: unknown): unknown[] {
-  if (Array.isArray(json)) return json;
-  if (typeof json === "object" && json !== null && "preguntas" in json) {
-    const withPreguntas = json as { preguntas: unknown };
-    if (Array.isArray(withPreguntas.preguntas)) return withPreguntas.preguntas;
-  }
-  throw new Error("El archivo JSON no tiene la estructura esperada. Debe ser un array de preguntas o tener la propiedad 'preguntas'.");
+const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_ERRORES = 50;
+
+function leerArreglo(json: unknown): unknown[] {
+  const preguntas = Array.isArray(json) ? json : (json as { preguntas?: unknown } | null)?.preguntas;
+  if (Array.isArray(preguntas) && preguntas.length > 0) return preguntas;
+  throw new Error('El archivo debe ser una lista de preguntas o tener la propiedad "preguntas" con al menos una.');
 }
 
-function getStats(preguntas: unknown[]): ParsedStats {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const typed = preguntas as any[];
-  const porTipo: Partial<Record<TipoPregunta, number>> = {};
-  const todosLosTipos = Object.keys(TIPO_LABELS) as TipoPregunta[];
-
-  for (const tipo of todosLosTipos) {
-    const count = typed.filter((p) => p.tipo === tipo).length;
-    if (count > 0) {
-      porTipo[tipo] = count;
-    }
-  }
-
-  return {
-    total: typed.length,
-    porTipo,
-  };
+interface Lectura {
+  nombre: string;
+  preguntas: PreguntaBanco[];
+  errores: ErrorImportacion[];
+  aplicada: boolean;
 }
 
-export function JsonUploader({ onPreguntasLoad, onClear, className, codigosRA = [] }: JsonUploaderProps) {
+export function JsonUploader({
+  onPreguntasLoad,
+  existentes = [],
+  codigosRA = [],
+  className,
+}: JsonUploaderProps) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [fileName, setFileName] = useState<string | null>(null);
-  const [stats, setStats] = useState<ParsedStats | null>(null);
+  const [lectura, setLectura] = useState<Lectura | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
 
-  const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+  const aplicar = (leida: Lectura, bancoNuevo: PreguntaBanco[]) => {
+    onPreguntasLoad(bancoNuevo);
+    setLectura({ ...leida, aplicada: true });
+  };
 
-  const handleFile = (file: File) => {
+  const handleFile = async (file: File) => {
+    setLectura(null);
+    setError(null);
     if (!file.name.endsWith(".json") && file.type !== "application/json") {
-      setError("El archivo debe ser de tipo JSON (.json)");
+      setError("El archivo debe ser de tipo JSON (.json).");
       return;
     }
     if (file.size > MAX_SIZE_BYTES) {
-      setError("El archivo no puede superar los 5 MB");
+      setError("El archivo no puede superar los 5 MB.");
       return;
     }
-    const reader = new FileReader();
-    reader.onload = (e) => {
+    try {
+      let json: unknown;
       try {
-        const parsed = JSON.parse(e.target?.result as string);
-        const preguntas = normalizarCodigosRA(parsePreguntas(parsed));
-        const errorRA = validarPreguntasRA(preguntas, codigosRA);
-        if (errorRA) throw new Error(errorRA);
-        const parsedStats = getStats(preguntas);
-        setFileName(file.name);
-        setStats(parsedStats);
-        setError(null);
-        onPreguntasLoad(preguntas);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Error al parsear el archivo JSON");
-        setStats(null);
-        setFileName(null);
+        json = JSON.parse(await file.text());
+      } catch (e) {
+        throw new Error(`El archivo no es JSON válido: ${(e as Error).message}`);
       }
-    };
-    reader.readAsText(file);
+      const { preguntas, errores } = validarImportacion(leerArreglo(json), codigosRA);
+      const leida = { nombre: file.name, preguntas, errores, aplicada: false };
+      if (errores.length === 0 && existentes.length === 0) aplicar(leida, preguntas);
+      else setLectura(leida);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo leer el archivo.");
+    }
   };
 
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(false);
-    const file = e.dataTransfer.files[0];
-    if (file) handleFile(file);
-  };
-
-  const handleClear = () => {
-    setFileName(null);
-    setStats(null);
-    setError(null);
-    if (inputRef.current) inputRef.current.value = "";
-    onClear?.();
-  };
-
-  const tiposPresentes = stats
-    ? (Object.keys(stats.porTipo) as TipoPregunta[])
+  const resumen = lectura
+    ? TIPOS.map((tipo) => ({ tipo, n: lectura.preguntas.filter((p) => p.tipo === tipo).length }))
+        .filter((t) => t.n > 0)
     : [];
 
   return (
     <div className={cn("space-y-3", className)}>
-      {/* Drop zone */}
-      <div
+      <button
+        type="button"
         onDragOver={(e) => { e.preventDefault(); setIsDragOver(true); }}
         onDragLeave={() => setIsDragOver(false)}
-        onDrop={handleDrop}
+        onDrop={(e) => {
+          e.preventDefault();
+          setIsDragOver(false);
+          const file = e.dataTransfer.files[0];
+          if (file) handleFile(file);
+        }}
         onClick={() => inputRef.current?.click()}
         className={cn(
-          "border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-all",
+          "flex w-full flex-col items-center gap-1.5 rounded-lg border border-dashed p-5 text-center transition-colors",
           isDragOver
-            ? "border-sena-green bg-sena-green/5"
-            : fileName
-            ? "border-sena-green/40 bg-sena-green/5"
-            : "border-sena-gray-dark/20 bg-sena-gray-light/50 hover:border-sena-green/50 hover:bg-sena-green/5"
+            ? "border-sena-green-dark bg-sena-green/5"
+            : "border-sena-gray-dark/30 hover:border-sena-green-dark hover:bg-sena-green/5",
         )}
       >
-        <input
-          ref={inputRef}
-          type="file"
-          accept=".json"
-          className="hidden"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) handleFile(file);
-          }}
-        />
-        <div className="flex flex-col items-center gap-2">
-          {fileName ? (
-            <FileJson size={32} className="text-sena-green" />
-          ) : (
-            <Upload size={32} className="text-sena-gray-dark/40" />
-          )}
-          {fileName ? (
-            <div>
-              <p className="text-sm font-semibold text-sena-green">{fileName}</p>
-              <p className="text-xs text-sena-gray-dark/50 mt-0.5">
-                Haga clic para cambiar el archivo
-              </p>
-            </div>
-          ) : (
-            <div>
-              <p className="text-sm font-semibold text-sena-blue">
-                Arrastre su archivo preguntas.json aquí
-              </p>
-              <p className="text-xs text-sena-gray-dark/50 mt-0.5">
-                o haga clic para seleccionar
-              </p>
-            </div>
-          )}
-        </div>
-      </div>
+        <Upload size={22} className="text-sena-gray-dark/60" />
+        <span className="text-sm font-semibold text-sena-blue">
+          {lectura ? "Elegir otro archivo JSON" : "Arrastra un archivo JSON o haz clic para elegirlo"}
+        </span>
+        <span className="text-xs text-sena-gray-dark/70">Máximo 5 MB</span>
+      </button>
+      <input
+        ref={inputRef}
+        type="file"
+        accept=".json"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) handleFile(file);
+          e.target.value = "";
+        }}
+      />
 
-      {/* Template download link */}
-      {!fileName && (
-        <p className="text-xs text-center text-sena-gray-dark/40">
-          ¿No tienes un archivo?{" "}
-          <a
-            href="/api/instructor/templates/preguntas"
-            download="plantilla-preguntas.json"
-            className="text-sena-blue underline underline-offset-2 hover:text-sena-green"
-          >
-            <FileDown size={11} className="inline mr-0.5 mb-0.5" />
-            Descargar plantilla JSON de ejemplo
-          </a>
-        </p>
-      )}
+      <p className="text-xs text-sena-gray-dark/70">
+        ¿No tienes un archivo?{" "}
+        <a
+          href="/api/instructor/templates/preguntas"
+          download="plantilla-preguntas.json"
+          className="text-sena-blue underline underline-offset-2"
+        >
+          <FileDown size={11} className="inline mr-0.5 mb-0.5" />
+          Descarga una plantilla de ejemplo
+        </a>
+      </p>
 
-      {/* Error */}
       {error && (
-        <div className="flex items-start gap-2 bg-red-50 border border-red-200 rounded-lg p-3 text-sm text-red-700">
+        <div role="alert" className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
           <AlertCircle size={16} className="shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
       )}
 
-      {/* Stats preview */}
-      {stats && (
-        <div className="bg-sena-green/5 border border-sena-green/20 rounded-xl p-4">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 size={16} className="text-sena-green" />
-              <p className="text-sm font-bold text-sena-blue">
-                {stats.total} preguntas cargadas
+      {lectura && lectura.errores.length > 0 && (
+        <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800 space-y-2">
+          <p className="font-semibold">
+            No se importó nada: {lectura.errores.length} de {lectura.preguntas.length} preguntas de {lectura.nombre} tienen errores.
+          </p>
+          <ul className="max-h-52 overflow-y-auto space-y-1 text-xs">
+            {lectura.errores.slice(0, MAX_ERRORES).map((e) => (
+              <li key={e.numero}>
+                <strong>Pregunta {e.numero}{e.id ? ` (id ${e.id})` : ""}:</strong> {e.mensaje}
+              </li>
+            ))}
+          </ul>
+          {lectura.errores.length > MAX_ERRORES && (
+            <p className="text-xs">Se muestran las primeras {MAX_ERRORES}.</p>
+          )}
+        </div>
+      )}
+
+      {lectura && lectura.errores.length === 0 && (
+        <div className="rounded-md border border-sena-green-dark/30 bg-sena-green/5 p-3 text-sm space-y-2">
+          <p className="flex items-center gap-2 font-semibold text-sena-blue">
+            <CheckCircle2 size={16} className="text-sena-green-dark shrink-0" />
+            {lectura.preguntas.length} preguntas {lectura.aplicada ? "cargadas" : "leídas sin errores"} desde {lectura.nombre}
+          </p>
+          <p className="text-xs text-sena-gray-dark/80">
+            {resumen.map((t) => `${TIPO_LABELS[t.tipo]}: ${t.n}`).join(" · ")}
+          </p>
+          {!lectura.aplicada && (
+            <div className="space-y-2 border-t border-sena-gray-dark/10 pt-2">
+              <p className="text-xs text-sena-gray-dark/80">
+                El banco ya tiene {existentes.length} preguntas. ¿Qué hago con las nuevas?
               </p>
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={handleClear}
-              className="text-sena-gray-dark/50 hover:text-red-500 h-auto p-1"
-            >
-              <X size={14} />
-            </Button>
-          </div>
-          {tiposPresentes.length > 0 && (
-            <div
-              className={cn(
-                "grid gap-2 text-center",
-                tiposPresentes.length <= 3
-                  ? "grid-cols-3"
-                  : tiposPresentes.length <= 4
-                  ? "grid-cols-4"
-                  : "grid-cols-3 sm:grid-cols-4 md:grid-cols-5",
-              )}
-            >
-              {tiposPresentes.map((tipo) => (
-                <div
-                  key={tipo}
-                  className="bg-white rounded-lg p-2 border border-sena-gray-dark/10"
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  className="bg-sena-green-dark hover:bg-sena-green-dark/90 text-white"
+                  onClick={() => aplicar(lectura, combinarBancos(existentes, lectura.preguntas, "agregar"))}
                 >
-                  <p className={cn("text-xl font-black", TIPO_COLORS[tipo])}>
-                    {stats.porTipo[tipo]}
-                  </p>
-                  <p className="text-[10px] text-sena-gray-dark/60 leading-tight">
-                    {TIPO_LABELS[tipo]}
-                  </p>
-                </div>
-              ))}
+                  Agregar: quedan {existentes.length + lectura.preguntas.length}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="border-red-300 text-red-700 hover:bg-red-50"
+                  onClick={() => aplicar(lectura, lectura.preguntas)}
+                >
+                  Reemplazar: quedan {lectura.preguntas.length}
+                </Button>
+              </div>
             </div>
           )}
         </div>

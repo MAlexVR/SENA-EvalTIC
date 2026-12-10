@@ -3,7 +3,7 @@ import { requireInstructor } from "@/lib/auth-utils";
 import { prisma } from "@/lib/prisma";
 import { EvaluacionFormTemplate } from "@/components/templates/EvaluacionFormTemplate";
 import { listaRA } from "@/lib/resultados-aprendizaje";
-import { Pencil } from "lucide-react";
+import { PageHeader } from "@/components/molecules/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -68,13 +68,11 @@ export default async function EditarEvaluacionPage({ params }: Props) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <Pencil size={24} className="text-sena-green" />
-        <div>
-          <h1 className="text-2xl font-black text-sena-blue">Editar Evaluación</h1>
-          <p className="text-sm text-sena-gray-dark/60 mt-0.5">{evaluacion.nombre}</p>
-        </div>
-      </div>
+      <PageHeader
+        title="Editar evaluación"
+        description={evaluacion.nombre}
+        breadcrumb={{ href: "/instructor/evaluaciones", label: "Evaluaciones" }}
+      />
 
       <EvaluacionFormTemplate
         mode="edit"
