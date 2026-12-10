@@ -67,7 +67,11 @@ export default function InstructorLoginPage() {
     setIsLoading(false);
 
     if (result?.error) {
-      setError("Correo o contraseña incorrectos. Verifica tus credenciales.");
+      setError(
+        result.error === "DemasiadosIntentos"
+          ? "Demasiados intentos. Espera 15 minutos antes de volver a probar."
+          : "Correo o contraseña incorrectos. Verifica tus credenciales.",
+      );
     } else if (result?.ok) {
       router.push("/instructor/dashboard");
     }

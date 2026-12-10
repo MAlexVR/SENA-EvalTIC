@@ -1,21 +1,20 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
+import { Contador } from "@/lib/contador";
+import { ipCliente } from "@/lib/ip-cliente";
 
-// ── Rate limiter en memoria ────────────────────────────────────────────────
-// Nota: se resetea en cold starts — usar Upstash Redis para producción real
-const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
+// ── Rate limit (en memoria, una sola réplica) ─────────────────────────────
+// A whole classroom may share one address: 40 learners sending heartbeats stay
+// far below this. Submissions are counted apart so nothing else can block them.
+const peticiones = new Contador();
 
-function checkRateLimit(ip: string, maxRequests = 30, windowMs = 60_000): boolean {
-  const now = Date.now();
-  const entry = rateLimitMap.get(ip);
-  if (!entry || now > entry.resetAt) {
-    rateLimitMap.set(ip, { count: 1, resetAt: now + windowMs });
-    return true;
-  }
-  if (entry.count >= maxRequests) return false;
-  entry.count++;
-  return true;
+function excedeLimite(request: NextRequest): boolean {
+  const maximo = Number(process.env.RATE_LIMIT_PER_MINUTE) || 600;
+  const grupo = request.nextUrl.pathname.startsWith("/api/evaluacion/finalizar")
+    ? "envio"
+    : "general";
+  return peticiones.sumar(`${grupo}:${ipCliente(request.headers)}`, 60_000) > maximo;
 }
 
 // ── Generación de nonce (Web Crypto — compatible con Edge runtime) ──────────
@@ -46,17 +45,11 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // ── Rate limit en endpoints públicos de evaluación ──────────────────────
-  if (pathname.startsWith("/api/evaluacion/")) {
-    const ip =
-      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-      request.headers.get("x-real-ip") ??
-      "unknown";
-    if (!checkRateLimit(ip)) {
-      return NextResponse.json(
-        { error: "Demasiadas solicitudes. Intenta de nuevo en un minuto." },
-        { status: 429 },
-      );
-    }
+  if (pathname.startsWith("/api/evaluacion/") && excedeLimite(request)) {
+    return NextResponse.json(
+      { error: "Demasiadas solicitudes. Intenta de nuevo en un minuto." },
+      { status: 429 },
+    );
   }
 
   // ── Proteger panel del instructor ───────────────────────────────────────
@@ -86,9 +79,11 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Aplica a todas las rutas excepto assets estáticos y prefetch de Next.js
+    // Every API request: a client can add prefetch headers to anything
+    "/api/:path*",
+    // Pages, except static assets and Next.js prefetches
     {
-      source: "/((?!_next/static|_next/image|favicon.ico).*)",
+      source: "/((?!api/|_next/static|_next/image|favicon.ico).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },
