@@ -14,7 +14,7 @@ const REGLAS = [
   ...(conBaseDeDatos
     ? ["Con varios resultados de aprendizaje, apruebas con 60% o más en cada uno."]
     : []),
-  "Al terminar ves tu nota y descargas el informe en PDF, que se abre con tu documento.",
+  "Al terminar ves tu nota y puedes descargar el informe en PDF. Para abrirlo, escribe tu número de documento de identidad.",
 ];
 
 const ANTIPLAGIO: { titulo: string; detalle: string }[] = [
@@ -67,6 +67,13 @@ export default async function LandingPage() {
           <h2 className="text-2xl lg:text-4xl font-bold text-sena-blue tracking-tight text-balance">
             Presenta tu evaluación de conocimientos
           </h2>
+          <p className="mt-3 text-sm lg:text-base leading-relaxed text-sena-gray-dark max-w-prose">
+            EvalTIC es la plataforma de evaluación en línea del Centro de
+            Electricidad, Electrónica y Telecomunicaciones (CEET) del SENA. Los
+            instructores crean evaluaciones sobre los resultados de aprendizaje
+            de cada competencia; los aprendices las presentan desde un
+            computador o un celular y conocen su nota al terminar.
+          </p>
         </div>
 
         <div className="lg:col-start-2 lg:row-start-1 lg:row-span-2">
