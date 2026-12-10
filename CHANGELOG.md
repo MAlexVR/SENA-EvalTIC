@@ -5,7 +5,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el v
 
 ---
 
-## [2.0.2] - 2026-12-10
+## [2.1.0] - 2026-12-10
 
 > Requiere aplicar las migraciones `20261210000000_revision_antiplagio`, `20261210010000_imagenes_locales` y `20261210020000_copia_preguntas` (`npx prisma migrate deploy`).
 

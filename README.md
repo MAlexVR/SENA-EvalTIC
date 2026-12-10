@@ -1,6 +1,6 @@
 # SENA EvalTIC
 
-![SENA](https://img.shields.io/badge/SENA-CEET-39A900?style=flat-square) ![Version](https://img.shields.io/badge/version-2.0.2-blue?style=flat-square) ![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js) ![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat-square&logo=typescript) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38BDF8?style=flat-square&logo=tailwindcss) ![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma) ![PostgreSQL](https://img.shields.io/badge/Neon-Postgres-4169E1?style=flat-square&logo=postgresql) ![NextAuth](https://img.shields.io/badge/NextAuth-v4-FFCF00?style=flat-square&logo=next.js)
+![SENA](https://img.shields.io/badge/SENA-CEET-39A900?style=flat-square) ![Version](https://img.shields.io/badge/version-2.1.0-blue?style=flat-square) ![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js) ![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat-square&logo=typescript) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38BDF8?style=flat-square&logo=tailwindcss) ![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma) ![PostgreSQL](https://img.shields.io/badge/Neon-Postgres-4169E1?style=flat-square&logo=postgresql) ![NextAuth](https://img.shields.io/badge/NextAuth-v4-FFCF00?style=flat-square&logo=next.js)
 
 Sistema interactivo de evaluación técnica en línea para aprendices del **SENA - Centro de Electricidad, Electrónica y Telecomunicaciones (CEET)**. Permite a los instructores aplicar evaluaciones dinámicas con selección aleatoria de preguntas, control de intentos múltiples, temporizador, generación de informes PDF, notificación por correo electrónico al instructor y un **panel de administración completo** para gestionar evaluaciones, fichas de aprendices, resultados e importación masiva desde SOFIA Plus.
 
@@ -22,7 +22,11 @@ Sistema interactivo de evaluación técnica en línea para aprendices del **SENA
 | **Interfaz Móvil**          | Diseño responsive con modales optimizados para pantallas pequeñas                                                           |
 | **Panel del instructor**    | Dashboard con métricas, gestión completa de evaluaciones, fichas, aprendices, resultados y exportación Excel                |
 | **Modo prueba**             | El instructor puede presentar la evaluación en modo prueba — los resultados no se guardan                                   |
-| **Editor de preguntas**     | Interfaz visual drag-and-drop para editar, reordenar y crear preguntas del banco                                            |
+| **Fichas compartidas**      | Una ficha y sus aprendices se registran una vez y se asignan a varias evaluaciones, con fechas y activación por asignación |
+| **Varios resultados de aprendizaje** | Cada pregunta indica su RA; para aprobar se exige 60% en cada uno                                           |
+| **Editor de preguntas**     | Búsqueda, filtros, paginación, edición con vista del aprendiz, cobertura por tipo y RA, e importación con detalle de errores |
+| **Markdown**                | Formato limitado (negrita, cursiva, código, enlaces, listas, tablas) en enunciados, opciones y retroalimentación            |
+| **Imágenes**                | En el servidor (`UPLOAD_DIR`, WebP, cupo de 50 MB por instructor) o en Cloudinary                                          |
 | **Importación SOFIA Plus**  | Importar aprendices desde el Excel de SOFIA Plus (detección automática de columnas)                                         |
 | **Exportación Excel**       | Resultados exportables en `.xlsx` con dos hojas (Resultados y Resumen)                                                      |
 | **Antiplagio**              | Marca de agua en pantalla (nombre y últimos 4 dígitos); contador de salidas validado en el servidor; al llegar al umbral (3 por defecto) el intento se **marca para revisión** del instructor, que lo anula o descarta la alerta. Nunca se anula solo. Bloqueo de copiar/pegar |
@@ -718,6 +722,19 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
 > Las API keys de Resend **no son variables de entorno globales** — cada instructor las configura desde su perfil (`/instructor/perfil`). El `ENCRYPTION_KEY` solo cifra esas keys antes de guardarlas en la BD.
+
+---
+
+## Actualización de 2.0.x a 2.1.0
+
+1. (Opcional, imágenes en el servidor) monta un volumen persistente y define `UPLOAD_DIR`.
+2. Despliega la versión nueva y aplica **de inmediato** las migraciones, sin aprendices presentando:
+
+```bash
+npx prisma migrate deploy
+```
+
+No se vuelve a ejecutar el seed. Las tres migraciones solo agregan columnas y tablas; aun así, respalda la base si ya tiene información real.
 
 ---
 
