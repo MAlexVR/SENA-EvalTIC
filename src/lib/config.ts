@@ -1,3 +1,12 @@
+/**
+ * The JSON mode has no roster and may lose results, so production only runs it
+ * when asked to in so many words. Read on each call: tests change it.
+ */
+export function backendSinDefinir() {
+  const bandera = process.env.NEXT_PUBLIC_USE_DB_BACKEND;
+  return process.env.NODE_ENV === "production" && bandera !== "true" && bandera !== "false";
+}
+
 export const APP_CONFIG = {
   // Datos institucionales
   institution:

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
+import { backendSinDefinir } from "@/lib/config";
 import { Contador } from "@/lib/contador";
 import { ipCliente } from "@/lib/ip-cliente";
 
@@ -52,6 +53,16 @@ export async function proxy(request: NextRequest) {
     return NextResponse.json(
       { error: "Demasiadas solicitudes. Intenta de nuevo en un minuto." },
       { status: 429 },
+    );
+  }
+
+  if (pathname.startsWith("/api/evaluacion/") && backendSinDefinir()) {
+    return NextResponse.json(
+      {
+        error:
+          "El servidor no está configurado: falta NEXT_PUBLIC_USE_DB_BACKEND=true. Avisa a tu instructor.",
+      },
+      { status: 503 },
     );
   }
 
