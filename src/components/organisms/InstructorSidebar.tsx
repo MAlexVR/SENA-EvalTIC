@@ -78,7 +78,7 @@ export function InstructorSidebar() {
   return (
     <aside className="hidden md:flex flex-col w-60 shrink-0 bg-sena-blue text-white h-full overflow-y-auto">
       {/* Brand */}
-      <div className="flex items-center gap-3 px-4 py-5 border-b border-white/10">
+      <div className="flex items-center gap-3 pl-[22px] pr-3 py-5 border-b border-white/10">
         <Image
           src="/assets/logos/escudo-semilleros.svg"
           alt="Grupo de investigación GICS"
