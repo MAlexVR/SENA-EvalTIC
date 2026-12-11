@@ -4,17 +4,26 @@ import { getToken } from "next-auth/jwt";
 import { backendSinDefinir } from "@/lib/config";
 import { Contador } from "@/lib/contador";
 import { ipCliente } from "@/lib/ip-cliente";
+import { COOKIE_AULA, idDeMarca } from "@/lib/marca-salon";
 
 // ── Rate limit (en memoria, una sola réplica) ─────────────────────────────
 // A whole classroom may share one address: 40 learners sending heartbeats stay
 // far below this. Submissions are counted apart so nothing else can block them.
 const peticiones = new Contador();
+// A browser that proved the session code spends its own bucket first, so one
+// machine flooding the shared address does not stop it. Kept apart from the
+// addresses, which cannot evict these
+const conMarca = new Contador();
+const MAXIMO_POR_MARCA = 60;
 
 function excedeLimite(request: NextRequest): boolean {
   const maximo = Number(process.env.RATE_LIMIT_PER_MINUTE) || 600;
   const grupo = request.nextUrl.pathname.startsWith("/api/evaluacion/finalizar")
     ? "envio"
     : "general";
+  const marca = idDeMarca(request.cookies.get(COOKIE_AULA)?.value);
+  // Past its own bucket it counts with everyone else on the address
+  if (marca && conMarca.sumar(`${grupo}:${marca}`, 60_000) <= MAXIMO_POR_MARCA) return false;
   return peticiones.sumar(`${grupo}:${ipCliente(request.headers)}`, 60_000) > maximo;
 }
 

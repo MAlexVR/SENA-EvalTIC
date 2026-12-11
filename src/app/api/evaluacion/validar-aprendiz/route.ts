@@ -7,6 +7,7 @@ import {
 import { ipCliente } from "@/lib/ip-cliente";
 import { demasiadoGrande, leerJson } from "@/lib/cuerpo";
 import { registrarError } from "@/lib/registro";
+import { marcarAula } from "@/lib/marca-salon";
 
 // POST so the identity document never travels in the URL, which servers log
 export async function POST(req: NextRequest) {
@@ -56,6 +57,11 @@ export async function POST(req: NextRequest) {
     if (resolucion.tipo !== "no_inscrito") acceso.acierto();
     const rechazar = (error: string) => NextResponse.json({ encontrado: false, error });
 
+    const responder = (datos: object) => {
+      const respuesta = NextResponse.json(datos);
+      return resolucion.probado ? marcarAula(respuesta, fichaNumero, cedula) : respuesta;
+    };
+
     switch (resolucion.tipo) {
       case "sin_asignacion":
         return rechazar(MENSAJE_SIN_ASIGNACION);
@@ -72,7 +78,7 @@ export async function POST(req: NextRequest) {
         );
       }
       case "elegir":
-        return NextResponse.json({
+        return responder({
           encontrado: false,
           opciones: describirOpciones(resolucion.opciones),
         });
@@ -108,7 +114,7 @@ export async function POST(req: NextRequest) {
       ? Object.values(cfg.distribucionPreguntas).reduce((a, b) => a + b, 0)
       : null;
 
-    return NextResponse.json({
+    return responder({
       encontrado: true,
       asignacionId: id,
       nombres: aprendiz.nombres,

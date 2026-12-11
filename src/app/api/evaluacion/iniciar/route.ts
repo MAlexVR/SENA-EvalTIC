@@ -16,6 +16,7 @@ import allQuestions from "@/data/preguntas.json";
 import fs from "fs";
 import path from "path";
 import { registrarError } from "@/lib/registro";
+import { marcarAula } from "@/lib/marca-salon";
 
 const COMPLETED_EVALUATIONS_FILE = path.join(
   process.cwd(),
@@ -207,7 +208,7 @@ export async function POST(request: Request) {
           })
         : 0;
 
-      return NextResponse.json({
+      const respuesta = NextResponse.json({
         yaPresento: false,
         preguntas: preguntasCliente,
         tiempoLimite: activa
@@ -231,6 +232,7 @@ export async function POST(request: Request) {
           curriculo: datosCurriculares(evaluacion),
         },
       });
+      return resolucion.probado ? marcarAula(respuesta, ficha, cedula) : respuesta;
     }
 
     // ═══ RAMA LEGACY (archivos JSON) ══════════════════════════════════════════

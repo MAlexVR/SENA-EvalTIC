@@ -38,7 +38,7 @@ export async function resolverParaAprendiz(
   cedula: string,
   seleccionada?: string | null,
   codigo?: unknown,
-): Promise<Resolucion<CandidataDB>> {
+): Promise<Resolucion<CandidataDB> & { probado?: boolean }> {
   const candidatas = await buscarCandidatas(numero, cedula);
   const abiertas = candidatas.filter(
     (c) => !c.codigoAcceso || coincideCodigo(c.codigoAcceso, codigo),
@@ -48,7 +48,9 @@ export async function resolverParaAprendiz(
   if (candidatas.some((c) => c.codigoAcceso) && !abiertas.some((c) => c.inscrito)) {
     return { tipo: "no_inscrito" };
   }
-  return resolverAsignacion(abiertas, new Date(), seleccionada);
+  // Enrolled and with the right code: a code that was turned off proves nothing
+  const probado = candidatas.some((c) => c.inscrito && coincideCodigo(c.codigoAcceso, codigo));
+  return { ...resolverAsignacion(abiertas, new Date(), seleccionada), probado };
 }
 
 /** Options shown to the learner when a ficha has several evaluations. */
