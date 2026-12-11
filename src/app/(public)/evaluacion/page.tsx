@@ -211,7 +211,7 @@ export default function EvaluacionPage() {
 
   if (!mounted || estado !== "evaluando") {
     return (
-      <div className="flex h-[calc(100vh-140px)] items-center justify-center">
+      <div className="flex flex-1 items-center justify-center">
         <div className="animate-pulse flex flex-col items-center gap-4">
           <div className="h-12 w-12 border-4 border-sena-green border-t-transparent rounded-full animate-spin"></div>
           <p className="text-sena-blue font-medium">Cargando evaluación...</p>
@@ -303,11 +303,11 @@ export default function EvaluacionPage() {
 
   return (
     <div
-      className="w-full min-h-[calc(100vh-140px)] flex flex-col items-center py-4 px-4 bg-sena-gray-light/30 select-none"
+      className="w-full flex-1 flex flex-col items-center py-4 [@media(max-height:760px)]:py-2 px-4 bg-sena-gray-light/30 select-none"
       onContextMenu={(e) => e.preventDefault()}
     >
       {/* Block printing */}
-      <style>{`@media print { body { display: none !important; } }`}</style>
+      <style>{`@media print { body { display: none !important; } } @media (max-height: 760px) { footer { display: none; } }`}</style>
 
       {/* On-screen watermark: identifies the learner on a screenshot */}
       {datosAprendiz && !testMode && (
@@ -422,8 +422,8 @@ export default function EvaluacionPage() {
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
           {/* Main Interface (Left / Center) */}
           <div className="min-w-0 flex flex-col gap-6">
-            <Card className="border-t-4 border-t-sena-blue shadow-lg animate-fade-in-up gap-0 py-4">
-              <CardHeader className="flex flex-row items-center justify-between pb-3 border-b border-sena-gray-dark/10">
+            <Card className="border-t-4 border-t-sena-blue shadow-lg animate-fade-in-up gap-0 py-4 [@media(max-height:760px)]:py-2">
+              <CardHeader className="flex flex-row items-center justify-between pb-3 [@media(max-height:760px)]:pb-1.5 border-b border-sena-gray-dark/10">
                 <div className="flex flex-col">
                   <h2 className="text-lg font-bold text-sena-blue">
                     {testMode ? "Evaluación — Modo Prueba" : "Evaluación en curso"}
@@ -437,12 +437,12 @@ export default function EvaluacionPage() {
                 </div>
                 <EvaluacionTimer />
               </CardHeader>
-              <CardContent className="pt-4 pb-4 min-h-[240px]">
+              <CardContent className="pt-4 pb-4 [@media(max-height:760px)]:py-2 min-h-[240px] [@media(max-height:760px)]:min-h-0">
                 <div className="max-w-4xl mx-auto">
                   <QuestionRenderer />
                 </div>
               </CardContent>
-              <CardFooter className="flex flex-col sm:flex-row items-center justify-center gap-4 border-t border-sena-gray-dark/10 pt-6">
+              <CardFooter className="flex flex-col sm:flex-row items-center justify-center gap-4 border-t border-sena-gray-dark/10 pt-6 [@media(max-height:760px)]:pt-2">
                 <div className="hidden sm:block text-sm font-medium text-sena-gray-dark">
                   Progreso: {Math.round(progress)}%
                 </div>

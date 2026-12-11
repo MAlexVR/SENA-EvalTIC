@@ -120,7 +120,7 @@ export function QuestionRenderer({ vista }: QuestionRendererProps = {}) {
   };
 
   return (
-    <div className="space-y-4 animate-fadeIn">
+    <div className="space-y-4 [@media(max-height:760px)]:space-y-2 animate-fadeIn">
       <div className="flex flex-col gap-2">
         <span className="text-sm font-semibold text-sena-green-dark uppercase tracking-wider">
           {vista
@@ -144,13 +144,13 @@ export function QuestionRenderer({ vista }: QuestionRendererProps = {}) {
             key={qId}
             onValueChange={handleSeleccionUnica}
             value={respuestaActual?.respuestaIds?.[0] ?? ""}
-            className="flex flex-col space-y-2"
+            className="flex flex-col space-y-2 [@media(max-height:760px)]:space-y-1.5"
           >
             {pregunta.opciones.map((opcion: any) => (
               <Label
                 key={opcion.id}
                 htmlFor={opcion.id}
-                className={`flex items-start md:items-center space-x-3 space-y-0 p-3 border rounded-lg cursor-pointer transition-all hover:bg-sena-gray-light ${
+                className={`flex items-start md:items-center space-x-3 space-y-0 p-3 [@media(max-height:760px)]:py-2 border rounded-lg cursor-pointer transition-all hover:bg-sena-gray-light ${
                   respuestaActual?.respuestaIds?.[0] === opcion.id
                     ? "border-sena-green bg-sena-green/5 shadow-sm"
                     : "border-sena-gray-dark/20"
@@ -171,7 +171,7 @@ export function QuestionRenderer({ vista }: QuestionRendererProps = {}) {
 
         {/* Renderizado de Selección Múltiple */}
         {pregunta.tipo === "seleccion_multiple" && (
-          <div className="flex flex-col space-y-2">
+          <div className="flex flex-col space-y-2 [@media(max-height:760px)]:space-y-1.5">
             {pregunta.opciones.map((opcion: any) => {
               const isSelected =
                 respuestaActual?.respuestaIds?.includes(opcion.id) || false;
@@ -179,7 +179,7 @@ export function QuestionRenderer({ vista }: QuestionRendererProps = {}) {
                 <Label
                   key={opcion.id}
                   htmlFor={opcion.id}
-                  className={`flex items-start md:items-center space-x-3 space-y-0 p-3 border rounded-lg cursor-pointer transition-all hover:bg-sena-gray-light ${
+                  className={`flex items-start md:items-center space-x-3 space-y-0 p-3 [@media(max-height:760px)]:py-2 border rounded-lg cursor-pointer transition-all hover:bg-sena-gray-light ${
                     isSelected
                       ? "border-sena-green bg-sena-green/5 shadow-sm"
                       : "border-sena-gray-dark/20"

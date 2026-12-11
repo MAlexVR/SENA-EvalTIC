@@ -94,7 +94,7 @@ export default function ResultadosPage() {
 
   if (!mounted || estado !== "resultados" || !result || !effectiveDatos) {
     return (
-      <div className="flex h-[calc(100vh-140px)] items-center justify-center">
+      <div className="flex flex-1 items-center justify-center">
         <div className="animate-pulse flex flex-col items-center gap-4">
           <div className="h-12 w-12 border-4 border-sena-green border-t-transparent rounded-full animate-spin"></div>
           <p className="text-sena-blue font-medium">Calculando resultados...</p>
@@ -434,7 +434,7 @@ export default function ResultadosPage() {
   };
 
   return (
-    <div className="w-full min-h-[calc(100vh-140px)] flex flex-col items-center py-8 px-4 bg-sena-gray-light/30">
+    <div className="w-full flex-1 flex flex-col items-center py-8 px-4 bg-sena-gray-light/30">
       <div className="w-full max-w-6xl mx-auto space-y-6 animate-slideUpAndFade">
         {paraRevision && (
           <div className="flex items-start gap-3 bg-amber-50 border border-amber-300 rounded-lg px-4 py-3" role="status">
