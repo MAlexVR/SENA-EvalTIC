@@ -4,7 +4,6 @@ import * as XLSX from "xlsx";
 
 const db = vi.hoisted(() => ({
   sesionEvaluacion: { count: vi.fn() },
-  asignacion: { findUnique: vi.fn(), findMany: vi.fn(async () => []) },
   resultado: { findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn() },
   evaluacion: { findUnique: vi.fn() },
   instructor: { findUnique: vi.fn() },
@@ -182,7 +181,7 @@ describe("instructor result email", () => {
   });
 });
 
-describe("PDF data endpoints", () => {
+describe("instructor PDF data", () => {
   const guardado = fila("1", true, {
     id: "r1",
     respuestas: {},
@@ -201,16 +200,10 @@ describe("PDF data endpoints", () => {
     aprendizajes: [{ codigo: "RA1", nombre: "Primero" }],
   };
   const params = { params: Promise.resolve({ id: "r1" }) };
-  // Assigned with the code turned off: the report asks for none
-  beforeEach(() => db.asignacion.findUnique.mockResolvedValue({ codigoAcceso: null }));
-
-  it("return the real competencia and RA of a single-RA evaluation", async () => {
+  it("returns the real competencia and RA of a single-RA evaluation", async () => {
     db.resultado.findFirst.mockResolvedValue(guardado);
     const instructor = await import("@/app/api/instructor/resultados/[id]/pdf-data/route");
-    const publico = await import("@/app/api/evaluacion/pdf-resultado/[id]/route");
     const a = await (await instructor.GET(new NextRequest("http://test/x"), params)).json();
-    const b = await (await publico.POST(new NextRequest("http://test/x", { method: "POST", body: JSON.stringify({ cedula: "1" }) }), params)).json();
     expect(a.resultado).toMatchObject(esperado);
-    expect(b.resultado).toMatchObject(esperado);
   });
 });

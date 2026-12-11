@@ -76,6 +76,25 @@ export default function ResultadosPage() {
     }
   }, [estado, router]);
 
+  // The in-memory result must not reopen through browser history.
+  useEffect(() => {
+    const rutaResultados = window.location.pathname;
+    const descartarResultados = () => {
+      if (useEvaluacionStore.getState().estado === "resultados") reiniciarEstado();
+    };
+    const alCambiarRuta = () => {
+      if (window.location.pathname !== rutaResultados) descartarResultados();
+    };
+
+    window.addEventListener("popstate", alCambiarRuta);
+    window.addEventListener("pagehide", descartarResultados);
+    return () => {
+      window.removeEventListener("popstate", alCambiarRuta);
+      window.removeEventListener("pagehide", descartarResultados);
+      alCambiarRuta();
+    };
+  }, [reiniciarEstado]);
+
   // Use the server-computed result stored by finalizarEvaluacion — authoritative denominator
   const result = mounted && estado === "resultados" ? storeResultado : null;
 
@@ -851,7 +870,12 @@ export default function ResultadosPage() {
         </Card>
 
         {/* Actions */}
-        <div className="flex flex-col sm:flex-row gap-4 items-center justify-center pt-6">
+        {!testMode && (
+          <p className="pt-6 text-center text-sm text-sena-gray-dark">
+            Descarga el informe antes de salir de esta pantalla. Si no lo descargas, pídelo a tu instructor.
+          </p>
+        )}
+        <div className={cn("flex flex-col sm:flex-row gap-4 items-center justify-center", testMode ? "pt-6" : "pt-3")}>
           <Button
             onClick={handleDescargarPDF}
             disabled={isGeneratingPDF}

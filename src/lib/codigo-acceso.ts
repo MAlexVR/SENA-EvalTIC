@@ -17,16 +17,3 @@ export function coincideCodigo(esperado: string | null | undefined, dado: unknow
   if (!esperado || typeof dado !== "string") return false;
   return dado.replace(/[\s-]/g, "").toUpperCase() === esperado;
 }
-
-/**
- * A report opens only with the assignment's current code, so an old one that
- * leaked is worthless. Turned off: no code. Unassigned: there is no current
- * code, so it stays closed until the evaluation is assigned again.
- */
-export function puedeVerInforme(
-  asignacion: { codigoAcceso: string | null } | null,
-  dado: unknown,
-): boolean {
-  if (!asignacion) return false;
-  return !asignacion.codigoAcceso || coincideCodigo(asignacion.codigoAcceso, dado);
-}

@@ -1,5 +1,4 @@
 import { FormularioRegistro } from "@/components/templates/FormularioRegistro";
-import { MisInformes } from "@/components/molecules/MisInformes";
 import { APP_CONFIG } from "@/lib/config";
 import { prisma } from "@/lib/prisma";
 import { fichasDisponibles } from "@/lib/asignaciones";
@@ -18,9 +17,9 @@ const REGLAS = [
   ...(conBaseDeDatos
     ? ["Con varios resultados de aprendizaje, apruebas con 60% o más en cada uno."]
     : []),
-  "Al terminar ves tu nota y puedes descargar el informe en PDF. Para abrirlo, escribe tu número de documento de identidad.",
+  "Descarga el PDF antes de salir de los resultados. Si no lo descargaste, pídelo a tu instructor. Ábrelo con tu número de documento.",
   ...(conBaseDeDatos
-    ? ["Las respuestas correctas aparecen cuando la evaluación se cierre para todas las fichas: descarga el informe de nuevo."]
+    ? ["Las respuestas correctas se publican cuando la evaluación se cierra para todas las fichas y nadie la está presentando."]
     : []),
 ];
 
@@ -85,11 +84,6 @@ export default async function LandingPage() {
 
         <div className="lg:col-start-2 lg:row-start-1 lg:row-span-2">
           <FormularioRegistro fichas={fichas} />
-          {conBaseDeDatos && (
-            <div className="mt-3">
-              <MisInformes />
-            </div>
-          )}
         </div>
 
         <ul className="lg:col-start-1 lg:row-start-2 lg:self-start space-y-2 text-sm lg:text-base text-sena-gray-dark list-disc pl-5 marker:text-sena-green-dark">

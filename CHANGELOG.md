@@ -7,6 +7,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el v
 
 ## [2.4.0] - 2026-12-11
 
+- El aprendiz solo puede descargar el informe antes de salir de los resultados. Después debe pedírselo al instructor, que lo descarga desde la ficha y se lo entrega.
 - Al llegar al umbral alto de antiplagio (3 salidas por defecto), la evaluación se envía automáticamente. Si el servidor confirma el límite, el intento queda anulado con nota 0 y no aprobado, también por resultado de aprendizaje.
 - El instructor puede restaurar la nota original descartando la alerta o reabriendo la revisión. El modo prueba no guarda resultados. Sin migraciones.
 

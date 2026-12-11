@@ -359,10 +359,6 @@ export async function POST(request: NextRequest) {
       let guardado = false;
       let clave: Awaited<ReturnType<typeof estadoClave>>;
       try {
-        const asignacion = await prisma.asignacion.findUnique({
-          where: { fichaId_evaluacionId: { fichaId, evaluacionId } },
-          select: { codigoAcceso: true },
-        });
         clave = await estadoClave(evaluacion, evaluacionId);
         // A3+B1 — Verificar límite de intentos y calcular intentoNumero server-side
         // One read gives both the used count and the next number: if two submits see
@@ -428,7 +424,6 @@ export async function POST(request: NextRequest) {
             })),
             evaluacionId,
             fichaId,
-            codigoAcceso: asignacion?.codigoAcceso ?? null,
           },
         });
         guardado = true;

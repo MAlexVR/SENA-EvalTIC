@@ -6,7 +6,7 @@ const db = vi.hoisted(() => ({
   asignacion: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
   ficha: { findFirst: vi.fn(), create: vi.fn() },
   evaluacion: { findFirst: vi.fn(), findUnique: vi.fn() },
-  resultado: { count: vi.fn(), findFirst: vi.fn(), findMany: vi.fn() },
+  resultado: { count: vi.fn() },
   intentoExtra: { findUnique: vi.fn() },
   sesionEvaluacion: { count: vi.fn(), findUnique: vi.fn(), upsert: vi.fn() },
   incidenciaAntiplagio: { count: vi.fn() },
@@ -69,7 +69,6 @@ beforeEach(() => {
   sesionInstructor.id = "inst-1";
   conAsignaciones(asignacion(CODIGO));
   db.resultado.count.mockResolvedValue(0);
-  db.resultado.findFirst.mockResolvedValue(null);
 });
 afterEach(() => vi.useRealTimers());
 
@@ -85,6 +84,19 @@ describe("the code itself", () => {
 describe("lookup and start ask for the session code", () => {
   it("lets the learner in with it, in any case", async () => {
     expect(await validar({ codigo: "abc234" })).toMatchObject({ encontrado: true, nombres: "Ana" });
+  });
+
+  it("counts used attempts without offering past results", async () => {
+    db.resultado.count.mockResolvedValue(1);
+    const cuerpo = await validar({ codigo: CODIGO });
+    expect(cuerpo).toMatchObject({
+      status: 200,
+      encontrado: true,
+      puedeIniciar: false,
+      intentosUsados: 1,
+      intentosPermitidos: 1,
+    });
+    expect(cuerpo).not.toHaveProperty("ultimoResultadoId");
   });
 
   it("answers a wrong code and an unknown document identically, with no personal data", async () => {
@@ -136,16 +148,9 @@ describe("wrong codes block nobody", () => {
   });
 
   it("never blocks a learner, however many wrong codes were typed", async () => {
-    db.resultado.findMany.mockResolvedValue([]);
-    db.resultado.findFirst.mockResolvedValue(null);
-    const informes = (await import("@/app/api/evaluacion/mis-informes/route")).POST;
-    const pdf = (await import("@/app/api/evaluacion/pdf-resultado/[id]/route")).POST;
-    const cuerpo = { cedula: "1234", ficha: "2501234", codigo: "ZZZZZZ" };
     for (let i = 0; i < 30; i++) {
       expect((await validar({ codigo: "ZZZZZZ" })).status).toBe(200);
       expect((await iniciar({ codigo: "ZZZZZZ" })).status).toBe(403);
-      expect((await informes(post(cuerpo))).status).toBe(200);
-      expect((await pdf(post(cuerpo), { params: Promise.resolve({ id: "r" }) })).status).toBe(404);
     }
     expect((await validar({ codigo: CODIGO })).encontrado).toBe(true);
     expect((await iniciar({ codigo: CODIGO })).status).toBe(200);
@@ -155,50 +160,6 @@ describe("wrong codes block nobody", () => {
     for (let i = 0; i < 400; i++) await validar({ cedula: `55${i}`, codigo: "ZZZZZZ" });
     expect((await validar({ codigo: CODIGO })).encontrado).toBe(true);
     expect((await iniciar({ codigo: CODIGO })).status).toBe(200);
-  });
-});
-
-describe("the public report asks for it too", () => {
-  const pedir = async (codigo?: string, guardado: string | null = null) => {
-    db.resultado.findFirst.mockResolvedValue({
-      id: "r", cedula: "1234", fichaId: "fi", evaluacionId: "ev-a", codigoAcceso: guardado,
-      respuestas: {}, presentadoEn: new Date(), ficha: { numero: "2501234", programa: "P" },
-      evaluacion: { ...asignacion(CODIGO)().evaluacion, activa: true },
-    });
-    const { POST } = await import("@/app/api/evaluacion/pdf-resultado/[id]/route");
-    return POST(post({ cedula: "1234", codigo }), { params: Promise.resolve({ id: "r" }) });
-  };
-  beforeEach(() => {
-    db.asignacion.findUnique.mockResolvedValue({ codigoAcceso: "NEW234", activa: true, fechaInicio: null, fechaFin: null });
-  });
-
-  it("answers a wrong code like a report that does not exist", async () => {
-    const sin = await pedir();
-    expect(sin.status).toBe(404);
-    db.resultado.findFirst.mockResolvedValue(null);
-    const { POST } = await import("@/app/api/evaluacion/pdf-resultado/[id]/route");
-    const inexistente = await POST(post({ cedula: "1234" }), { params: Promise.resolve({ id: "x" }) });
-    expect(await sin.json()).toEqual(await inexistente.json());
-  });
-
-  it("opens with the current code only, not the one the learner used", async () => {
-    expect((await pedir("new234", CODIGO)).status).toBe(200);
-    expect((await pedir(CODIGO, CODIGO)).status).toBe(404);
-    expect((await pedir("ZZZZZZ", CODIGO)).status).toBe(404);
-    expect((await pedir(undefined, CODIGO)).status).toBe(404);
-  });
-
-  it("needs none once the instructor turned it off", async () => {
-    db.asignacion.findUnique.mockResolvedValue({ codigoAcceso: null });
-    expect((await pedir(undefined, CODIGO)).status).toBe(200);
-  });
-
-  it("stays closed without an assignment: there is no current code", async () => {
-    db.asignacion.findUnique.mockResolvedValue(null);
-    for (const guardado of [CODIGO, null]) {
-      expect((await pedir(CODIGO, guardado)).status).toBe(404);
-      expect((await pedir(undefined, guardado)).status).toBe(404);
-    }
   });
 });
 

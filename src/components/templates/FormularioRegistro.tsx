@@ -23,7 +23,6 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useEvaluacionStore } from "@/stores/evaluacion-store";
 import { APP_CONFIG } from "@/lib/config";
-import { descargarInforme } from "@/lib/descargar-informe";
 import {
   AlertCircle,
   Loader2,
@@ -32,7 +31,6 @@ import {
   ChevronRight,
   Clock,
   FileText,
-  FileDown,
 } from "lucide-react";
 
 interface FichaOption {
@@ -63,7 +61,6 @@ interface AprendizEncontrado {
   intentosUsados: number;
   intentosPermitidos: number;
   puedeIniciar: boolean;
-  ultimoResultadoId: string | null;
   tiempoLimiteMinutos: number | null;
   totalPreguntas: number | null;
   ficha: {
@@ -91,7 +88,6 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
   const [instructorEmail, setInstructorEmail] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [startError, setStartError] = useState<string | null>(null);
-  const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [opciones, setOpciones] = useState<OpcionEvaluacion[]>([]);
 
   const iniciarEvaluacion = useEvaluacionStore((s) => s.iniciarEvaluacion);
@@ -209,20 +205,6 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
     } catch {
       setStartError("Error de conexión al iniciar la evaluación.");
       setStep("found");
-    }
-  };
-
-  // ── Download last-attempt PDF (public) ────────────────────────────────────
-  const handleDownloadPDF = async () => {
-    if (!aprendiz?.ultimoResultadoId) return;
-    setDownloadingPdf(true);
-    setStartError(null);
-    try {
-      await descargarInforme(aprendiz.ultimoResultadoId, cedula.trim(), codigo);
-    } catch (e) {
-      setStartError(e instanceof Error ? e.message : "No se pudo descargar el informe.");
-    } finally {
-      setDownloadingPdf(false);
     }
   };
 
@@ -433,20 +415,10 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
             </div>
           )}
 
-          {aprendiz.ultimoResultadoId && (
-            <Button
-              onClick={handleDownloadPDF}
-              disabled={downloadingPdf}
-              variant="outline"
-              className="w-full gap-2 border-sena-blue/30 text-sena-blue hover:bg-sena-blue/5"
-            >
-              {downloadingPdf ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <FileDown className="w-4 h-4" />
-              )}
-              {downloadingPdf ? "Generando informe..." : "Descargar mi informe (último intento)"}
-            </Button>
+          {aprendiz.intentosUsados > 0 && (
+            <p className="text-sm text-sena-gray-dark">
+              Si saliste de los resultados sin descargar el informe, pídelo a tu instructor.
+            </p>
           )}
 
           {/* Email input */}

@@ -1,11 +1,6 @@
-import { describe, it, expect, vi } from "vitest";
-import { NextRequest } from "next/server";
+import { describe, it, expect } from "vitest";
 import { leerDecimal, textoDecimal, rangoAceptado, espaciosCompletar, textosHotspot } from "@/lib/detalle-respuesta";
 import { calcularCreditoPregunta } from "@/lib/score";
-
-const db = vi.hoisted(() => ({
-  asignacion: { findUnique: vi.fn(), findMany: vi.fn() }, resultado: { findFirst: vi.fn() }, sesionEvaluacion: { count: vi.fn() } }));
-vi.mock("@/lib/prisma", () => ({ prisma: db }));
 
 describe("decimal answers", () => {
   it.each([
@@ -63,39 +58,5 @@ describe("review of blanks and image zones", () => {
       esperada: "Zona con centro en (40 %, 50,5 %) y radio 10 %",
     });
     expect(textosHotspot({}, undefined)).toEqual({ marcada: "Sin respuesta", esperada: "" });
-  });
-});
-
-describe("learner re-download of the report", () => {
-  it("sends neither answers nor verdicts while the evaluation is open", async () => {
-    const abierta = { codigoAcceso: null, activa: true, fechaInicio: null, fechaFin: null };
-    db.asignacion.findUnique.mockResolvedValue(abierta);
-    db.asignacion.findMany.mockResolvedValue([abierta]);
-    db.resultado.findFirst.mockResolvedValue({
-      cedula: "1234",
-      presentadoEn: new Date(),
-      respuestas: { a: { preguntaId: "a", valorNumerico: 5 }, b: { preguntaId: "b", hotspotClick: { x: 90, y: 90 } } },
-      evaluacion: {
-        activa: true,
-        config: {},
-        competencia: "C",
-        codigoCompetencia: "1",
-        codigoRA: "R",
-        resultadoAprendizaje: "R",
-        preguntas: [
-          { id: "a", tipo: "numerica", texto: "n", respuestaCorrecta: 5, tolerancia: 0 },
-          { id: "b", tipo: "hotspot", texto: "h", imagen: "x", zonaCorrecta: { cx: 1, cy: 1, radio: 5 } },
-        ],
-      },
-    });
-    const { POST } = await import("@/app/api/evaluacion/pdf-resultado/[id]/route");
-    const res = await POST(new NextRequest("http://test/x", { method: "POST", body: JSON.stringify({ cedula: "1234" }) }), {
-      params: Promise.resolve({ id: "r" }),
-    });
-    const { preguntas } = await res.json();
-    expect(preguntas[0]).not.toHaveProperty("credito");
-    expect(preguntas[0]).not.toHaveProperty("tolerancia");
-    expect(preguntas[0]).not.toHaveProperty("respuestaCorrecta");
-    expect(preguntas[1]).not.toHaveProperty("zonaCorrecta");
   });
 });

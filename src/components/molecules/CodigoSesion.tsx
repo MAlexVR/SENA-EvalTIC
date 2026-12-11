@@ -62,7 +62,7 @@ export function CodigoSesion({ codigo, disabled, onCambiar }: Props) {
           </Button>
         }
         title="¿Generar un código nuevo?"
-        description="El código actual deja de servir para entrar y para abrir informes, también los de evaluaciones ya presentadas. Anuncia el nuevo a tus aprendices."
+        description="El código actual deja de servir para entrar. Anuncia el nuevo a tus aprendices."
         confirmLabel="Sí, generar"
         onConfirm={() => onCambiar("regenerar")}
       />
@@ -73,7 +73,7 @@ export function CodigoSesion({ codigo, disabled, onCambiar }: Props) {
           </Button>
         }
         title="¿Desactivar el código?"
-        description="Sin código, cualquiera que conozca la ficha y el documento de un aprendiz puede ver sus datos, abrir sus informes y presentar en su nombre."
+        description="Sin código, cualquiera que conozca la ficha y el documento de un aprendiz puede ver sus datos y presentar en su nombre."
         confirmLabel="Sí, desactivar"
         onConfirm={() => onCambiar("quitar")}
       />

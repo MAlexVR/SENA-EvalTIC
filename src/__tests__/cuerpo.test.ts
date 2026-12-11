@@ -34,16 +34,11 @@ const enTrozos = (texto: string) =>
     duplex: "half",
   } as any);
 
-const parametros = { params: Promise.resolve({ id: "r1" }) };
 const rutas: [string, () => Promise<(r: NextRequest) => Promise<Response>>][] = [
   ["finalizar", async () => (await import("@/app/api/evaluacion/finalizar/route")).POST],
   ["iniciar", async () => (await import("@/app/api/evaluacion/iniciar/route")).POST],
   ["heartbeat", async () => (await import("@/app/api/evaluacion/heartbeat/route")).POST],
   ["validar-aprendiz", async () => (await import("@/app/api/evaluacion/validar-aprendiz/route")).POST],
-  ["pdf-resultado", async () => {
-    const { POST } = await import("@/app/api/evaluacion/pdf-resultado/[id]/route");
-    return (r) => POST(r, parametros);
-  }],
   ["sign-in", async () => {
     const { POST } = await import("@/app/api/auth/[...nextauth]/route");
     return (r) => POST(r, { params: Promise.resolve({ nextauth: ["callback", "credentials"] }) });

@@ -3,11 +3,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { NextRequest } from "next/server";
 
 const db = vi.hoisted(() => ({
-  asignacion: { findMany: vi.fn(), findUnique: vi.fn() },
+  asignacion: { findMany: vi.fn() },
   evaluacion: { findUnique: vi.fn() },
   sesionEvaluacion: { findUnique: vi.fn(), count: vi.fn(), deleteMany: vi.fn(), create: vi.fn() },
   incidenciaAntiplagio: { findMany: vi.fn() },
-  resultado: { count: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn() },
+  resultado: { count: vi.fn(), findMany: vi.fn(), create: vi.fn() },
   aprendiz: { findUnique: vi.fn() },
   intentoExtra: { findUnique: vi.fn() },
 }));
@@ -17,6 +17,7 @@ vi.mock("@/lib/config", () => ({ APP_CONFIG: { useDatabaseBackend: true, passing
 vi.mock("@/lib/auth-utils", () => ({ getInstructorSession: async () => null }));
 
 import { cierreDeClave, sinClave } from "@/lib/clave";
+import { avisoClave } from "@/lib/detalle-respuesta";
 
 const AHORA = new Date("2026-03-01T10:00:00Z");
 const INICIO = new Date("2026-03-01T09:50:00Z");
@@ -40,7 +41,6 @@ const abierta = { activa: true, codigoAcceso: "ABC234", fechaInicio: null, fecha
 
 /** The assignment of the learner's ficha, plus the ones of other fichas. */
 const asignada = (propia: object | null, ...otras: object[]) => {
-  db.asignacion.findUnique.mockResolvedValue(propia);
   db.asignacion.findMany.mockResolvedValue(propia ? [propia, ...otras] : otras);
 };
 const sinSecretos = (cuerpo: unknown) => {
@@ -58,18 +58,6 @@ const finalizar = async () => {
   }));
   return res.json();
 };
-const guardado = {
-  id: "r", cedula: "1234", fichaId: "fi", evaluacionId: "ev", codigoAcceso: "ABC234", intento: 1,
-  puntaje: 40, aprobado: false, preguntasCorrectas: 2, totalPreguntas: 5, respuestas,
-  preguntasPresentadas: preguntas.map((p) => ({ id: p.id, pregunta: p })), presentadoEn: AHORA,
-  ficha: { numero: "2501234", programa: "P" }, evaluacion,
-};
-const descargar = async (codigo = "ABC234") => {
-  const { POST } = await import("@/app/api/evaluacion/pdf-resultado/[id]/route");
-  const res = await POST(post({ cedula: "1234", codigo }), { params: Promise.resolve({ id: "r" }) });
-  return res.json();
-};
-
 beforeEach(() => {
   vi.resetModules();
   vi.resetAllMocks();
@@ -85,7 +73,6 @@ beforeEach(() => {
   db.incidenciaAntiplagio.findMany.mockResolvedValue([]);
   db.resultado.findMany.mockResolvedValue([]);
   db.resultado.create.mockResolvedValue({ id: "r" });
-  db.resultado.findFirst.mockResolvedValue(guardado);
 });
 afterEach(() => vi.useRealTimers());
 
@@ -119,21 +106,11 @@ describe("before the closing", () => {
     expect(cuerpo.preguntasCompletas).toHaveLength(2);
   });
 
-  it("the downloaded report carries no key either", async () => {
-    const cuerpo = await descargar();
-    sinSecretos(cuerpo);
-    expect(cuerpo.resultado.claveOculta).toBeDefined();
-    expect(cuerpo.resultado.respuestas).toEqual(respuestas);
-  });
-
   const cerrada = { ...abierta, fechaFin: hora(-1) };
 
-  it.each([
-    ["finishing", finalizar],
-    ["downloading again", () => descargar()],
-  ])("stays hidden while another ficha has it open: %s", async (_caso, pedir) => {
+  it("stays hidden while another ficha has it open", async () => {
     asignada(cerrada, { ...abierta, fechaFin: hora(5) }, { ...abierta, fechaFin: hora(72) });
-    const cuerpo = await pedir();
+    const cuerpo = await finalizar();
     sinSecretos(cuerpo);
     expect(cuerpo.resultado.claveOculta).toEqual({ desde: hora(72).toISOString() });
     expect(db.asignacion.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { evaluacionId: "ev" } }));
@@ -144,7 +121,7 @@ describe("before the closing", () => {
     ["has not started", { ...abierta, fechaInicio: hora(24), fechaFin: null }],
   ])("gives no date when another ficha %s", async (_caso, otra) => {
     asignada(cerrada, otra, { ...abierta, fechaFin: hora(72) });
-    const cuerpo = await descargar();
+    const cuerpo = await finalizar();
     sinSecretos(cuerpo);
     expect(cuerpo.resultado.claveOculta).toEqual({ desde: null });
   });
@@ -157,16 +134,11 @@ describe("before the closing", () => {
   it("stays hidden past the end while someone is still presenting it, in any ficha", async () => {
     asignada({ ...abierta, fechaFin: hora(-0.1) });
     db.sesionEvaluacion.count.mockResolvedValue(1);
-    sinSecretos(await descargar());
+    sinSecretos(await finalizar());
     expect(db.sesionEvaluacion.count).toHaveBeenCalledWith({
       // The instructor's own test attempt does not count
       where: { evaluacionId: "ev", fichaId: { not: "prueba" }, expiradoEn: { gt: AHORA } },
     });
-  });
-
-  it("remembers the session code with the result", async () => {
-    await finalizar();
-    expect(db.resultado.create.mock.calls[0][0].data.codigoAcceso).toBe("ABC234");
   });
 });
 
@@ -175,16 +147,13 @@ describe("after the closing", () => {
   // Every ficha: past its end, or its assignment switched off
   beforeEach(() => asignada(cerrada, cerrada, { ...abierta, activa: false }));
 
-  it.each([["finishing", finalizar], ["downloading again", () => descargar()]])(
-    "%s shows the answers and feedback",
-    async (_caso, pedir) => {
-      const cuerpo = await pedir();
-      expect(cuerpo.resultado.claveOculta).toBeUndefined();
-      const texto = JSON.stringify(cuerpo);
-      expect(texto).toContain("SECRETO-retro");
-      expect(texto).toContain("424242");
-    },
-  );
+  it("shows the answers and feedback when finishing", async () => {
+    const cuerpo = await finalizar();
+    expect(cuerpo.resultado.claveOculta).toBeUndefined();
+    const texto = JSON.stringify(cuerpo);
+    expect(texto).toContain("SECRETO-retro");
+    expect(texto).toContain("424242");
+  });
 });
 
 describe("per-RA detail while open", () => {
@@ -199,10 +168,6 @@ describe("per-RA detail while open", () => {
     const dadas = Object.fromEntries(banco.map((p) => [p.id, { preguntaId: p.id, respuestaIds: ["verdadero"] }]));
     db.evaluacion.findUnique.mockResolvedValue(multi);
     db.sesionEvaluacion.findUnique.mockResolvedValue({ iniciadoEn: INICIO, expiradoEn: hora(1), preguntasPresentadas: presentadas });
-    db.resultado.findFirst.mockResolvedValue({
-      ...guardado, evaluacion: multi, respuestas: dadas, preguntasPresentadas: presentadas,
-      resultadosRA: ["R", "S"].map((codigo) => ({ codigo, nombre: codigo, puntaje: 100, aprobado: true })),
-    });
     return dadas;
   };
   const enviar = async (porRA: number) => {
@@ -214,11 +179,8 @@ describe("per-RA detail while open", () => {
     return res.json();
   };
 
-  it.each([
-    ["finishing", async () => enviar(2)],
-    ["downloading again", async () => (conRA(2), descargar())],
-  ])("is held back when an RA has too few questions: %s", async (_, pedir) => {
-    const { resultado } = await pedir();
+  it("holds back detail when an RA has too few questions", async () => {
+    const { resultado } = await enviar(2);
     expect(resultado.resultadosRA).toBeUndefined();
     expect(resultado.puntajePorRA).toBeUndefined();
     expect(resultado.claveOculta.sinDetalleRA).toBe(true);
@@ -232,34 +194,12 @@ describe("per-RA detail while open", () => {
   });
 });
 
-describe("finding a report once the evaluation is closed", () => {
-  const buscar = async (body: Record<string, string>) => {
-    const { POST } = await import("@/app/api/evaluacion/mis-informes/route");
-    const res = await POST(post({ ficha: "2501234", cedula: "1234", ...body }));
-    return { status: res.status, ...(await res.json()) };
-  };
-  const filas = [{ id: "r", fichaId: "fi", evaluacionId: "ev", codigoAcceso: "ABC234", intento: 1, presentadoEn: AHORA, evaluacion: { nombre: "Eval" } }];
-  beforeEach(() => {
-    db.resultado.findMany.mockImplementation(async ({ where }) => (where.cedula === "1234" ? filas : []));
-    db.asignacion.findUnique.mockResolvedValue({ codigoAcceso: "NEW234" });
-  });
-
-  it("lists it for the current code only, not the one used then", async () => {
-    expect((await buscar({ codigo: "new234" })).informes).toEqual([
-      { id: "r", evaluacion: "Eval", intento: 1, presentadoEn: AHORA.toISOString() },
-    ]);
-    expect((await buscar({ codigo: "ABC234" })).informes).toEqual([]);
-  });
-
-  it("answers a wrong code like an unknown document", async () => {
-    const mala = await buscar({ codigo: "ZZZZZZ" });
-    expect(mala).toEqual({ status: 200, informes: [] });
-    expect(await buscar({ cedula: "9999", codigo: "NEW234" })).toEqual(mala);
-  });
-});
-
 describe("the learner's PDF before the closing", () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  it("tells the learner to ask the instructor for the report with answers", () => {
+    expect(avisoClave(null)).toContain("pídelo a tu instructor");
+  });
 
   it("lists the answers given, with no verdict nor key", async () => {
     class Imagen {

@@ -62,7 +62,7 @@ export function avisoClave(desde: string | null, sinDetalleRA = false) {
     ? ` (no antes del ${new Date(desde).toLocaleString("es-CO", { dateStyle: "long", timeStyle: "short" })})`
     : "";
   const porRA = sinDetalleRA ? ` ${AVISO_DETALLE_RA}` : "";
-  return `Las respuestas correctas y la retroalimentación se publican cuando se cierre la evaluación para todas las fichas que la tienen asignada y nadie la esté presentando${cuando}. Después, descarga de nuevo tu informe en la portada, en «Descargar el informe de una evaluación», con el código actual de la sesión (pídeselo a tu instructor).${porRA}`;
+  return `Las respuestas correctas y la retroalimentación se publican cuando se cierre la evaluación para todas las fichas que la tienen asignada y nadie la esté presentando${cuando}. Si quieres el informe con las respuestas, pídelo a tu instructor después del cierre.${porRA}`;
 }
 
 /** What the learner answered, from a question that carries no answers. */

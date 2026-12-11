@@ -34,7 +34,7 @@ Sistema interactivo de evaluación técnica en línea para aprendices del **SENA
 | **Crédito parcial**         | Selección múltiple y emparejamiento otorgan puntos proporcionales a las opciones/pares correctos seleccionados               |
 | **Puntajes con decimales**  | `puntaje` almacenado como `Float`; se muestra con 1 decimal cuando hay crédito parcial (ej. 72.5%); aciertos ponderados (7.3/10) |
 | **Descarga PDF por aprendiz** | El instructor puede descargar el informe PDF del último intento de cada aprendiz directamente desde la tabla de la ficha   |
-| **Descarga PDF pública**    | El aprendiz que agotó sus intentos puede descargar su propio informe desde la pantalla de verificación (sin cuenta)         |
+| **Descarga PDF al finalizar** | El aprendiz descarga su informe antes de salir de los resultados; después debe pedírselo al instructor |
 | **Autenticación**           | NextAuth v4 con credenciales (email + contraseña bcrypt) — solo instructores autorizados                                   |
 
 ---
@@ -86,9 +86,7 @@ src/
 │       ├── evaluacion/
 │       │   ├── iniciar/               # Valida roster, cuenta intentos, retorna preguntas
 │       │   ├── finalizar/             # Registra resultado (o descarta si esPrueba)
-│       │   ├── validar-aprendiz/      # POST: busca aprendiz en roster por cédula+ficha+código; retorna ultimoResultadoId
-│       │   ├── pdf-resultado/[id]/    # POST público: datos PDF del resultado (cédula + código)
-│       │   ├── mis-informes/          # POST público: resultados anteriores por ficha+cédula+código
+│       │   ├── validar-aprendiz/      # POST: busca aprendiz en roster por cédula+ficha+código
 │       │   └── validar-ficha/         # GET: valida que la ficha tenga alguna evaluación asignada y vigente
 │       └── instructor/
 │           ├── evaluaciones/          # CRUD + toggle activa
@@ -344,7 +342,7 @@ Acceso en `/instructor/login`. Incluye enlace **← Volver al inicio** para regr
 
 **Respuestas correctas:** se publican cuando la evaluación se cierra para **todas** las fichas que la tienen asignada (en cada una pasó la fecha de fin, o se desactivó o quitó la asignación; o se desactivó la evaluación) y nadie la está presentando. Una sola ficha abierta, programada o sin fecha de fin las retiene para todas. Antes, el servidor no envía claves, aciertos por pregunta, puntajes por tema ni retroalimentación; si algún resultado de aprendizaje tuvo menos de 3 preguntas, tampoco el puntaje por resultado.
 
-**Volver a descargar el informe:** en el paso 4, si ya hay un intento, aparece **«Descargar mi informe (último intento)»**. Cuando la ficha ya no está abierta, se usa **«Descargar el informe de una evaluación»** en la portada, con ficha, documento y el **código vigente** de la asignación (si el instructor lo desactivó, sin código). Los códigos anteriores ya no abren informes: el aprendiz pide el actual a su instructor. Si la evaluación se quitó de la ficha, no hay código vigente y el informe no se descarga hasta volver a asignarla. Después del cierre ese informe trae las respuestas.
+**Informe PDF:** descárgalo antes de salir de la pantalla de resultados. Si no lo descargaste, pídeselo a tu instructor. El instructor lo descarga desde la ficha y te lo entrega.
 
 ---
 
@@ -616,7 +614,7 @@ La plantilla descargable (`Detalle de ficha → Descargar plantilla aprendices`)
 - **Headers HTTP**: `X-Frame-Options`, `X-Content-Type-Options`, `Strict-Transport-Security`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy` en `next.config.ts` y `Content-Security-Policy` en `src/proxy.ts`
 - **Correo server-side**: el envío de correos al instructor ocurre dentro de `/api/evaluacion/finalizar` — no hay endpoint público de email abusable
 - **Cifrado de secretos**: la API key de Resend y el secret de Cloudinary se cifran con AES-256-GCM; sin `ENCRYPTION_KEY` no se guardan
-- **Código de la sesión**: 6 caracteres sin mayúsculas ni minúsculas distintas; un código errado responde igual que un documento desconocido y no viaja en direcciones ni registros. Los informes anteriores solo abren con el código vigente: cambiarlo anula uno filtrado
+- **Código de la sesión**: 6 caracteres sin mayúsculas ni minúsculas distintas; un código errado responde igual que un documento desconocido y no viaja en direcciones ni registros.
 - **Límites de intentos**: el inicio de sesión de instructor se limita solo por cuenta (50 intentos fallidos cada 15 minutos para navegadores sin marca). Un navegador que ya ingresó a la cuenta tiene 8 propios, que nadie más puede gastar. No hay límite por IP ni bloqueo del aprendiz por códigos errados: todos pueden compartir una dirección y cualquiera que conociera un documento podría dejar fuera a su dueño
 - **Fuerza bruta contra el código**: la única barrera es el límite de solicitudes. El código tiene 31^6 ≈ 887 millones de combinaciones; a 3000 por minuto, y probando además con el documento de un inscrito, la probabilidad de acertar es 0,02 % en una hora, 0,16 % en una jornada de 8 horas y 15 % en 30 días seguidos (50 % en unos 103 días). Cada marca de navegador que tenga el atacante suma 60 por minuto, y cada asignación adicional de la ficha multiplica la probabilidad. Genere un código nuevo en cada sesión
 - **Salón con IP compartida**: al probar el código de la sesión (inscrito en la ficha), el navegador recibe una marca firmada, `HttpOnly`, válida 8 horas, con 60 solicitudes por minuto propias (los envíos aparte), de modo que un equipo que inunde la IP compartida no lo detiene. Hay una sola bolsa por aprendiz y ficha; agotada, cuenta contra la IP como los demás

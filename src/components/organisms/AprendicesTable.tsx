@@ -386,7 +386,7 @@ export function AprendicesTable({
                         <Button
                           variant="ghost"
                           size="icon"
-                          title="Descargar informe PDF (último intento)"
+                          title="Descargar el último informe para el aprendiz"
                           className="h-8 w-8 text-sena-green-dark hover:bg-sena-green/10"
                           onClick={() => handleDownloadPDF(a)}
                           disabled={downloadingPdfId === a.id}

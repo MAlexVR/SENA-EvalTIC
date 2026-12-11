@@ -309,7 +309,7 @@ describe("concurrent uploads", () => {
   });
 });
 
-describe("re-downloading the report", () => {
+describe("downloading the instructor report", () => {
   const fila = (extra: Record<string, unknown>) => ({
     cedula: "1234",
     presentadoEn: AHORA,
@@ -318,19 +318,19 @@ describe("re-downloading the report", () => {
     ...extra,
   });
   const pedir = async () => {
-    const { POST } = await import("@/app/api/evaluacion/pdf-resultado/[id]/route");
-    const res = await POST(new NextRequest("http://test/x", { method: "POST", body: JSON.stringify({ cedula: "1234" }) }), {
+    const { GET } = await import("@/app/api/instructor/resultados/[id]/pdf-data/route");
+    const res = await GET(new NextRequest("http://test/x"), {
       params: Promise.resolve({ id: "r" }),
     });
     return res.json();
   };
-  // Assigned with the code turned off: the report asks for none
-  beforeEach(() => db.asignacion.findUnique.mockResolvedValue({ codigoAcceso: null }));
 
   it("grades with the questions stored on the result, not the edited bank", async () => {
     db.resultado.findFirst.mockResolvedValue(fila({ preguntasPresentadas: [guardada("a")] }));
     const data = await pedir();
-    // No ficha has it open, so closed: the key is the stored one, not the edited bank's
+    expect(db.resultado.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: "r", evaluacion: { instructorId: "inst-1" } },
+    }));
     expect(data.preguntas[0].respuestaCorrecta).toEqual(["verdadero"]);
     expect(data.resultado.detalleDelBancoActual).toBe(false);
   });
