@@ -152,7 +152,7 @@ export function ResultadosFilters({ evaluaciones, fichas }: ResultadosFiltersPro
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Todos</SelectItem>
-              <SelectItem value="pendiente">Para revisión</SelectItem>
+              <SelectItem value="pendiente">Revisión pendiente</SelectItem>
               <SelectItem value="anulada">Anulados</SelectItem>
               <SelectItem value="descartada">Alerta descartada</SelectItem>
             </SelectContent>

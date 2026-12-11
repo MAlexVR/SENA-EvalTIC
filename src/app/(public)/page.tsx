@@ -42,7 +42,7 @@ const ANTIPLAGIO: { titulo: string; detalle: string }[] = [
         {
           titulo: "Qué pasa después",
           detalle:
-            "Al llegar al límite de salidas que fije tu instructor (3, si no lo cambia), tu intento queda para revisión. Tu instructor decide si lo anula.",
+            "Al llegar al límite de salidas que fije tu instructor (3, si no lo cambia), tu evaluación se envía automáticamente y queda anulada con nota 0.",
         },
       ]
     : []),

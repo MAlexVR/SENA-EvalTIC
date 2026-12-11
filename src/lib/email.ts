@@ -19,7 +19,7 @@ interface EnviarCorreoResultadoParams {
   email: string;
   tiempoUsado: number;
   incidencias?: number;
-  paraRevision?: boolean;
+  anulada?: boolean;
   resultado: {
     puntajeTotal: number;
     preguntasCorrectas: number;
@@ -76,10 +76,10 @@ function buildHtmlInstructor(params: {
   tiempoUsado: number;
   resultadosRA?: ResultadoRA[];
   incidencias?: number;
-  paraRevision?: boolean;
+  anulada?: boolean;
 }): string {
   const { nombres, apellidos, tipoDocumento, cedula, email, fichaNumero, fichaPrograma,
-    puntajeTotal, preguntasCorrectas, totalPreguntas, aprobado, tiempoUsado, resultadosRA, incidencias, paraRevision } = params;
+    puntajeTotal, preguntasCorrectas, totalPreguntas, aprobado, tiempoUsado, resultadosRA, incidencias, anulada } = params;
   const estadoTexto = aprobado ? "APROBADO" : "NO APROBADO";
   const colorEstado = aprobado ? "#39A900" : "#EF4444";
 
@@ -105,7 +105,7 @@ function buildHtmlInstructor(params: {
           <div style="font-size: 48px; font-weight: bold; color: ${colorEstado};">${puntajeTotal}%</div>
           <div style="font-size: 18px; font-weight: bold; color: ${colorEstado}; margin-top: 5px;">${estadoTexto}</div>
         </div>
-        ${paraRevision ? `<p style="margin: 0 0 20px; padding: 12px 14px; background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; color: #92400e; font-size: 14px;"><strong>Marcada para revisión:</strong> se registraron ${incidencias} incidencias. La nota es la normal; en Resultados puedes anularla o descartar la alerta.</p>` : ""}
+        ${anulada ? `<p style="margin: 0 0 20px; padding: 12px 14px; background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; color: #92400e; font-size: 14px;"><strong>Anulada (nota 0):</strong> se registraron ${incidencias} incidencias. En Resultados puedes descartar la alerta o reabrir la revisión para restaurar la nota.</p>` : ""}
         ${tablaRA(resultadosRA)}
         <table style="width: 100%; border-collapse: collapse;">
           <tbody>
@@ -137,7 +137,7 @@ export async function enviarCorreoResultado(
     tiempoUsado,
     resultado,
     incidencias,
-    paraRevision,
+    anulada,
   } = params;
 
   try {
@@ -187,13 +187,13 @@ export async function enviarCorreoResultado(
       puntajeTotal, preguntasCorrectas, totalPreguntas, aprobado, tiempoUsado,
       resultadosRA: resultado.resultadosRA,
       incidencias,
-      paraRevision,
+      anulada,
     });
 
     const { error: errInstructor } = await resend.emails.send({
       from: senderEmail,
       to: [evaluacion.instructor.email],
-      subject: `${paraRevision ? "[Para revisión] " : ""}Resultados Evaluación - ${nombres} ${apellidos} - Ficha ${fichaNumero}`,
+      subject: `${anulada ? "[Anulada] " : ""}Resultados Evaluación - ${nombres} ${apellidos} - Ficha ${fichaNumero}`,
       html: htmlInstructor,
     });
 

@@ -13,6 +13,7 @@ import {
 } from "@/lib/integridad";
 import { preguntasDelIntento, tieneCopia, type Presentada } from "@/lib/intento";
 import { calcularPuntaje } from "@/lib/score";
+import { anularNota } from "@/lib/revision";
 import { enviarCorreoResultado } from "@/lib/email";
 import { conClave, detalleRaRevela, estadoClave, sinClave } from "@/lib/clave";
 import {
@@ -214,10 +215,9 @@ export async function POST(request: NextRequest) {
         ? eventos.length
         : (incidenciasAntiplagio ?? 0); // fallback solo en modo prueba (sin fichaId)
 
-      // Reaching the high threshold only asks the instructor to look: the
-      // attempt is graded like any other
       const umbralAltoConfig = (evaluacion.config as any)?.umbralAntiplagio?.alto ?? 3;
-      const paraRevision = incidenciasServidor >= umbralAltoConfig;
+      const anulada = incidenciasServidor >= umbralAltoConfig;
+      const integridad = { anulada, paraRevision: anulada, incidenciasAntiplagio: incidenciasServidor };
 
       // Several RA: denominators come from the questions presented in this attempt
       const lista = listaRA(evaluacion);
@@ -300,10 +300,27 @@ export async function POST(request: NextRequest) {
             (calculado as { puntajePorRA?: Record<string, number> }).puntajePorRA ?? {},
           )
         : undefined;
+      const anulacion = anulada
+        ? anularNota({
+            puntaje: calculado.puntajeTotal,
+            aprobado: calculado.aprobado,
+            resultadosRA: resultadosRA ?? null,
+          })
+        : null;
+      const revision = anulacion?.revision ?? null;
       const resultado = {
         ...calculado,
         ...datosCurriculares(evaluacion),
-        ...(resultadosRA && { resultadosRA }),
+        resultadosRA: (anulacion ? anulacion.resultadosRA : resultadosRA) ?? undefined,
+        ...(anulacion && {
+          revision,
+          puntajeTotal: anulacion.puntaje,
+          aprobado: anulacion.aprobado,
+          puntajePorTema: undefined,
+          puntajePorRA: anulacion.resultadosRA
+            ? Object.fromEntries(anulacion.resultadosRA.map(({ codigo, puntaje }) => [codigo, puntaje]))
+            : undefined,
+        }),
       };
 
       // 3. Modo prueba del instructor: calcular pero NO guardar
@@ -317,8 +334,8 @@ export async function POST(request: NextRequest) {
           resultado,
           preguntasCompletas: preguntasEvaluadas.map(conClave),
           esPrueba: true,
-          paraRevision,
-          incidenciasAntiplagio: incidenciasServidor,
+          ...integridad,
+          revision,
         });
       }
 
@@ -391,14 +408,17 @@ export async function POST(request: NextRequest) {
             totalPreguntas: resultado.totalPreguntas,
             tiempoUsado: tiempoUsadoFinal,
             respuestas: respuestas as Prisma.InputJsonValue,
-            ...(resultadosRA && {
-              resultadosRA: resultadosRA as unknown as Prisma.InputJsonValue,
+            ...(resultado.resultadosRA && {
+              resultadosRA: resultado.resultadosRA as unknown as Prisma.InputJsonValue,
             }),
             intento,
             esPrueba: false,
-            incidenciasAntiplagio: incidenciasServidor,
-            anulada: false,
-            paraRevision,
+            ...integridad,
+            revision,
+            // Keep the original grade private; only the instructor can restore it.
+            ...(anulacion && {
+              antesDeAnular: anulacion.antesDeAnular as unknown as Prisma.InputJsonValue,
+            }),
             ...(tieneCopia(presentadas) && {
               preguntasPresentadas: presentadas as unknown as Prisma.InputJsonValue,
             }),
@@ -445,20 +465,20 @@ export async function POST(request: NextRequest) {
         email: email ?? "",
         tiempoUsado: tiempoUsadoFinal,
         incidencias: incidenciasServidor,
-        paraRevision,
+        anulada,
         resultado: {
           puntajeTotal: resultado.puntajeTotal,
           preguntasCorrectas: resultado.preguntasCorrectas,
           totalPreguntas: resultado.totalPreguntas,
           aprobado: resultado.aprobado,
-          resultadosRA,
+          resultadosRA: resultado.resultadosRA,
         },
       });
 
       return NextResponse.json({
         ...revisionDe(resultado, preguntasEvaluadas, clave, presentadas),
-        paraRevision,
-        incidenciasAntiplagio: incidenciasServidor,
+        ...integridad,
+        revision,
       });
     }
 

@@ -60,7 +60,7 @@ export function HelpModal({ open, onOpenChange }: HelpModalProps) {
               step: 5,
               title: "Salidas de la evaluación",
               desc: `Cambiar de pestaña o de aplicación, salir de pantalla completa o presionar Impr Pant cuenta como incidencia.${
-                APP_CONFIG.useDatabaseBackend ? " Con demasiadas, tu intento queda marcado para que el instructor lo revise." : ""
+                APP_CONFIG.useDatabaseBackend ? " Al llegar al límite de salidas, la evaluación se envía automáticamente y queda anulada con nota 0." : ""
               }`,
             },
             {

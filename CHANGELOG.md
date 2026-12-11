@@ -5,6 +5,13 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el v
 
 ---
 
+## [2.4.0] - 2026-12-11
+
+- Al llegar al umbral alto de antiplagio (3 salidas por defecto), la evaluación se envía automáticamente. Si el servidor confirma el límite, el intento queda anulado con nota 0 y no aprobado, también por resultado de aprendizaje.
+- El instructor puede restaurar la nota original descartando la alerta o reabriendo la revisión. El modo prueba no guarda resultados. Sin migraciones.
+
+---
+
 ## [2.3.2] - 2026-12-11
 
 - La pantalla de examen ya no obliga a desplazarse en las alturas habituales de computador; en pantallas bajas se compacta y se oculta el pie.

@@ -512,12 +512,12 @@ export function EvaluacionFormTemplate({
             <Seccion titulo="Control de salidas (antiplagio)">
               <p className="text-sm text-sena-gray-dark/70">
                 Una incidencia es cada vez que el aprendiz sale de la evaluación: cambia de pestaña o de
-                aplicación, sale de pantalla completa o presiona Impr Pant. Nunca anula ni cambia la nota
-                por sí sola.
+                aplicación, sale de pantalla completa o presiona Impr Pant. El nivel medio es informativo;
+                el umbral alto anula el intento con nota 0.
               </p>
               <div className="grid gap-4 sm:grid-cols-2">
                 {numero("umbralMedio", "Nivel medio desde", "incidencias", "Solo cambia la etiqueta y el color en los reportes.", 1, 20)}
-                {numero("umbralAlto", "Marcar para revisión al llegar a", "incidencias", `Ejemplo: con ${alto}, a la salida número ${alto} el intento aparece en Resultados para que lo anules o descartes la alerta.`, 2, 50)}
+                {numero("umbralAlto", "Anular (nota 0) al llegar a", "incidencias", `Ejemplo: con ${alto}, a la salida número ${alto} el intento se envía automáticamente y queda anulado. Puedes restaurar la nota desde Resultados.`, 2, 50)}
               </div>
               <p className="flex flex-wrap items-center gap-1.5 text-xs">
                 <span className="rounded-full bg-green-100 px-2 py-0.5 text-green-800">Sin incidencias (0)</span>
@@ -529,7 +529,7 @@ export function EvaluacionFormTemplate({
                 <span className="rounded-full bg-orange-100 px-2 py-0.5 text-orange-800">
                   Medio ({medio}{alto - 1 > medio ? `-${alto - 1}` : ""})
                 </span>
-                <span className="rounded-full bg-red-100 px-2 py-0.5 text-red-800">Para revisión ({alto} o más)</span>
+                <span className="rounded-full bg-red-100 px-2 py-0.5 text-red-800">Anulada ({alto} o más)</span>
               </p>
             </Seccion>
 

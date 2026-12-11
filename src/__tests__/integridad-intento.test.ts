@@ -194,9 +194,9 @@ describe("reports that never reached the server", () => {
   });
   const pendiente = (n: number, hace: number) => ({ id: id(n), evento: "blur", hace });
 
-  it("are counted with the submission and flag the attempt", async () => {
+  it("are counted with the submission and annul the attempt", async () => {
     const data = await (await finalizar({ incidenciasPendientes: [pendiente(2, 5_000)] })).json();
-    expect(data).toMatchObject({ paraRevision: true, incidenciasAntiplagio: 3 });
+    expect(data).toMatchObject({ anulada: true, paraRevision: true, incidenciasAntiplagio: 3, resultado: { puntajeTotal: 0 } });
     expect(db.resultado.create.mock.calls[0][0].data.eventosAntiplagio).toHaveLength(3);
   });
 

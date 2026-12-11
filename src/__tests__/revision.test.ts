@@ -10,6 +10,7 @@ const db = vi.hoisted(() => ({
   aprendiz: { findUnique: vi.fn() },
 }));
 const correo = vi.hoisted(() => vi.fn());
+const getInstructorSession = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 vi.mock("@/lib/email", () => ({ enviarCorreoResultado: correo }));
@@ -18,10 +19,11 @@ vi.mock("@/lib/config", () => ({
 }));
 vi.mock("next-auth/jwt", () => ({ getToken: async () => null }));
 vi.mock("@/lib/auth-utils", () => ({
+  getInstructorSession,
   requireInstructor: async () => ({ user: { instructorId: "inst-1", isAdmin: true } }),
 }));
 
-import { aplicarRevision, estadoRevision, filtroRevision } from "@/lib/revision";
+import { anularNota, aplicarRevision, estadoRevision, filtroRevision } from "@/lib/revision";
 
 const iniciadoEn = new Date("2026-01-01T00:00:00Z");
 const evento = (segundo: number) => ({
@@ -76,16 +78,22 @@ const finalizar = async (extra: Record<string, unknown> = {}) => {
 };
 
 describe("finishing an attempt", () => {
-  it("grades normally and flags it when the server count reaches the high threshold", async () => {
+  it("annuls the attempt at the default threshold and saves the original score privately", async () => {
+    const evaluacion = await db.evaluacion.findUnique();
+    db.evaluacion.findUnique.mockResolvedValue({ ...evaluacion, config: {} });
     db.incidenciaAntiplagio.findMany.mockResolvedValue([evento(1), evento(20), evento(40)]);
     const data = await finalizar();
-    expect(data.resultado).toMatchObject({ puntajeTotal: 100, aprobado: true });
-    expect(data).toMatchObject({ paraRevision: true, incidenciasAntiplagio: 3 });
+    expect(data.resultado).toMatchObject({ puntajeTotal: 0, aprobado: false, revision: "anulada" });
+    expect(data).toMatchObject({ anulada: true, paraRevision: true, revision: "anulada", incidenciasAntiplagio: 3 });
+    expect(data).not.toHaveProperty("antesDeAnular");
+    expect(data.resultado).not.toHaveProperty("antesDeAnular");
     expect(db.resultado.create.mock.calls[0][0].data).toMatchObject({
-      puntaje: 100,
-      aprobado: true,
-      anulada: false,
+      puntaje: 0,
+      aprobado: false,
+      anulada: true,
       paraRevision: true,
+      revision: "anulada",
+      antesDeAnular: { puntaje: 100, aprobado: true, resultadosRA: null },
       incidenciasAntiplagio: 3,
       eventosAntiplagio: [
         { evento: "blur", registradoEn: "2026-01-01T00:00:01.000Z" },
@@ -93,15 +101,81 @@ describe("finishing an attempt", () => {
         { evento: "blur", registradoEn: "2026-01-01T00:00:40.000Z" },
       ],
     });
-    expect(correo.mock.calls[0][0]).toMatchObject({ paraRevision: true, incidencias: 3 });
+    expect(correo.mock.calls[0][0]).toMatchObject({
+      anulada: true, incidencias: 3, resultado: { puntajeTotal: 0, aprobado: false },
+    });
   });
 
   it("ignores the browser count and does not flag below the threshold", async () => {
     db.incidenciaAntiplagio.findMany.mockResolvedValue([evento(1), evento(20)]);
     const data = await finalizar({ incidenciasAntiplagio: 50 });
-    expect(data).toMatchObject({ paraRevision: false, incidenciasAntiplagio: 2 });
-    expect(db.resultado.create.mock.calls[0][0].data.paraRevision).toBe(false);
+    expect(data).toMatchObject({
+      anulada: false, paraRevision: false, incidenciasAntiplagio: 2,
+      resultado: { puntajeTotal: 100, aprobado: true },
+    });
+    expect(db.resultado.create.mock.calls[0][0].data).toMatchObject({ puntaje: 100, anulada: false });
   });
+
+  it.each([false, true])("zeroes all RA scores at a configured threshold (test mode: %s)", async (esPrueba) => {
+    const evaluacion = await db.evaluacion.findUnique();
+    db.evaluacion.findUnique.mockResolvedValue({
+      ...evaluacion,
+      config: { ...evaluacion.config, umbralAntiplagio: { medio: 1, alto: 2 } },
+      resultadosAprendizaje: [{ codigo: "RA2", nombre: "Dos" }],
+      preguntas: [{ ...evaluacion.preguntas[0], codigoRA: "RA1" }, { ...evaluacion.preguntas[0], id: "b", codigoRA: "RA2" }],
+    });
+    const sesion = await db.sesionEvaluacion.findUnique();
+    db.sesionEvaluacion.findUnique.mockResolvedValue({
+      ...sesion,
+      preguntasPresentadas: [{ id: "a", codigoRA: "RA1" }, { id: "b", codigoRA: "RA2" }],
+    });
+    db.incidenciaAntiplagio.findMany.mockResolvedValue([evento(1), evento(20)]);
+    if (esPrueba) getInstructorSession.mockResolvedValue({ user: { instructorId: "inst-1" } });
+
+    const data = await finalizar({
+      ...(esPrueba && { esPrueba, fichaId: undefined, incidenciasAntiplagio: 2 }),
+      respuestasUsuario: Object.fromEntries(
+        ["a", "b"].map((id) => [id, { preguntaId: id, respuestaIds: ["verdadero"] }]),
+      ),
+    });
+    const original = ["RA1", "RA2"].map((codigo) => ({ codigo, puntaje: 100, aprobado: true }));
+    const zeroed = original.map((ra) => ({ ...ra, puntaje: 0, aprobado: false }));
+    expect(data).toMatchObject({
+      anulada: true, paraRevision: true, revision: "anulada", incidenciasAntiplagio: 2,
+      resultado: { puntajeTotal: 0, aprobado: false, resultadosRA: zeroed, puntajePorRA: { RA1: 0, RA2: 0 } },
+    });
+    if (esPrueba) {
+      expect(data.esPrueba).toBe(true);
+      expect(db.resultado.create).not.toHaveBeenCalled();
+      expect(correo).not.toHaveBeenCalled();
+    } else {
+      const guardado = db.resultado.create.mock.calls[0][0].data;
+      expect(guardado.resultadosRA).toMatchObject(zeroed);
+      expect(correo.mock.calls[0][0].resultado.resultadosRA).toMatchObject(zeroed);
+      for (const accion of ["descartar", "reabrir"] as const) {
+        expect(aplicarRevision(guardado, accion)).toMatchObject({
+          puntaje: 100, aprobado: true, anulada: false, antesDeAnular: null, resultadosRA: original,
+        });
+      }
+    }
+  });
+});
+
+it("restores the original decimal grade after automatic annulment", () => {
+  const original = {
+    puntaje: 72.5,
+    aprobado: true,
+    resultadosRA: [{ codigo: "RA1", puntaje: 72.5, aprobado: true }],
+  };
+  const snapshot = structuredClone(original);
+  const anulada = { ...anularNota(original), paraRevision: true };
+  expect(anulada.resultadosRA).toMatchObject([{ puntaje: 0, aprobado: false }]);
+  expect(original).toEqual(snapshot);
+  for (const accion of ["descartar", "reabrir"] as const) {
+    expect(aplicarRevision(anulada, accion)).toMatchObject({
+      ...snapshot, anulada: false, antesDeAnular: null,
+    });
+  }
 });
 
 const marcado = {

@@ -104,10 +104,11 @@ export default function ResultadosPage() {
   }
 
   const displayResult = {
-    ...result!,
-    ...(paraRevision && { revision: "pendiente" as const }),
+    ...result,
+    ...(paraRevision && !result.revision && { revision: "pendiente" as const }),
   };
 
+  const anulada = displayResult.revision === "anulada";
   const {
     puntajeTotal,
     preguntasCorrectas,
@@ -436,15 +437,15 @@ export default function ResultadosPage() {
   return (
     <div className="w-full flex-1 flex flex-col items-center py-8 px-4 bg-sena-gray-light/30">
       <div className="w-full max-w-6xl mx-auto space-y-6 animate-slideUpAndFade">
-        {paraRevision && (
+        {(anulada || paraRevision) && (
           <div className="flex items-start gap-3 bg-amber-50 border border-amber-300 rounded-lg px-4 py-3" role="status">
             <ShieldAlert className="h-5 w-5 text-amber-700 shrink-0 mt-0.5" />
             <div className="text-sm text-amber-900">
-              <p className="font-bold">Intento marcado para revisión</p>
+              <p className="font-bold">{anulada ? "Intento anulado (nota 0)" : "Incidencias pendientes de revisión"}</p>
               <p>
-                {testMode
-                  ? "Un intento real con estas incidencias quedaría marcado para que lo revises."
-                  : "Esta es tu nota según las respuestas. Se registraron varias salidas de la evaluación y el instructor revisará el intento; puede anularlo o dejarlo como está."}
+                {anulada
+                  ? "El servidor confirmó que alcanzaste el límite de salidas de la evaluación."
+                  : "El instructor puede revisar las incidencias de este intento."}
               </p>
             </div>
           </div>
@@ -456,7 +457,7 @@ export default function ResultadosPage() {
             <FlaskConical className="h-5 w-5 text-amber-600 shrink-0" />
             <div>
               <p className="text-sm font-bold text-amber-700">MODO PRUEBA — Los resultados no han sido guardados</p>
-              <p className="text-xs text-amber-600">Este informe es solo para revisión del instructor y no quedará registrado en la base de datos.</p>
+              <p className="text-xs text-amber-600">Este informe no quedará registrado en la base de datos.</p>
             </div>
           </div>
         )}
@@ -709,10 +710,10 @@ export default function ResultadosPage() {
               <p className="text-sm text-sena-gray-dark/70">
                 {incidenciasAntiplagio === 0
                   ? "No saliste de la evaluación."
-                  : paraRevision
-                    ? "El intento quedó marcado para que el instructor lo revise."
-                    : APP_CONFIG.useDatabaseBackend
-                      ? `Veces que saliste de la evaluación. El instructor puede ver este número; el intento se marca para revisión desde ${umbralAlto}.`
+                  : anulada
+                    ? "Se alcanzó el límite de salidas permitido."
+                    : APP_CONFIG.useDatabaseBackend || testMode
+                      ? `Veces que saliste de la evaluación. Al llegar a ${umbralAlto}, el intento se anula con nota 0.`
                       : "Veces que saliste de la evaluación."}
               </p>
             </CardContent>

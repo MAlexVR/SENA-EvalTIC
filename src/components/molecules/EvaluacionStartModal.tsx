@@ -16,7 +16,7 @@ interface EvaluacionStartModalProps {
   onStart: () => void;
   curriculo?: AprendizInfo["curriculo"];
   umbralAlto: number;
-  hayRevision: boolean;
+  anulaPorIncidencias: boolean;
   reanudacion?: Reanudacion | null;
 }
 
@@ -25,7 +25,7 @@ export function EvaluacionStartModal({
   onStart,
   curriculo,
   umbralAlto,
-  hayRevision,
+  anulaPorIncidencias,
   reanudacion,
 }: EvaluacionStartModalProps) {
   // Legacy (JSON) mode has no evaluation record: APP_CONFIG describes it
@@ -87,8 +87,8 @@ export function EvaluacionStartModal({
               <p className="font-bold">Integridad de la prueba</p>
               <ul className="mt-1.5 space-y-1 text-xs list-disc list-outside pl-4">
                 <li>Salir de la pestaña, de la ventana o de pantalla completa cuenta como incidencia.</li>
-                {hayRevision && (
-                  <li>Con {umbralAlto} incidencias el intento queda marcado para revisión: se califica normalmente y el instructor decide si lo anula.</li>
+                {anulaPorIncidencias && (
+                  <li>Con {umbralAlto} incidencias la evaluación se envía automáticamente y queda anulada con nota 0.</li>
                 )}
                 <li>Copiar y pegar están bloqueados.</li>
                 <li>La pantalla muestra tu nombre y los últimos 4 dígitos de tu documento; no impide tomar capturas.</li>

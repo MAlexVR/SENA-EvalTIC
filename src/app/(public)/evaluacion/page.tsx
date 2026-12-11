@@ -68,7 +68,12 @@ export default function EvaluacionPage() {
   const [tabSwitches, setTabSwitches] = useState(reanudacion?.incidencias ?? 0);
   // Guard against multiple events firing simultaneously (blur + visibilitychange + fullscreenchange)
   const isHiddenRef = useRef(false);
+  const envioEnCursoRef = useRef(false);
+  const envioAutomaticoRef = useRef(false);
   const volverRef = useRef<HTMLButtonElement>(null);
+  // Legacy JSON mode has no server-validated incidents.
+  const anulaPorIncidencias = APP_CONFIG.useDatabaseBackend || testMode;
+  const limiteAlcanzado = anulaPorIncidencias && tabSwitches >= umbralAlto;
   // Reports still in flight, and those the server has not confirmed: the latter
   // travel with the submission
   const enVueloRef = useRef<Promise<unknown>[]>([]);
@@ -82,7 +87,7 @@ export default function EvaluacionPage() {
   };
 
   const registrarSalida = useCallback((evento: EventoAntiplagio) => {
-    if (isHiddenRef.current) return;
+    if (isHiddenRef.current || envioEnCursoRef.current) return;
     isHiddenRef.current = true;
     setTabBlurred(true);
     setTabSwitches((n) => n + 1);
@@ -175,7 +180,9 @@ export default function EvaluacionPage() {
     };
   }, [showStartModal, registrarSalida]);
 
-  const enviar = async () => {
+  const enviar = useCallback(async () => {
+    if (envioEnCursoRef.current || useEvaluacionStore.getState().estado !== "evaluando") return;
+    envioEnCursoRef.current = true;
     setFinalizando(true);
     try {
       await Promise.allSettled(enVueloRef.current);
@@ -184,9 +191,10 @@ export default function EvaluacionPage() {
         .map(([id, r]) => ({ id, evento: r.evento, hace: Math.round(performance.now() - r.en) }));
       await finalizarEvaluacion(tabSwitches, pendientes);
     } finally {
+      envioEnCursoRef.current = false;
       setFinalizando(false);
     }
-  };
+  }, [finalizarEvaluacion, tabSwitches]);
 
   useEffect(() => {
     // eslint-disable-next-line
@@ -199,15 +207,13 @@ export default function EvaluacionPage() {
     }
   }, [estado, datosAprendiz, testMode, router]);
 
-  // Auto-submit when timer reaches 0 — saves answered questions to DB
+  // The timer and the incident limit share a single automatic submission.
   useEffect(() => {
-    if (tiempoRestante !== 0) return;
-    if (tiempoTranscurrido === 0) return; // hasn't started yet
-    if (estado !== "evaluando") return;
-    if (finalizando) return;
-    enviar();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tiempoRestante]);
+    if (estado !== "evaluando" || envioAutomaticoRef.current || envioEnCursoRef.current) return;
+    if (!limiteAlcanzado && (tiempoRestante !== 0 || tiempoTranscurrido === 0)) return;
+    envioAutomaticoRef.current = true;
+    void enviar();
+  }, [estado, limiteAlcanzado, tiempoRestante, tiempoTranscurrido, enviar]);
 
   if (!mounted || estado !== "evaluando") {
     return (
@@ -292,9 +298,6 @@ export default function EvaluacionPage() {
   })();
 
   const incidencias = `${tabSwitches} ${tabSwitches === 1 ? "incidencia" : "incidencias"}`;
-  // The JSON backend stores no review flag: do not announce one there
-  const hayRevision = APP_CONFIG.useDatabaseBackend || testMode;
-  const marcado = hayRevision && tabSwitches >= umbralAlto;
   const competencia = aprendizInfo?.competencia ?? APP_CONFIG.competencia.nombre;
   const resultadosAprendizaje =
     aprendizInfo?.curriculo?.aprendizajes?.map((ra) => ra.nombre).join("; ") ??
@@ -332,7 +335,7 @@ export default function EvaluacionPage() {
       )}
 
       {/* Tab-switch / focus-loss notice: modal, so keyboard focus stays on it */}
-      <Aviso.Root open={tabBlurred}>
+      <Aviso.Root open={tabBlurred || limiteAlcanzado}>
         <Aviso.Portal>
           <Aviso.Content
             onEscapeKeyDown={(e) => e.preventDefault()}
@@ -345,33 +348,40 @@ export default function EvaluacionPage() {
           >
             <ShieldAlert className="w-14 h-14 text-amber-300" aria-hidden />
             <Aviso.Title className="text-white text-xl font-bold">
-              Saliste de la evaluación
+              {limiteAlcanzado ? "Límite de salidas alcanzado" : "Saliste de la evaluación"}
             </Aviso.Title>
             <Aviso.Description className="text-white/80 text-sm max-w-md">
-              {testMode
-                ? `Se contó una salida. En modo prueba no se guarda; para un aprendiz, con ${umbralAlto} el intento queda marcado para revisión.`
-                : !hayRevision
-                  ? `Quedó registrado. Llevas ${incidencias}.`
-                : marcado
-                  ? `Quedó registrado. Con ${incidencias}, tu intento queda marcado para que el instructor lo revise. Se califica normalmente y puedes terminarlo; el instructor puede anularlo.`
-                  : `Quedó registrado. Llevas ${incidencias}; con ${umbralAlto}, tu intento queda marcado para que el instructor lo revise.`}
+              {limiteAlcanzado
+                ? finalizando
+                  ? "Enviando tus respuestas. El servidor confirmará el resultado."
+                  : "Si no se completó el envío, puedes intentarlo de nuevo."
+                : anulaPorIncidencias
+                  ? `Llevas ${incidencias}. Al llegar a ${umbralAlto}, la evaluación se enviará y quedará anulada con nota 0.`
+                  : `Quedó registrado. Llevas ${incidencias}.`}
             </Aviso.Description>
-            <p className="text-amber-200 text-sm font-semibold">
-              El tiempo sigue corriendo: quedan{" "}
-              <span className="font-mono tabular-nums">
-                {Math.floor(tiempoRestante / 60)}:{String(tiempoRestante % 60).padStart(2, "0")}
-              </span>
-            </p>
+            {!limiteAlcanzado && (
+              <p className="text-amber-200 text-sm font-semibold">
+                El tiempo sigue corriendo: quedan{" "}
+                <span className="font-mono tabular-nums">
+                  {Math.floor(tiempoRestante / 60)}:{String(tiempoRestante % 60).padStart(2, "0")}
+                </span>
+              </p>
+            )}
             <Aviso.Action
               ref={volverRef}
-              className="mt-1 rounded-lg bg-white px-6 py-2.5 text-sm font-bold text-sena-blue focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sena-green"
+              disabled={finalizando}
+              className="mt-1 rounded-lg bg-white px-6 py-2.5 text-sm font-bold text-sena-blue focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sena-green disabled:opacity-50"
               onClick={() => {
+                if (limiteAlcanzado) {
+                  void enviar();
+                  return;
+                }
                 isHiddenRef.current = false;
                 setTabBlurred(false);
                 requestFullscreen();
               }}
             >
-              Volver a la evaluación
+              {limiteAlcanzado ? (finalizando ? "Enviando…" : "Reintentar envío") : "Volver a la evaluación"}
             </Aviso.Action>
           </Aviso.Content>
         </Aviso.Portal>
@@ -379,13 +389,13 @@ export default function EvaluacionPage() {
 
       <div className={cn(
         "max-w-[90rem] mx-auto w-full space-y-4",
-        tabBlurred && "blur-xl pointer-events-none"
+        (tabBlurred || limiteAlcanzado) && "blur-xl pointer-events-none"
       )}>
         <EvaluacionStartModal
-          open={showStartModal}
+          open={showStartModal && !limiteAlcanzado}
           curriculo={aprendizInfo?.curriculo}
           umbralAlto={umbralAlto}
-          hayRevision={hayRevision}
+          anulaPorIncidencias={anulaPorIncidencias}
           reanudacion={reanudacion}
           onStart={() => { setShowStartModal(false); requestFullscreen(); }}
         />
@@ -581,13 +591,6 @@ export default function EvaluacionPage() {
                       {tabSwitches === 0 ? "Ninguna" : tabSwitches}
                     </span>
                   </div>
-                  {marcado && (
-                    <p className="text-red-700 leading-snug">
-                      {testMode
-                        ? "Un intento real quedaría marcado para revisión."
-                        : "Tu intento queda marcado para revisión del instructor."}
-                    </p>
-                  )}
                 </div>
               </CardFooter>
             </Card>

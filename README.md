@@ -1,6 +1,6 @@
 # SENA EvalTIC
 
-![SENA](https://img.shields.io/badge/SENA-CEET-39A900?style=flat-square) ![Version](https://img.shields.io/badge/version-2.3.2-blue?style=flat-square) ![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js) ![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat-square&logo=typescript) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38BDF8?style=flat-square&logo=tailwindcss) ![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma) ![PostgreSQL](https://img.shields.io/badge/Neon-Postgres-4169E1?style=flat-square&logo=postgresql) ![NextAuth](https://img.shields.io/badge/NextAuth-v4-FFCF00?style=flat-square&logo=next.js)
+![SENA](https://img.shields.io/badge/SENA-CEET-39A900?style=flat-square) ![Version](https://img.shields.io/badge/version-2.4.0-blue?style=flat-square) ![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js) ![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat-square&logo=typescript) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38BDF8?style=flat-square&logo=tailwindcss) ![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma) ![PostgreSQL](https://img.shields.io/badge/Neon-Postgres-4169E1?style=flat-square&logo=postgresql) ![NextAuth](https://img.shields.io/badge/NextAuth-v4-FFCF00?style=flat-square&logo=next.js)
 
 Sistema interactivo de evaluación técnica en línea para aprendices del **SENA - Centro de Electricidad, Electrónica y Telecomunicaciones (CEET)**. Permite a los instructores aplicar evaluaciones dinámicas con selección aleatoria de preguntas, control de intentos múltiples, temporizador, generación de informes PDF, notificación por correo electrónico al instructor y un **panel de administración completo** para gestionar evaluaciones, fichas de aprendices, resultados e importación masiva desde SOFIA Plus.
 
@@ -29,7 +29,7 @@ Sistema interactivo de evaluación técnica en línea para aprendices del **SENA
 | **Imágenes**                | En el servidor (`UPLOAD_DIR`, WebP, cupo de 50 MB por instructor) o en Cloudinary                                          |
 | **Importación SOFIA Plus**  | Importar aprendices desde el Excel de SOFIA Plus (detección automática de columnas)                                         |
 | **Exportación Excel**       | Resultados exportables en `.xlsx` con dos hojas (Resultados y Resumen)                                                      |
-| **Antiplagio**              | Marca de agua en pantalla (nombre y últimos 4 dígitos); contador de salidas validado en el servidor; al llegar al umbral (3 por defecto) el intento se **marca para revisión** del instructor, que lo anula o descarta la alerta. Nunca se anula solo. Bloqueo de copiar/pegar |
+| **Antiplagio**              | Marca de agua en pantalla (nombre y últimos 4 dígitos); contador de salidas validado en el servidor; al llegar al umbral (3 por defecto) el intento se envía automáticamente y queda **anulado con nota 0**. El instructor puede restaurar la nota. Bloqueo de copiar/pegar |
 | **Contraseñas seguras**     | Formulario de instructores con medidor de fortaleza en tiempo real, toggle de visibilidad, confirmación de contraseña y validación de complejidad (mayúsculas, números, caracteres especiales) |
 | **Crédito parcial**         | Selección múltiple y emparejamiento otorgan puntos proporcionales a las opciones/pares correctos seleccionados               |
 | **Puntajes con decimales**  | `puntaje` almacenado como `Float`; se muestra con 1 decimal cuando hay crédito parcial (ej. 72.5%); aciertos ponderados (7.3/10) |
@@ -289,7 +289,7 @@ Acceso en `/instructor/login`. Incluye enlace **← Volver al inicio** para regr
 
 ### Evaluaciones
 - Crear/editar evaluaciones con banco de preguntas (subir `.json` o usar el editor visual)
-- Configurar: tiempo límite, % para aprobar, **máx. intentos**, distribución de tipos de pregunta, **umbrales antiplagio** (nivel medio desde 2; marcar para revisión al llegar a 3)
+- Configurar: tiempo límite, % para aprobar, **máx. intentos**, distribución de tipos de pregunta, **umbrales antiplagio** (nivel medio desde 2; anular con nota 0 al llegar a 3)
 - **Selector de competencia**: desplegable con pares competencia + RA usados anteriormente — al seleccionar uno rellena automáticamente los cuatro campos (código competencia, nombre, código RA y resultado de aprendizaje)
 - **Varios resultados de aprendizaje**: además del RA principal se pueden agregar otros de la misma competencia (códigos únicos). Cada pregunta se asigna a un RA en el editor o con el campo `codigoRA` del JSON
 - **Editor de preguntas** (`/instructor/evaluaciones/[id]/preguntas`): drag-reorder, crear/editar/eliminar preguntas de los 3 tipos
@@ -674,14 +674,14 @@ El parser detecta automáticamente la fila de encabezados (busca en las primeras
 **Durante la evaluación (`/evaluacion`):**
 
 - Sin selección de texto ni clic derecho; copiar, cortar, pegar, soltar texto e imprimir bloqueados.
-- Cuentan como incidencia: cambiar de pestaña o de ventana, salir de pantalla completa y presionar `Impr Pant` (cuando el navegador entrega la tecla). El aviso queda hasta que el aprendiz pulsa «Volver a la evaluación»; el tiempo sigue corriendo.
+- Cuentan como incidencia: cambiar de pestaña o de ventana, salir de pantalla completa y presionar `Impr Pant` (cuando el navegador entrega la tecla). Antes del límite, el aviso queda hasta que el aprendiz pulsa «Volver a la evaluación»; el tiempo sigue corriendo.
 - El servidor solo acepta reportes de un intento iniciado y vigente, enviados por el navegador que lo inició, y guarda un registro por interrupción. Los que no llegan viajan con el envío de las respuestas.
 - Las preguntas quedan congeladas al iniciar el intento: se califica lo que el aprendiz vio, aunque se edite el banco. Volver a iniciar un intento vigente lo retoma: mismo inicio, mismas preguntas e incidencias.
 - Marca de agua con el nombre y los últimos 4 dígitos del documento.
 
-**Revisión del instructor:** al llegar al umbral alto el intento se califica normalmente y queda **para revisión** (Dashboard y Resultados). El instructor puede anularlo (0, no aprobado) o descartar la alerta, y deshacerlo. Los resultados anulados por la regla anterior se conservan como están.
+**Al llegar al umbral alto (3 por defecto):** la evaluación se envía automáticamente. Si el servidor confirma el límite, el intento queda **anulado con nota 0, no aprobado**. Desde Resultados, el instructor puede descartar la alerta o reabrir la revisión para restaurar la nota original. El modo prueba aplica la misma regla sin guardar el resultado.
 
-> **Límites:** el navegador no puede impedir capturas del sistema operativo, fotos con otro dispositivo ni ayuda fuera de la pantalla, ni saber por qué se perdió el foco. Quien conozca el documento y los identificadores puede reportar incidencias falsas de un intento en curso; por eso la decisión es del instructor.
+> **Límites:** el navegador no puede impedir capturas del sistema operativo, fotos con otro dispositivo ni ayuda fuera de la pantalla, ni saber por qué se perdió el foco. El control registra salidas, no demuestra plagio. El instructor puede revisar las incidencias y restaurar la nota.
 
 **Informe PDF:**
 - Marca de agua diagonal personalizada en cada página con nombre + tipo + número de documento del aprendiz

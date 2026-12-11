@@ -1,11 +1,11 @@
-/** Revisión antiplagio: los intentos marcados los decide el instructor. */
+/** Estados y acciones de la revisión antiplagio. */
 
 export type AccionRevision = "anular" | "descartar" | "reabrir";
 export type EstadoRevision = "pendiente" | "anulada" | "descartada" | "anulada_automatica";
 
 export const ETIQUETA_REVISION: Record<EstadoRevision, string> = {
-  pendiente: "Para revisión",
-  anulada: "Anulada por el instructor",
+  pendiente: "Revisión pendiente",
+  anulada: "Anulada",
   descartada: "Alerta descartada",
   // Resultados anulados antes de que existiera la revisión
   anulada_automatica: "Anulada automáticamente",
@@ -42,6 +42,19 @@ export interface ResultadoRevisable extends Nota {
   antesDeAnular: unknown;
 }
 
+export function anularNota<T extends { puntaje: number; aprobado: boolean }>(
+  nota: { puntaje: number; aprobado: boolean; resultadosRA: T[] | null },
+) {
+  return {
+    anulada: true,
+    revision: "anulada" as const,
+    puntaje: 0,
+    aprobado: false,
+    antesDeAnular: nota,
+    resultadosRA: nota.resultadosRA?.map((ra) => ({ ...ra, puntaje: 0, aprobado: false })) ?? null,
+  };
+}
+
 /** Devuelve los campos a guardar, o null si la acción no aplica. */
 export function aplicarRevision(
   r: ResultadoRevisable,
@@ -59,13 +72,8 @@ export function aplicarRevision(
     if (estado === "anulada") return null;
     const ra = r.resultadosRA as { puntaje: number; aprobado: boolean }[] | null;
     return {
-      revision: "anulada",
+      ...anularNota({ puntaje: r.puntaje, aprobado: r.aprobado, resultadosRA: ra }),
       revisadaEn: ahora,
-      anulada: true,
-      puntaje: 0,
-      aprobado: false,
-      antesDeAnular: { puntaje: r.puntaje, aprobado: r.aprobado, resultadosRA: ra },
-      resultadosRA: ra ? ra.map((x) => ({ ...x, puntaje: 0, aprobado: false })) : null,
     };
   }
   if (accion === "descartar") {
