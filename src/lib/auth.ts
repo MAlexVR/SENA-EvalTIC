@@ -24,19 +24,28 @@ export const authOptions: NextAuthOptions = {
       async authorize(credentials, req) {
         if (!credentials?.email || !credentials?.password) return null;
 
-        const intento = reservarIntento(credentials.email, ipCliente(req?.headers));
+        const intento = await reservarIntento(
+          credentials.email,
+          ipCliente(req?.headers),
+          req?.headers?.cookie,
+        );
         // next-auth hands this message to the sign-in form
         if (!intento) throw new Error("DemasiadosIntentos");
 
-        const instructor = await prisma.instructor.findUnique({
-          where: { email: credentials.email },
-        });
-        const valid = await bcrypt.compare(
-          credentials.password,
-          instructor?.password ?? (await (senuelo ??= bcrypt.hash("sin-cuenta", 12)))
-        );
-        if (!instructor || !valid) return null;
-        intento.exito();
+        let instructor;
+        try {
+          instructor = await prisma.instructor.findUnique({
+            where: { email: credentials.email },
+          });
+          const valid = await bcrypt.compare(
+            credentials.password,
+            instructor?.password ?? (await (senuelo ??= bcrypt.hash("sin-cuenta", 12)))
+          );
+          if (!instructor || !valid) return null;
+          intento.exito();
+        } finally {
+          intento.fin();
+        }
 
         return {
           id: instructor.id,

@@ -18,14 +18,24 @@ const cargarLogin = async () => {
   const { authOptions } = await import("@/lib/auth");
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { authorize } = (authOptions.providers[0] as any).options;
-  return (email: string, password: string, ip = "10.0.0.1") =>
-    authorize({ email, password }, { headers: { "x-forwarded-for": ip } });
+  return (email: string, password: string, ip = "10.0.0.1", cookie = "") =>
+    authorize({ email, password }, { headers: { "x-forwarded-for": ip, cookie } });
+};
+/** A sign-in that has to wait out the pause of an over-limit attempt. */
+const trasLaPausa = async <T>(intento: Promise<T>) => {
+  let listo = false;
+  void intento.then(() => (listo = true), () => (listo = true));
+  await vi.advanceTimersByTimeAsync(2900);
+  expect(listo).toBe(false);
+  await vi.advanceTimersByTimeAsync(200);
+  return intento;
 };
 
 beforeEach(() => {
   vi.resetModules();
   vi.resetAllMocks();
-  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout"] });
+  vi.stubEnv("NEXTAUTH_SECRET", "secreto-de-prueba");
   db.instructor.findUnique.mockImplementation(async ({ where }) =>
     where.email === instructor.email ? instructor : null,
   );
@@ -68,25 +78,43 @@ describe("bounded counter", () => {
 
 describe("instructor login throttling", () => {
   const fallar = async (login: Awaited<ReturnType<typeof cargarLogin>>, veces: number, email: string, ip?: string) => {
-    for (let i = 0; i < veces; i++) await login(email, "mala", ip).catch(() => {});
+    for (let i = 0; i < veces; i++) await login(email, "mala", ip);
   };
+  const dentro = { id: "i1" };
 
-  it("blocks one account from one address, whatever its spelling, for a while", async () => {
+  it("slows one account from one address after repeated failures, and the right password still gets in", async () => {
     const login = await cargarLogin();
     await fallar(login, 8, instructor.email);
-    await expect(login(` ${instructor.email.toUpperCase()}`, "mala")).rejects.toThrow("DemasiadosIntentos");
+    await expect(trasLaPausa(login(` ${instructor.email.toUpperCase()}`, "mala"))).resolves.toBeNull();
+    await expect(trasLaPausa(login(instructor.email, CLAVE))).resolves.toMatchObject(dentro);
+  });
+
+  it("allows one guess at a time once over the limit", async () => {
+    const login = await cargarLogin();
+    await fallar(login, 8, instructor.email);
+    const primero = login(instructor.email, "mala");
+    await expect(login(instructor.email, "mala")).rejects.toThrow("DemasiadosIntentos");
     await expect(login(instructor.email, CLAVE)).rejects.toThrow("DemasiadosIntentos");
-    // The owner elsewhere is not affected, and the block ends on its own
-    await expect(login(instructor.email, CLAVE, "10.0.0.2")).resolves.toMatchObject({ id: "i1" });
-    vi.advanceTimersByTime(15 * 60_000 + 1);
-    await expect(login(instructor.email, CLAVE)).resolves.toMatchObject({ id: "i1" });
+    await expect(trasLaPausa(primero)).resolves.toBeNull();
+    // Elsewhere nothing changed
+    await expect(login(instructor.email, CLAVE, "10.0.0.2")).resolves.toMatchObject(dentro);
+  });
+
+  it("holds the limit for requests sent together", async () => {
+    const login = await cargarLogin();
+    const todos = Array.from({ length: 30 }, () => login(instructor.email, "mala"));
+    const fin = Promise.allSettled(todos);
+    await vi.advanceTimersByTimeAsync(3100);
+    const rechazados = (await fin).filter((r) => r.status === "rejected");
+    expect(rechazados).toHaveLength(21);
   });
 
   it("answers the same for an account that does not exist", async () => {
     const login = await cargarLogin();
-    await expect(login("nadie@sena.edu.co", "mala")).resolves.toBeNull();
-    await fallar(login, 7, "nadie@sena.edu.co");
+    await fallar(login, 8, "nadie@sena.edu.co");
+    const primero = login("nadie@sena.edu.co", "mala");
     await expect(login("nadie@sena.edu.co", "mala")).rejects.toThrow("DemasiadosIntentos");
+    await expect(trasLaPausa(primero)).resolves.toBeNull();
   });
 
   it("forgets the failures after a successful sign in", async () => {
@@ -94,20 +122,77 @@ describe("instructor login throttling", () => {
     await fallar(login, 7, instructor.email);
     await login(instructor.email, CLAVE);
     await fallar(login, 7, instructor.email);
-    await expect(login(instructor.email, CLAVE)).resolves.toMatchObject({ id: "i1" });
+    await expect(login(instructor.email, CLAVE)).resolves.toMatchObject(dentro);
   });
 
-  it("caps one account attacked from many addresses", async () => {
+  it("does not let an attack from many addresses lock the owner out", async () => {
     const login = await cargarLogin();
     for (let i = 0; i < 50; i++) await login(instructor.email, "mala", `10.1.0.${i}`);
-    await expect(login(instructor.email, "mala", "10.2.0.1")).rejects.toThrow("DemasiadosIntentos");
+    // Guessing together is bounded for the account as a whole
+    const juntos = Array.from({ length: 12 }, (_, i) => login(instructor.email, "mala", `10.3.0.${i}`));
+    const fin = Promise.allSettled(juntos);
+    await vi.advanceTimersByTimeAsync(3100);
+    expect((await fin).filter((r) => r.status === "rejected")).toHaveLength(7);
+    await expect(trasLaPausa(login(instructor.email, CLAVE, "10.2.0.1"))).resolves.toMatchObject(dentro);
   });
 
-  it("caps one address trying many accounts", async () => {
+  it("slows one address trying many accounts, without blocking the right password", async () => {
     const login = await cargarLogin();
     for (let i = 0; i < 40; i++) await login(`u${i}@sena.edu.co`, "mala");
-    await expect(login("otro@sena.edu.co", "mala")).rejects.toThrow("DemasiadosIntentos");
+    await expect(trasLaPausa(login(instructor.email, CLAVE))).resolves.toMatchObject(dentro);
   }, 60_000);
+
+  it("never slows a browser that already signed in to that account", async () => {
+    const { marcaEquipo } = await import("@/lib/limite-login");
+    const login = await cargarLogin();
+    await fallar(login, 8, instructor.email);
+    const atacante = login(instructor.email, "mala");
+    const cookie = `otra=1; evaltic-equipo=${marcaEquipo(instructor.email)}`;
+    await expect(login(instructor.email, CLAVE, "10.0.0.1", cookie)).resolves.toMatchObject(dentro);
+    // Not a mark for another account, nor a forged one
+    for (const mala of [marcaEquipo("otro@sena.edu.co"), "abc.def"]) {
+      await expect(login(instructor.email, CLAVE, "10.0.0.1", `evaltic-equipo=${mala}`)).rejects.toThrow();
+    }
+    await trasLaPausa(atacante);
+  });
+
+  it("gives a known browser a limited number of guesses too", async () => {
+    const { marcaEquipo } = await import("@/lib/limite-login");
+    const login = await cargarLogin();
+    const cookie = `evaltic-equipo=${marcaEquipo(instructor.email)}`;
+    for (let i = 0; i < 16; i++) await login(instructor.email, "mala", "10.0.0.1", cookie);
+    await expect(trasLaPausa(login(instructor.email, "mala", "10.0.0.1", cookie))).resolves.toBeNull();
+  });
+});
+
+describe("the sign-in marks the browser", () => {
+  const entrar = async (conSesion: boolean) => {
+    vi.resetModules();
+    vi.doMock("next-auth", () => ({
+      default: () => async () =>
+        new Response("{}", {
+          headers: conSesion ? { "set-cookie": "next-auth.session-token=x; Path=/" } : {},
+        }),
+    }));
+    const { POST } = await import("@/app/api/auth/[...nextauth]/route");
+    const res = await POST(
+      new Request("http://test/api/auth/callback/credentials", {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ email: instructor.email, password: "x" }).toString(),
+      }),
+      {},
+    );
+    vi.doUnmock("next-auth");
+    return res.headers.getSetCookie().find((c) => c.startsWith("evaltic-equipo="));
+  };
+
+  it("only after a successful one", async () => {
+    expect(await entrar(false)).toBeUndefined();
+    const cookie = await entrar(true);
+    expect(cookie).toMatch(/HttpOnly/);
+    expect(cookie).not.toContain("sena.edu.co");
+  });
 });
 
 describe("learner request limits", () => {
