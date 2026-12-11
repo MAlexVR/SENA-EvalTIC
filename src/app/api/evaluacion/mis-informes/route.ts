@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import {
   MENSAJE_DEMASIADOS_FALLOS,
-  accesoBloqueado,
-  anotarFallo,
+  reservarAcceso,
   puedeVerInforme,
 } from "@/lib/codigo-acceso";
 import { demasiadoGrande, leerJson } from "@/lib/cuerpo";
@@ -31,7 +30,8 @@ export async function POST(req: NextRequest) {
   const { ficha, cedula, codigo } = parsed.data;
 
   const ip = ipCliente(req.headers);
-  if (accesoBloqueado(ip, cedula)) {
+  const acceso = reservarAcceso(ip, cedula);
+  if (!acceso) {
     return NextResponse.json({ error: MENSAJE_DEMASIADOS_FALLOS }, { status: 429 });
   }
 
@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
         presentadoEn: r.presentadoEn.toISOString(),
       });
     }
-    if (informes.length === 0) anotarFallo(ip, cedula);
+    if (informes.length > 0) acceso.acierto();
 
     return NextResponse.json({ informes });
   } catch (error) {

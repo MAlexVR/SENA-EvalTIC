@@ -4,8 +4,7 @@ import { APP_CONFIG } from "@/lib/config";
 import { demasiadoGrande, leerJson } from "@/lib/cuerpo";
 import {
   MENSAJE_DEMASIADOS_FALLOS,
-  accesoBloqueado,
-  anotarFallo,
+  reservarAcceso,
   puedeVerInforme,
 } from "@/lib/codigo-acceso";
 import { ipCliente } from "@/lib/ip-cliente";
@@ -36,7 +35,8 @@ export async function POST(
   }
 
   const ip = ipCliente(req.headers);
-  if (accesoBloqueado(ip, cedula)) {
+  const acceso = reservarAcceso(ip, cedula);
+  if (!acceso) {
     return NextResponse.json({ error: MENSAJE_DEMASIADOS_FALLOS }, { status: 429 });
   }
 
@@ -74,7 +74,6 @@ export async function POST(
     }));
   // A wrong code answers like a report that does not exist
   if (!resultado || !puedeVerInforme(asignacion, resultado.codigoAcceso, body.codigo)) {
-    anotarFallo(ip, cedula);
     return NextResponse.json({ error: "Resultado no encontrado" }, { status: 404 });
   }
 
@@ -96,6 +95,8 @@ export async function POST(
   const passingScore =
     (resultado.evaluacion.config as any)?.passingScorePercentage ??
     APP_CONFIG.passingScorePercentage;
+
+  acceso.acierto();
 
   const clave = await estadoClave(asignacion, resultado.evaluacion, {
     evaluacionId: resultado.evaluacionId,

@@ -144,10 +144,18 @@ describe("guessing is rate limited", () => {
     expect((await validar({ codigo: CODIGO })).encontrado).toBe(true);
   });
 
-  it("stops one address trying many documents", async () => {
-    for (let i = 0; i < 300; i++) await validar({ cedula: `55${i}`, codigo: "ZZZZZZ" });
-    expect((await validar({ codigo: CODIGO })).status).toBe(429);
-    expect((await validar({ codigo: CODIGO }, "10.0.0.2")).encontrado).toBe(true);
+  it("never refuses the right code because of what others on the address failed", async () => {
+    for (let i = 0; i < 400; i++) await validar({ cedula: `55${i}`, codigo: "ZZZZZZ" });
+    expect((await validar({ codigo: CODIGO })).encontrado).toBe(true);
+    expect((await iniciar({ codigo: CODIGO })).status).toBe(200);
+  });
+
+  it("holds for guesses sent together", async () => {
+    const estados = await Promise.all(
+      Array.from({ length: 40 }, () => validar({ codigo: "ZZZZZZ" })),
+    );
+    expect(db.asignacion.findMany).toHaveBeenCalledTimes(10);
+    expect(estados.filter((e) => e.status === 429)).toHaveLength(30);
   });
 });
 

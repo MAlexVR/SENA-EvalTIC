@@ -617,7 +617,7 @@ La plantilla descargable (`Detalle de ficha → Descargar plantilla aprendices`)
 - **Correo server-side**: el envío de correos al instructor ocurre dentro de `/api/evaluacion/finalizar` — no hay endpoint público de email abusable
 - **Cifrado de secretos**: la API key de Resend y el secret de Cloudinary se cifran con AES-256-GCM; sin `ENCRYPTION_KEY` no se guardan
 - **Código de la sesión**: 6 caracteres sin mayúsculas ni minúsculas distintas; un código errado responde igual que un documento desconocido y no viaja en direcciones ni registros
-- **Límites de intentos**: inicio de sesión de instructor (pasados 8 fallos por cuenta e IP, 50 por cuenta o 40 por IP en 15 minutos, cada intento espera 3 s y va de a uno por IP; un navegador que ya entró no se ve afectado), código de sesión (10 por documento y 300 por IP cada 10 minutos) y solicitudes por IP
+- **Límites de intentos**: inicio de sesión de instructor (pasados 8 fallos por cuenta e IP, 50 por cuenta o 40 por IP en 15 minutos, cada intento espera 3 s y va de a uno por IP; un navegador que ya entró no se ve afectado), código de sesión (10 fallos por documento e IP cada 10 minutos; no hay bloqueo por IP sola) y solicitudes por IP
 - **Sesiones**: borrar un instructor, cambiar su contraseña o quitarle el rol de administrador surte efecto en la siguiente solicitud
 - **Entradas acotadas**: las rutas públicas y la carga de imágenes dejan de leer al superar un tamaño fijo, y de las respuestas solo se guardan campos conocidos
 - **Modo prueba**: requiere token JWT de instructor para finalizar (no puede ser falsificado)

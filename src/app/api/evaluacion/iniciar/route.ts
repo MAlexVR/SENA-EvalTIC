@@ -3,8 +3,7 @@ import { z } from "zod";
 import { demasiadoGrande, leerJson } from "@/lib/cuerpo";
 import {
   MENSAJE_DEMASIADOS_FALLOS,
-  accesoBloqueado,
-  anotarFallo,
+  reservarAcceso,
 } from "@/lib/codigo-acceso";
 import { ipCliente } from "@/lib/ip-cliente";
 import { APP_CONFIG } from "@/lib/config";
@@ -60,12 +59,14 @@ export async function POST(request: Request) {
       } = await import("@/lib/asignaciones-db");
 
       const ip = ipCliente(request.headers);
-      if (accesoBloqueado(ip, cedula)) {
+      const acceso = reservarAcceso(ip, cedula);
+      if (!acceso) {
         return NextResponse.json({ error: MENSAJE_DEMASIADOS_FALLOS }, { status: 429 });
       }
 
       // 1-3. Resolver la asignación (vigencia y roster) entre todas las fichas con ese número
       const resolucion = await resolverParaAprendiz(ficha, cedula, asignacionId, codigo);
+      if (resolucion.tipo !== "no_inscrito") acceso.acierto();
 
       if (resolucion.tipo === "sin_asignacion") {
         return NextResponse.json({ error: MENSAJE_SIN_ASIGNACION }, { status: 404 });
@@ -83,7 +84,6 @@ export async function POST(request: Request) {
         );
       }
       if (resolucion.tipo === "no_inscrito") {
-        anotarFallo(ip, cedula);
         return NextResponse.json(
           { error: MENSAJE_NO_INSCRITO, notInRoster: true },
           { status: 403 },

@@ -29,20 +29,23 @@ export function puedeVerInforme(
   return coincideCodigo(asignacion?.codigoAcceso, dado) || coincideCodigo(usado, dado);
 }
 
-// Failures are counted per learner and, far more loosely, per address: a whole
-// classroom shares one
+// Only per learner and address: a whole classroom shares one address, so a
+// limit on the address would shut out classmates who have the right code.
+// Across learners, guessing is bounded by the request limit of the proxy
 const fallos = new Contador();
 const VENTANA_MS = 10 * 60_000;
-const claves = (ip: string, cedula: string) => [`d:${ip}|${cedula}`, `i:${ip}`];
+const MAXIMO_FALLOS = 10;
 
 export const MENSAJE_DEMASIADOS_FALLOS =
   "Demasiados intentos con datos que no coinciden. Espera 10 minutos o avisa a tu instructor.";
 
-export function accesoBloqueado(ip: string, cedula: string): boolean {
-  const [documento, direccion] = claves(ip, cedula);
-  return fallos.total(documento) >= 10 || fallos.total(direccion) >= 300;
-}
-
-export function anotarFallo(ip: string, cedula: string) {
-  claves(ip, cedula).forEach((c) => fallos.sumar(c, VENTANA_MS));
+/**
+ * Counts the attempt as a failure before anything is checked, so requests sent
+ * together cannot slip past the limit; `acierto` gives it back. Null when over.
+ */
+export function reservarAcceso(ip: string, cedula: string) {
+  const clave = `${ip}|${cedula}`;
+  if (fallos.total(clave) >= MAXIMO_FALLOS) return null;
+  fallos.sumar(clave, VENTANA_MS);
+  return { acierto: () => fallos.restar(clave) };
 }
