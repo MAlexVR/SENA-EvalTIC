@@ -88,6 +88,8 @@ model Ficha {
 model Asignacion {
   id           String     @id @default(cuid())
   activa       Boolean    @default(true)
+  // Access code learners type to get in; null when the instructor turned it off
+  codigoAcceso String?
   fechaInicio  DateTime?
   fechaFin     DateTime?
   ficha        Ficha      @relation(fields: [fichaId], references: [id], onDelete: Cascade)
@@ -164,6 +166,8 @@ model Resultado {
   preguntasPresentadas   Json?
   // [{ evento, registradoEn }] counted for this attempt
   eventosAntiplagio      Json?
+  // Session code in force when it was sent; lets the learner fetch the report later
+  codigoAcceso           String?
   evaluacion             Evaluacion @relation(fields: [evaluacionId], references: [id])
   evaluacionId       String
   ficha              Ficha      @relation(fields: [fichaId], references: [id], onDelete: Cascade)

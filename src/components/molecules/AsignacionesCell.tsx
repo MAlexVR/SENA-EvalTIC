@@ -23,12 +23,14 @@ import {
 } from "@/components/ui/select";
 import { ConfirmDialog } from "@/components/molecules/ConfirmDialog";
 import { CalendarDays, Loader2, PlusCircle, Unlink } from "lucide-react";
+import { CodigoSesion } from "@/components/molecules/CodigoSesion";
 import { cn } from "@/lib/utils";
 import { getEstadoAsignacion, type EstadoAsignacion } from "@/lib/asignaciones";
 import { getEffectiveDates, utcToLocalInput, localInputToISO } from "@/lib/effective-dates";
 
 export interface AsignacionRow {
   activa: boolean;
+  codigoAcceso: string | null;
   fechaInicio: string | null;
   fechaFin: string | null;
   evaluacion: {
@@ -123,7 +125,8 @@ export function AsignacionesCell({ fichaId, fichaNumero, asignaciones, evaluacio
         const estado = ESTADOS[getEstadoAsignacion(a, a.evaluacion, new Date())];
         const { fechaInicio, fechaFin } = getEffectiveDates(a, a.evaluacion);
         return (
-          <div key={a.evaluacion.id} className="flex items-center gap-2">
+          <div key={a.evaluacion.id} className="space-y-1">
+          <div className="flex items-center gap-2">
             <Switch
               checked={a.activa}
               disabled={busy}
@@ -179,6 +182,12 @@ export function AsignacionesCell({ fichaId, fichaNumero, asignaciones, evaluacio
               confirmLabel="Sí, quitar"
               onConfirm={() => enviar(`${base}/${a.evaluacion.id}`, "DELETE")}
             />
+          </div>
+          <CodigoSesion
+            codigo={a.codigoAcceso}
+            disabled={busy}
+            onCambiar={(codigo) => enviar(`${base}/${a.evaluacion.id}`, "PATCH", { codigo })}
+          />
           </div>
         );
       })}

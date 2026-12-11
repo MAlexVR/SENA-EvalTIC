@@ -87,6 +87,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [fichaSeleccionada, setFichaSeleccionada] = useState("");
   const [cedula, setCedula] = useState("");
+  const [codigo, setCodigo] = useState("");
   const [aprendiz, setAprendiz] = useState<AprendizEncontrado | null>(null);
   const [instructorEmail, setInstructorEmail] = useState<string | null>(null);
   const [email, setEmail] = useState("");
@@ -115,6 +116,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
           cedula: cedula.trim(),
           ficha: fichaSeleccionada,
           asignacion: asignacionId,
+          codigo,
         }),
       });
       const data = await res.json();
@@ -158,6 +160,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
           cedula: cedula.trim(),
           ficha: fichaSeleccionada,
           asignacionId: aprendiz.asignacionId,
+          codigo,
         }),
       });
       const data = await res.json();
@@ -220,7 +223,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ cedula: cedula.trim() }),
+          body: JSON.stringify({ cedula: cedula.trim(), codigo }),
         },
       );
       if (!res.ok) return;
@@ -282,7 +285,7 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
             Consulta tu evaluación
           </CardTitle>
           <CardDescription>
-            Selecciona tu ficha y escribe tu número de documento.
+            Selecciona tu ficha, escribe tu documento y el código de la sesión.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -320,6 +323,8 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
               onKeyDown={(e) => e.key === "Enter" && handleLookup()}
             />
           </div>
+
+          <CampoCodigo valor={codigo} onCambiar={setCodigo} onEnter={() => handleLookup()} />
 
           {step === "not_found" && lookupError && (
             <Alert variant="destructive">
@@ -548,6 +553,38 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
   }
 
   return null;
+}
+
+function CampoCodigo({
+  valor,
+  onCambiar,
+  onEnter,
+}: {
+  valor: string;
+  onCambiar: (valor: string) => void;
+  onEnter: () => void;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor="codigo-sesion" className="font-semibold text-sena-blue text-sm">
+        Código de la sesión
+      </Label>
+      <Input
+        id="codigo-sesion"
+        className="font-mono uppercase tracking-widest"
+        maxLength={12}
+        autoComplete="off"
+        autoCapitalize="characters"
+        spellCheck={false}
+        value={valor}
+        onChange={(e) => onCambiar(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && onEnter()}
+      />
+      <p className="text-xs text-sena-gray-dark/70">
+        Te lo dice tu instructor en clase. Si no usa código, déjalo vacío.
+      </p>
+    </div>
+  );
 }
 
 // ── Legacy form (no DB, no fichas from DB) ─────────────────────────────────

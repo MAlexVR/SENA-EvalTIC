@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireInstructor } from "@/lib/auth-utils";
+import { generarCodigo } from "@/lib/codigo-acceso";
 import { fechasSchema, rangoValido, MENSAJE_RANGO_INVALIDO } from "@/lib/asignacion-schema";
 
 type Params = { params: Promise<{ id: string }> };
@@ -52,7 +53,7 @@ export async function POST(req: NextRequest, { params }: Params) {
   }
 
   const asignacion = await prisma.asignacion.create({
-    data: { fichaId, evaluacionId, fechaInicio, fechaFin },
+    data: { fichaId, evaluacionId, fechaInicio, fechaFin, codigoAcceso: generarCodigo() },
   });
   return NextResponse.json(asignacion, { status: 201 });
 }

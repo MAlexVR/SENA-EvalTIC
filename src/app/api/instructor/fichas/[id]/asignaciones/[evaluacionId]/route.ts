@@ -2,11 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireInstructor } from "@/lib/auth-utils";
+import { generarCodigo } from "@/lib/codigo-acceso";
 import { fechasSchema, rangoValido, MENSAJE_RANGO_INVALIDO } from "@/lib/asignacion-schema";
 
 type Params = { params: Promise<{ id: string; evaluacionId: string }> };
 
-const schema = fechasSchema.extend({ activa: z.boolean().optional() });
+const schema = fechasSchema.extend({
+  activa: z.boolean().optional(),
+  // Session code: a new one, or none at all
+  codigo: z.enum(["regenerar", "quitar"]).optional(),
+});
 
 async function getAsignacion({ params }: Params) {
   const session = await requireInstructor();
@@ -26,7 +31,7 @@ async function getAsignacion({ params }: Params) {
 const noEncontrada = () =>
   NextResponse.json({ error: "Asignación no encontrada" }, { status: 404 });
 
-// Activation and date overrides of one assignment
+// Activation, date overrides and session code of one assignment
 export async function PATCH(req: NextRequest, context: Params) {
   const asignacion = await getAsignacion(context);
   if (!asignacion) return noEncontrada();
@@ -35,7 +40,7 @@ export async function PATCH(req: NextRequest, context: Params) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Datos inválidos" }, { status: 400 });
   }
-  const { activa } = parsed.data;
+  const { activa, codigo } = parsed.data;
   // undefined → keep; null/"" → clear the override
   const fecha = (valor: string | null | undefined, actual: Date | null) =>
     valor === undefined ? actual : valor ? new Date(valor) : null;
@@ -47,7 +52,12 @@ export async function PATCH(req: NextRequest, context: Params) {
 
   const updated = await prisma.asignacion.update({
     where: { id: asignacion.id },
-    data: { activa, fechaInicio, fechaFin },
+    data: {
+      activa,
+      fechaInicio,
+      fechaFin,
+      ...(codigo && { codigoAcceso: codigo === "regenerar" ? generarCodigo() : null }),
+    },
   });
   return NextResponse.json(updated);
 }

@@ -6,6 +6,7 @@ import path from "path";
 import sharp from "sharp";
 
 const db = vi.hoisted(() => ({
+  asignacion: { findUnique: vi.fn() },
   evaluacion: { findUnique: vi.fn() },
   sesionEvaluacion: { findUnique: vi.fn(), upsert: vi.fn(), deleteMany: vi.fn(), create: vi.fn() },
   incidenciaAntiplagio: { findMany: vi.fn(), count: vi.fn() },
@@ -82,7 +83,12 @@ const iniciar = async () => {
 const finalizar = async (extra: Record<string, unknown> = {}) => {
   const { POST } = await import("@/app/api/evaluacion/finalizar/route");
   return POST(
-    post({ ...clave, respuestasUsuario: { a: { preguntaId: "a", respuestaIds: ["verdadero"] } }, ...extra }),
+    post({
+      ...clave,
+      intentoIniciadoEn: iniciadoEn.toISOString(),
+      respuestasUsuario: { a: { preguntaId: "a", respuestaIds: ["verdadero"] } },
+      ...extra,
+    }),
   );
 };
 const resolucion = (preguntas: unknown[]) => ({
@@ -354,5 +360,14 @@ describe("the deadline is enforced on submission", () => {
     const res = await finalizar();
     expect(res.status).toBe(200);
     expect(db.resultado.create).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("only the browser that started the attempt can send it", () => {
+  it("refuses answers that do not name the start they belong to", async () => {
+    db.sesionEvaluacion.findUnique.mockResolvedValue(sesion([guardada("a")]));
+    const res = await finalizar({ intentoIniciadoEn: undefined });
+    expect(res.status).toBe(409);
+    expect(db.resultado.create).not.toHaveBeenCalled();
   });
 });

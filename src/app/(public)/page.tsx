@@ -9,6 +9,9 @@ export const dynamic = "force-dynamic";
 const conBaseDeDatos = APP_CONFIG.useDatabaseBackend;
 
 const REGLAS = [
+  ...(conBaseDeDatos
+    ? ["Para entrar necesitas el código de la sesión que te da tu instructor."]
+    : []),
   "El tiempo empieza al iniciar. Al acabarse se envía lo respondido.",
   "No puedes regresar a una pregunta anterior.",
   ...(conBaseDeDatos

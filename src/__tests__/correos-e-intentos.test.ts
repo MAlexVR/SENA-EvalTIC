@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
 const db = vi.hoisted(() => ({
+  asignacion: { findUnique: vi.fn() },
   evaluacion: { findUnique: vi.fn(), findFirst: vi.fn() },
   ficha: { findUnique: vi.fn() },
   instructor: { findUnique: vi.fn() },
@@ -70,6 +71,7 @@ const finalizar = async (extra: Record<string, unknown> = {}) => {
       apellidos: "P",
       email: "aprendiz@example.com",
       respuestasUsuario: { a: { preguntaId: "a", respuestaIds: ["verdadero"] } },
+      intentoIniciadoEn: "2026-01-01T00:00:00.000Z",
       ...extra,
     }),
   );

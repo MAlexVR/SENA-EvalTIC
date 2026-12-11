@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { APP_CONFIG } from "@/lib/config";
+import {
+  MENSAJE_DEMASIADOS_FALLOS,
+  accesoBloqueado,
+  anotarFallo,
+} from "@/lib/codigo-acceso";
+import { ipCliente } from "@/lib/ip-cliente";
 import { demasiadoGrande, leerJson } from "@/lib/cuerpo";
 import { registrarError } from "@/lib/registro";
 
@@ -25,6 +31,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ encontrado: true });
   }
 
+  const ip = ipCliente(req.headers);
+  if (accesoBloqueado(ip, cedula)) {
+    return NextResponse.json(
+      { encontrado: false, error: MENSAJE_DEMASIADOS_FALLOS },
+      { status: 429 },
+    );
+  }
+
   try {
     const { prisma } = await import("@/lib/prisma");
 
@@ -38,7 +52,8 @@ export async function POST(req: NextRequest) {
     } = await import("@/lib/asignaciones-db");
 
     // 1-2. Resolver la asignación (vigencia y roster) entre todas las fichas con ese número
-    const resolucion = await resolverParaAprendiz(fichaNumero, cedula, asignacionId);
+    const resolucion = await resolverParaAprendiz(fichaNumero, cedula, asignacionId, body.codigo);
+    if (resolucion.tipo === "no_inscrito") anotarFallo(ip, cedula);
     const rechazar = (error: string) => NextResponse.json({ encontrado: false, error });
 
     switch (resolucion.tipo) {

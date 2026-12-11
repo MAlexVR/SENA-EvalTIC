@@ -175,10 +175,8 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: MENSAJE_SIN_SESION }, { status: 409 });
       }
 
-      if (
-        sesion && esPrueba !== true && intentoIniciadoEn &&
-        intentoIniciadoEn !== sesion.iniciadoEn.toISOString()
-      ) {
+      // Only the browser that got in with the session code knows when it started
+      if (sesion && esPrueba !== true && intentoIniciadoEn !== sesion.iniciadoEn.toISOString()) {
         return NextResponse.json(
           { error: "Este intento fue reemplazado por uno nuevo, por ejemplo desde otra pestaña. Estas respuestas no se enviaron: continúa en la pestaña más reciente." },
           { status: 409 },

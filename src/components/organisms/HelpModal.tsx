@@ -39,7 +39,7 @@ export function HelpModal({ open, onOpenChange }: HelpModalProps) {
             {
               step: 1,
               title: "Consulta tu evaluación",
-              desc: "Elige tu ficha, escribe tu número de documento y revisa tus datos. Si tienes varias evaluaciones disponibles, elige la que vas a presentar. Cada una define su tiempo y sus intentos, y los ves antes de iniciar.",
+              desc: "Elige tu ficha, escribe tu número de documento y el código de la sesión que te da tu instructor, y revisa tus datos. Si tienes varias evaluaciones disponibles, elige la que vas a presentar. Cada una define su tiempo y sus intentos, y los ves antes de iniciar.",
             },
             {
               step: 2,

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
 const db = vi.hoisted(() => ({
-  asignacion: { findMany: vi.fn() },
+  asignacion: { findMany: vi.fn(), findUnique: vi.fn() },
   evaluacion: { findUnique: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
   resultado: { count: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn() },
   intentoExtra: { findUnique: vi.fn() },
@@ -74,6 +74,7 @@ const finalizar = async (respondidas: string[]) => {
     json("/api/evaluacion/finalizar", {
       cedula: "1234",
       fichaId: "fi",
+      intentoIniciadoEn: "2026-01-01T00:00:00.000Z",
       evaluacionId: "ev-1",
       respuestasUsuario: Object.fromEntries(
         respondidas.map((id) => [id, { preguntaId: id, respuestaIds: ["verdadero"] }]),
@@ -85,7 +86,7 @@ const finalizar = async (respondidas: string[]) => {
 
 const banco = [pregunta("a", "RA1"), pregunta("b", "RA1"), pregunta("c", "RA2"), pregunta("d", "RA2")];
 const sesion = {
-  iniciadoEn: new Date(),
+  iniciadoEn: new Date("2026-01-01T00:00:00.000Z"),
   expiradoEn: new Date("2999-01-01"),
   preguntasPresentadas: banco.map((p) => ({ id: p.id, codigoRA: p.codigoRA })),
 };
@@ -131,7 +132,7 @@ describe("finishing a multi-RA evaluation", () => {
 
   it("asks to restart when the session does not cover the current RA list", async () => {
     db.evaluacion.findUnique.mockResolvedValue(evaluacion(banco));
-    db.sesionEvaluacion.findUnique.mockResolvedValue({ iniciadoEn: new Date(), expiradoEn: new Date("2999-01-01"), preguntasPresentadas: [] });
+    db.sesionEvaluacion.findUnique.mockResolvedValue({ iniciadoEn: new Date("2026-01-01T00:00:00.000Z"), expiradoEn: new Date("2999-01-01"), preguntasPresentadas: [] });
     const { status } = await finalizar(["a"]);
     expect(status).toBe(409);
     expect(db.resultado.create).not.toHaveBeenCalled();
@@ -188,7 +189,7 @@ describe("only presented questions are graded", () => {
   const preparar = () => {
     db.evaluacion.findUnique.mockResolvedValue(evaluacion(["1", "2", "3", "4"].map((id) => pregunta(id)), []));
     db.sesionEvaluacion.findUnique.mockResolvedValue({
-      iniciadoEn: new Date(),
+      iniciadoEn: new Date("2026-01-01T00:00:00.000Z"),
       expiradoEn: new Date("2999-01-01"),
       preguntasPresentadas: [{ id: "1", codigoRA: null }, { id: "2", codigoRA: null }],
     });
@@ -204,7 +205,7 @@ describe("only presented questions are graded", () => {
       ["1", "2", "3", "4"].map((id) => [id, { preguntaId: id, respuestaIds: ["verdadero"] }]),
     );
     return POST(json("/api/evaluacion/finalizar", {
-      cedula: "1234", evaluacionId: "ev-1", fichaId: "fi", respuestasUsuario,
+      cedula: "1234", evaluacionId: "ev-1", fichaId: "fi", respuestasUsuario, intentoIniciadoEn: "2026-01-01T00:00:00.000Z",
     }));
   };
 

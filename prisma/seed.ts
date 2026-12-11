@@ -3,6 +3,7 @@ config({ path: ".env.local" });
 import { PrismaClient } from "../src/generated/prisma/client";
 import { createDatabaseAdapter } from "../src/lib/db-adapter";
 import bcrypt from "bcryptjs";
+import { generarCodigo } from "../src/lib/codigo-acceso";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const preguntasData = require("../src/data/preguntas.json");
@@ -104,7 +105,7 @@ async function main() {
   });
   if (!asignacionExiste) {
     await prisma.asignacion.create({
-      data: { fichaId: ficha.id, evaluacionId: evaluacion.id },
+      data: { fichaId: ficha.id, evaluacionId: evaluacion.id, codigoAcceso: generarCodigo() },
     });
   }
 

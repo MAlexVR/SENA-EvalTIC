@@ -44,6 +44,7 @@ export default async function FichasPage() {
     _count: f._count,
     asignaciones: f.asignaciones.map((a) => ({
       activa: a.activa,
+      codigoAcceso: a.codigoAcceso,
       fechaInicio: a.fechaInicio?.toISOString() ?? null,
       fechaFin: a.fechaFin?.toISOString() ?? null,
       evaluacion: {

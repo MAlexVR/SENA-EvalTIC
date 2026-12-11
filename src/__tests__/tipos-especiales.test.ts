@@ -3,7 +3,8 @@ import { NextRequest } from "next/server";
 import { leerDecimal, textoDecimal, rangoAceptado, espaciosCompletar, textosHotspot } from "@/lib/detalle-respuesta";
 import { calcularCreditoPregunta } from "@/lib/score";
 
-const db = vi.hoisted(() => ({ resultado: { findFirst: vi.fn() } }));
+const db = vi.hoisted(() => ({
+  asignacion: { findUnique: vi.fn() }, resultado: { findFirst: vi.fn() } }));
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 
 describe("decimal answers", () => {

@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
 const db = vi.hoisted(() => ({
+  asignacion: { findUnique: vi.fn() },
   evaluacion: { findUnique: vi.fn() },
   sesionEvaluacion: { findUnique: vi.fn(), deleteMany: vi.fn(), create: vi.fn(), upsert: vi.fn() },
   incidenciaAntiplagio: { findMany: vi.fn(), create: vi.fn() },
@@ -75,7 +76,7 @@ describe("oversized bodies are refused before parsing", () => {
 describe("submitted answers", () => {
   const enviar = async (respuestasUsuario: unknown) => {
     const { POST } = await import("@/app/api/evaluacion/finalizar/route");
-    return POST(pedir(JSON.stringify({ cedula: "1234", evaluacionId: "ev", fichaId: "fi", respuestasUsuario })));
+    return POST(pedir(JSON.stringify({ cedula: "1234", evaluacionId: "ev", fichaId: "fi", respuestasUsuario, intentoIniciadoEn: "2026-01-01T00:00:00.000Z" })));
   };
   beforeEach(() => {
     db.evaluacion.findUnique.mockResolvedValue({
@@ -84,7 +85,7 @@ describe("submitted answers", () => {
       preguntas: [{ id: "a", tipo: "verdadero_falso", enunciado: "a", respuestaCorrecta: ["verdadero"] }],
     });
     db.sesionEvaluacion.findUnique.mockResolvedValue({
-      iniciadoEn: new Date(), expiradoEn: new Date("2999-01-01"),
+      iniciadoEn: new Date("2026-01-01T00:00:00.000Z"), expiradoEn: new Date("2999-01-01"),
       preguntasPresentadas: [{ id: "a", codigoRA: null }],
     });
     db.sesionEvaluacion.deleteMany.mockResolvedValue({ count: 1 });

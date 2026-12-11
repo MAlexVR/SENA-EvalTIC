@@ -4,6 +4,7 @@
  */
 import { prisma } from "@/lib/prisma";
 import { resolverAsignacion, type Resolucion } from "@/lib/asignaciones";
+import { coincideCodigo } from "@/lib/codigo-acceso";
 
 /** Every active assignment for a ficha number, flagged with the learner's enrollment. */
 async function buscarCandidatas(numero: string, cedula: string) {
@@ -36,9 +37,18 @@ export async function resolverParaAprendiz(
   numero: string,
   cedula: string,
   seleccionada?: string | null,
+  codigo?: unknown,
 ): Promise<Resolucion<CandidataDB>> {
   const candidatas = await buscarCandidatas(numero, cedula);
-  return resolverAsignacion(candidatas, new Date(), seleccionada);
+  const abiertas = candidatas.filter(
+    (c) => !c.codigoAcceso || coincideCodigo(c.codigoAcceso, codigo),
+  );
+  // Without the code nothing about the learner or the dates is told: a wrong
+  // code and an unknown document get the same answer
+  if (candidatas.some((c) => c.codigoAcceso) && !abiertas.some((c) => c.inscrito)) {
+    return { tipo: "no_inscrito" };
+  }
+  return resolverAsignacion(abiertas, new Date(), seleccionada);
 }
 
 /** Options shown to the learner when a ficha has several evaluations. */
@@ -52,7 +62,7 @@ export function describirOpciones(opciones: CandidataDB[]) {
 }
 
 export const MENSAJE_NO_INSCRITO =
-  "No estás registrado en esta ficha. Verifica el número de ficha y tu cédula con tu instructor.";
+  "No encontramos tu inscripción. Revisa la ficha, tu documento y el código de la sesión con tu instructor.";
 export const MENSAJE_SIN_ASIGNACION =
   "Ficha no válida o sin evaluación activa. Verifica el número con tu instructor.";
 export const MENSAJE_NO_DISPONIBLE =

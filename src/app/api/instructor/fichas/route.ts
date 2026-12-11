@@ -3,6 +3,7 @@ import { z } from "zod";
 import { fechaOpcional } from "@/lib/fecha-schema";
 import { prisma } from "@/lib/prisma";
 import { requireInstructor } from "@/lib/auth-utils";
+import { generarCodigo } from "@/lib/codigo-acceso";
 
 const crearFichaSchema = z
   .object({
@@ -86,6 +87,7 @@ export async function POST(req: NextRequest) {
         data: {
           fichaId: ficha.id,
           evaluacionId,
+          codigoAcceso: generarCodigo(),
           // fechaInicio/fechaFin: string ISO → Date, vacío/null → null (sin override)
           fechaInicio: fechaInicio ? new Date(fechaInicio) : null,
           fechaFin: fechaFin ? new Date(fechaFin) : null,

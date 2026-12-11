@@ -2,6 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { APP_CONFIG } from "@/lib/config";
 import { demasiadoGrande, leerJson } from "@/lib/cuerpo";
+import {
+  MENSAJE_DEMASIADOS_FALLOS,
+  accesoBloqueado,
+  anotarFallo,
+  puedeVerInforme,
+} from "@/lib/codigo-acceso";
+import { ipCliente } from "@/lib/ip-cliente";
 import { calcularCreditoPregunta } from "@/lib/score";
 import { estadoRevision } from "@/lib/revision";
 import { tieneCopia, type Presentada } from "@/lib/intento";
@@ -10,7 +17,8 @@ import { sanitizarParaCliente } from "@/lib/question-preparation";
 
 /**
  * Public endpoint — lets a student download their own result PDF.
- * Security: the cedula in the body must match the resultado's cedula.
+ * Security: the cedula in the body must match the resultado's cedula, plus the
+ * session code while the instructor keeps it on.
  * POST so the document never travels in the URL, which servers log.
  */
 export async function POST(
@@ -28,9 +36,15 @@ export async function POST(
     return NextResponse.json({ error: "Cédula requerida" }, { status: 400 });
   }
 
+  const ip = ipCliente(req.headers);
+  if (accesoBloqueado(ip, cedula)) {
+    return NextResponse.json({ error: MENSAJE_DEMASIADOS_FALLOS }, { status: 429 });
+  }
+
   const resultado = await prisma.resultado.findFirst({
     where: { id, cedula, esPrueba: false },
     include: {
+      ficha: { select: { numero: true, programa: true } },
       evaluacion: {
         select: {
           preguntas: true,
@@ -45,7 +59,20 @@ export async function POST(
     },
   });
 
-  if (!resultado) {
+  const asignacion =
+    resultado &&
+    (await prisma.asignacion.findUnique({
+      where: {
+        fichaId_evaluacionId: {
+          fichaId: resultado.fichaId,
+          evaluacionId: resultado.evaluacionId,
+        },
+      },
+      select: { codigoAcceso: true },
+    }));
+  // A wrong code answers like a report that does not exist
+  if (!resultado || !puedeVerInforme(asignacion, resultado.codigoAcceso, body.codigo)) {
+    anotarFallo(ip, cedula);
     return NextResponse.json({ error: "Resultado no encontrado" }, { status: 404 });
   }
 

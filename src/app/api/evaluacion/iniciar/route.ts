@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { demasiadoGrande, leerJson } from "@/lib/cuerpo";
+import {
+  MENSAJE_DEMASIADOS_FALLOS,
+  accesoBloqueado,
+  anotarFallo,
+} from "@/lib/codigo-acceso";
+import { ipCliente } from "@/lib/ip-cliente";
 import { APP_CONFIG } from "@/lib/config";
 import { prepareQuestionsForClient, prepararPreguntasPresentadas } from "@/lib/question-preparation";
 import { conInstantanea, preguntasDelIntento, type Presentada } from "@/lib/intento";
@@ -20,6 +26,7 @@ const iniciarSchema = z.object({
   cedula: z.string().min(1, "Cédula requerida").max(20),
   ficha: z.string().max(50).optional(),
   asignacionId: z.string().max(100).nullish(),
+  codigo: z.string().max(20).optional(),
 });
 
 export async function POST(request: Request) {
@@ -30,7 +37,7 @@ export async function POST(request: Request) {
     if (!parsed.success) {
       return NextResponse.json({ error: "Datos inválidos" }, { status: 400 });
     }
-    const { cedula, ficha, asignacionId } = parsed.data;
+    const { cedula, ficha, asignacionId, codigo } = parsed.data;
 
     // ═══ RAMA DB (feature flag) ═══════════════════════════════════════════════
     if (APP_CONFIG.useDatabaseBackend) {
@@ -52,8 +59,13 @@ export async function POST(request: Request) {
         MENSAJE_NO_DISPONIBLE,
       } = await import("@/lib/asignaciones-db");
 
+      const ip = ipCliente(request.headers);
+      if (accesoBloqueado(ip, cedula)) {
+        return NextResponse.json({ error: MENSAJE_DEMASIADOS_FALLOS }, { status: 429 });
+      }
+
       // 1-3. Resolver la asignación (vigencia y roster) entre todas las fichas con ese número
-      const resolucion = await resolverParaAprendiz(ficha, cedula, asignacionId);
+      const resolucion = await resolverParaAprendiz(ficha, cedula, asignacionId, codigo);
 
       if (resolucion.tipo === "sin_asignacion") {
         return NextResponse.json({ error: MENSAJE_SIN_ASIGNACION }, { status: 404 });
@@ -71,6 +83,7 @@ export async function POST(request: Request) {
         );
       }
       if (resolucion.tipo === "no_inscrito") {
+        anotarFallo(ip, cedula);
         return NextResponse.json(
           { error: MENSAJE_NO_INSCRITO, notInRoster: true },
           { status: 403 },
