@@ -54,6 +54,8 @@ export function equipoConocido(email: string, clave: string, cookies: unknown) {
 export interface Intento {
   /** The password was right */
   exito(): void;
+  /** The browser already signed in to this account */
+  conocido?: boolean;
 }
 
 /**
@@ -70,7 +72,7 @@ export function reservarIntento(
   const equipo = clave ? equipoConocido(cuenta, clave, cookies) : null;
   if (equipo && reales.total(`e:${equipo}`) < MAXIMO.equipo) {
     reales.sumar(`e:${equipo}`, VENTANA_MS);
-    return { exito: () => reales.borrar(`e:${equipo}`) };
+    return { conocido: true, exito: () => reales.borrar(`e:${equipo}`) };
   }
 
   // Both are added up: the same email in other capitals finds no account, and

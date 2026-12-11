@@ -1,8 +1,14 @@
+import { crearTurnos } from "@/lib/turnos";
 import { type NextAuthOptions, type Session } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { huella, reservarIntento } from "@/lib/limite-login";
+
+// Checking a password is expensive on purpose: only a few at once, and the
+// browsers that already signed in have their own lane
+const turnosConocidos = crearTurnos(1, 8);
+const turnosDesconocidos = crearTurnos(1, 3);
 
 // Unknown accounts cost the same as a wrong password
 let senuelo: Promise<string> | undefined;
@@ -29,10 +35,17 @@ export const authOptions: NextAuthOptions = {
         // next-auth hands this message to the sign-in form
         if (!intento) throw new Error("DemasiadosIntentos");
 
-        const valid = await bcrypt.compare(
-          credentials.password,
-          instructor?.password ?? (await (senuelo ??= bcrypt.hash("sin-cuenta", 12)))
+        const comprobacion = (intento.conocido ? turnosConocidos : turnosDesconocidos)(async () =>
+          bcrypt.compare(
+            credentials.password,
+            instructor?.password ?? (await (senuelo ??= bcrypt.hash("sin-cuenta", 12)))
+          )
         );
+        if (!comprobacion) {
+          intento.exito(); // not checked: it must not count as a failure
+          throw new Error("IngresoOcupado");
+        }
+        const valid = await comprobacion;
         if (!instructor || !valid) return null;
         intento.exito();
 

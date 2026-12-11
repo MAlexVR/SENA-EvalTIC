@@ -70,7 +70,9 @@ export default function InstructorLoginPage() {
       setError(
         result.error === "DemasiadosIntentos"
           ? "Hay demasiados intentos de ingreso en esta cuenta. Espera 15 minutos o entra desde un equipo donde ya hayas ingresado."
-          : "Correo o contraseña incorrectos. Verifica tus credenciales.",
+          : result.error === "IngresoOcupado"
+            ? "El ingreso está ocupado en este momento. Vuelve a intentarlo en unos segundos."
+            : "Correo o contraseña incorrectos. Verifica tus credenciales.",
       );
     } else if (result?.ok) {
       router.push("/instructor/dashboard");
