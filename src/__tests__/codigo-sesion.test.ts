@@ -182,10 +182,24 @@ describe("the public report asks for it too", () => {
     expect(await sin.json()).toEqual(await inexistente.json());
   });
 
-  it("accepts the current code or the one the learner used", async () => {
+  it("opens with the current code only, not the one the learner used", async () => {
     expect((await pedir("new234", CODIGO)).status).toBe(200);
-    expect((await pedir(CODIGO, CODIGO)).status).toBe(200);
+    expect((await pedir(CODIGO, CODIGO)).status).toBe(404);
     expect((await pedir("ZZZZZZ", CODIGO)).status).toBe(404);
+    expect((await pedir(undefined, CODIGO)).status).toBe(404);
+  });
+
+  it("needs none once the instructor turned it off", async () => {
+    db.asignacion.findUnique.mockResolvedValue({ codigoAcceso: null });
+    expect((await pedir(undefined, CODIGO)).status).toBe(200);
+  });
+
+  it("stays closed without an assignment: there is no current code", async () => {
+    db.asignacion.findUnique.mockResolvedValue(null);
+    for (const guardado of [CODIGO, null]) {
+      expect((await pedir(CODIGO, guardado)).status).toBe(404);
+      expect((await pedir(undefined, guardado)).status).toBe(404);
+    }
   });
 });
 

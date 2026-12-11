@@ -45,7 +45,6 @@ export async function POST(req: NextRequest) {
         id: true,
         fichaId: true,
         evaluacionId: true,
-        codigoAcceso: true,
         intento: true,
         presentadoEn: true,
         evaluacion: { select: { nombre: true } },
@@ -58,7 +57,7 @@ export async function POST(req: NextRequest) {
         where: { fichaId_evaluacionId: { fichaId: r.fichaId, evaluacionId: r.evaluacionId } },
         select: { codigoAcceso: true },
       });
-      if (!puedeVerInforme(asignacion, r.codigoAcceso, codigo)) continue;
+      if (!puedeVerInforme(asignacion, codigo)) continue;
       informes.push({
         id: r.id,
         evaluacion: r.evaluacion.nombre,

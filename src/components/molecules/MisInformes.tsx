@@ -18,7 +18,7 @@ interface Informe {
 const CAMPOS = [
   ["ficha", "Número de ficha"],
   ["cedula", "Número de documento"],
-  ["codigo", "Código de la sesión"],
+  ["codigo", "Código actual de la sesión"],
 ] as const;
 
 /** Fetches a past report, also once the ficha is no longer open. */
@@ -101,7 +101,8 @@ export function MisInformes() {
       )}
       {informes?.length === 0 && (
         <p role="status" className="text-sm text-sena-gray-dark">
-          No encontramos informes con esos datos. Revisa el código con tu instructor.
+          No encontramos informes con esos datos. Pide a tu instructor el código actual de la sesión: los
+          anteriores ya no abren informes.
         </p>
       )}
       {informes?.map((i) => (

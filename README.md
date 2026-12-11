@@ -17,7 +17,7 @@ Sistema interactivo de evaluación técnica en línea para aprendices del **SENA
 | **Sin retroceso**           | Una vez respondida una pregunta y avanzado, no es posible regresar                                                          |
 | **Temporizador**            | Límite configurable en minutos con cuenta regresiva visible                                                                  |
 | **Calificación automática** | Puntaje sobre 100 — nota de corte configurable (65 % por defecto)                                                           |
-| **Informe PDF**             | Generado en el cliente; las respuestas correctas y la retroalimentación solo aparecen cuando la evaluación se cierra        |
+| **Informe PDF**             | Generado en el cliente; las respuestas correctas y la retroalimentación solo aparecen cuando se cierra en todas las fichas|
 | **Notificaciones por correo** | Resultado automático al instructor al finalizar cada evaluación; el sistema no envía correos a los aprendices |
 | **Interfaz Móvil**          | Diseño responsive con modales optimizados para pantallas pequeñas                                                           |
 | **Panel del instructor**    | Dashboard con métricas, gestión completa de evaluaciones, fichas, aprendices, resultados y exportación Excel                |
@@ -344,7 +344,7 @@ Acceso en `/instructor/login`. Incluye enlace **← Volver al inicio** para regr
 
 **Respuestas correctas:** se publican cuando la evaluación se cierra para **todas** las fichas que la tienen asignada (en cada una pasó la fecha de fin, o se desactivó o quitó la asignación; o se desactivó la evaluación) y nadie la está presentando. Una sola ficha abierta, programada o sin fecha de fin las retiene para todas. Antes, el servidor no envía claves, aciertos por pregunta, puntajes por tema ni retroalimentación; si algún resultado de aprendizaje tuvo menos de 3 preguntas, tampoco el puntaje por resultado.
 
-**Volver a descargar el informe:** en el paso 4, si ya hay un intento, aparece **«Descargar mi informe (último intento)»**. Cuando la ficha ya no está abierta, se usa **«Descargar el informe de una evaluación»** en la portada, con ficha, documento y código (el que usó o el vigente). Después del cierre ese informe trae las respuestas.
+**Volver a descargar el informe:** en el paso 4, si ya hay un intento, aparece **«Descargar mi informe (último intento)»**. Cuando la ficha ya no está abierta, se usa **«Descargar el informe de una evaluación»** en la portada, con ficha, documento y el **código vigente** de la asignación (si el instructor lo desactivó, sin código). Los códigos anteriores ya no abren informes: el aprendiz pide el actual a su instructor. Si la evaluación se quitó de la ficha, no hay código vigente y el informe no se descarga hasta volver a asignarla. Después del cierre ese informe trae las respuestas.
 
 ---
 
@@ -616,7 +616,7 @@ La plantilla descargable (`Detalle de ficha → Descargar plantilla aprendices`)
 - **Headers HTTP**: `X-Frame-Options`, `X-Content-Type-Options`, `Strict-Transport-Security`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy` en `next.config.ts` y `Content-Security-Policy` en `src/proxy.ts`
 - **Correo server-side**: el envío de correos al instructor ocurre dentro de `/api/evaluacion/finalizar` — no hay endpoint público de email abusable
 - **Cifrado de secretos**: la API key de Resend y el secret de Cloudinary se cifran con AES-256-GCM; sin `ENCRYPTION_KEY` no se guardan
-- **Código de la sesión**: 6 caracteres sin mayúsculas ni minúsculas distintas; un código errado responde igual que un documento desconocido y no viaja en direcciones ni registros
+- **Código de la sesión**: 6 caracteres sin mayúsculas ni minúsculas distintas; un código errado responde igual que un documento desconocido y no viaja en direcciones ni registros. Los informes anteriores solo abren con el código vigente: cambiarlo anula uno filtrado
 - **Límites de intentos**: inicio de sesión de instructor (pasados 8 fallos por cuenta e IP, 50 por cuenta o 40 por IP en 15 minutos, cada intento espera 3 s y va de a uno por IP; un navegador que ya entró no se ve afectado), código de sesión (10 fallos por documento e IP cada 10 minutos; no hay bloqueo por IP sola) y solicitudes por IP
 - **Salón con IP compartida**: al probar el código de la sesión (inscrito en la ficha), el navegador recibe una marca firmada, `HttpOnly`, válida 8 horas, con 60 solicitudes por minuto propias (los envíos aparte), de modo que un equipo que inunde la IP compartida no lo detiene. Hay una sola bolsa por aprendiz y ficha; agotada, cuenta contra la IP como los demás\n- **Sesiones**: borrar un instructor, cambiar su contraseña o quitarle el rol de administrador surte efecto en la siguiente solicitud
 - **Entradas acotadas**: las rutas públicas y la carga de imágenes dejan de leer al superar un tamaño fijo, y de las respuestas solo se guardan campos conocidos

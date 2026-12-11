@@ -151,7 +151,6 @@ describe("before the closing", () => {
 
   it("stays hidden for a ficha no longer assigned while another has it open", async () => {
     asignada(null, abierta);
-    db.resultado.findFirst.mockResolvedValue({ ...guardado, evaluacion });
     sinSecretos(await finalizar());
   });
 
@@ -245,12 +244,11 @@ describe("finding a report once the evaluation is closed", () => {
     db.asignacion.findUnique.mockResolvedValue({ codigoAcceso: "NEW234" });
   });
 
-  it("lists it for the code used then or the current one", async () => {
-    for (const codigo of ["abc234", "NEW234"]) {
-      expect((await buscar({ codigo })).informes).toEqual([
-        { id: "r", evaluacion: "Eval", intento: 1, presentadoEn: AHORA.toISOString() },
-      ]);
-    }
+  it("lists it for the current code only, not the one used then", async () => {
+    expect((await buscar({ codigo: "new234" })).informes).toEqual([
+      { id: "r", evaluacion: "Eval", intento: 1, presentadoEn: AHORA.toISOString() },
+    ]);
+    expect((await buscar({ codigo: "ABC234" })).informes).toEqual([]);
   });
 
   it("answers a wrong code like an unknown document", async () => {

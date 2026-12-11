@@ -166,7 +166,7 @@ model Resultado {
   preguntasPresentadas   Json?
   // [{ evento, registradoEn }] counted for this attempt
   eventosAntiplagio      Json?
-  // Session code in force when it was sent; lets the learner fetch the report later
+  // Session code in force when it was sent. A record only: reports open with the current one
   codigoAcceso           String?
   evaluacion             Evaluacion @relation(fields: [evaluacionId], references: [id])
   evaluacionId       String

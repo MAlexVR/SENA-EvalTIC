@@ -17,16 +17,16 @@ export function coincideCodigo(esperado: string | null | undefined, dado: unknow
 }
 
 /**
- * A report opens with the assignment's current code or the one in force when it
- * was sent, so regenerating it does not lock a learner out. Turned off: no code.
+ * A report opens only with the assignment's current code, so an old one that
+ * leaked is worthless. Turned off: no code. Unassigned: there is no current
+ * code, so it stays closed until the evaluation is assigned again.
  */
 export function puedeVerInforme(
   asignacion: { codigoAcceso: string | null } | null,
-  usado: string | null | undefined,
   dado: unknown,
 ): boolean {
-  if (asignacion ? !asignacion.codigoAcceso : !usado) return true;
-  return coincideCodigo(asignacion?.codigoAcceso, dado) || coincideCodigo(usado, dado);
+  if (!asignacion) return false;
+  return !asignacion.codigoAcceso || coincideCodigo(asignacion.codigoAcceso, dado);
 }
 
 // Only per learner and address: a whole classroom shares one address, so a

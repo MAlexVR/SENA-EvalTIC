@@ -324,11 +324,13 @@ describe("re-downloading the report", () => {
     });
     return res.json();
   };
+  // Assigned with the code turned off: the report asks for none
+  beforeEach(() => db.asignacion.findUnique.mockResolvedValue({ codigoAcceso: null }));
 
   it("grades with the questions stored on the result, not the edited bank", async () => {
     db.resultado.findFirst.mockResolvedValue(fila({ preguntasPresentadas: [guardada("a")] }));
     const data = await pedir();
-    // Unassigned, so closed: the key is the stored one, not the edited bank's
+    // No ficha has it open, so closed: the key is the stored one, not the edited bank's
     expect(data.preguntas[0].respuestaCorrecta).toEqual(["verdadero"]);
     expect(data.resultado.detalleDelBancoActual).toBe(false);
   });

@@ -201,6 +201,8 @@ describe("PDF data endpoints", () => {
     aprendizajes: [{ codigo: "RA1", nombre: "Primero" }],
   };
   const params = { params: Promise.resolve({ id: "r1" }) };
+  // Assigned with the code turned off: the report asks for none
+  beforeEach(() => db.asignacion.findUnique.mockResolvedValue({ codigoAcceso: null }));
 
   it("return the real competencia and RA of a single-RA evaluation", async () => {
     db.resultado.findFirst.mockResolvedValue(guardado);

@@ -16,7 +16,7 @@ import { datosCurriculares } from "@/lib/resultados-aprendizaje";
 /**
  * Public endpoint — lets a student download their own result PDF.
  * Security: the cedula in the body must match the resultado's cedula, plus the
- * session code while the instructor keeps it on.
+ * assignment's current session code while the instructor keeps it on.
  * POST so the document never travels in the URL, which servers log.
  */
 export async function POST(
@@ -73,7 +73,7 @@ export async function POST(
       select: { codigoAcceso: true },
     }));
   // A wrong code answers like a report that does not exist
-  if (!resultado || !puedeVerInforme(asignacion, resultado.codigoAcceso, body.codigo)) {
+  if (!resultado || !puedeVerInforme(asignacion, body.codigo)) {
     return NextResponse.json({ error: "Resultado no encontrado" }, { status: 404 });
   }
 
