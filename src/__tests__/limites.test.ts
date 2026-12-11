@@ -210,6 +210,20 @@ describe("learner request limits", () => {
     expect(await pedir("/api/evaluacion/finalizar")).not.toBe(429);
   });
 
+  it("gives no new budget for a forged X-Forwarded-For", async () => {
+    vi.stubEnv("RATE_LIMIT_PER_MINUTE", "5");
+    for (let i = 0; i < 5; i++) await pedir("/api/evaluacion/iniciar");
+    expect(await pedir("/api/evaluacion/iniciar", { "x-forwarded-for": "203.0.113.9" })).toBe(429);
+  });
+
+  it.each(["TRUSTED_PROXY_HOPS", "CLIENT_IP_HEADER"])("counts per address once %s declares a proxy", async (variable) => {
+    vi.stubEnv("RATE_LIMIT_PER_MINUTE", "5");
+    vi.stubEnv(variable, variable === "CLIENT_IP_HEADER" ? "x-forwarded-for" : "1");
+    for (let i = 0; i < 5; i++) await pedir("/api/evaluacion/iniciar");
+    expect(await pedir("/api/evaluacion/iniciar")).toBe(429);
+    expect(await pedir("/api/evaluacion/iniciar", { "x-forwarded-for": "203.0.113.9" })).not.toBe(429);
+  });
+
   it("runs on API requests that claim to be prefetches", async () => {
     const { config } = await import("@/proxy");
     for (const headers of [{ purpose: "prefetch" }, { "next-router-prefetch": "1" }]) {

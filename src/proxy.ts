@@ -7,8 +7,9 @@ import { ipCliente } from "@/lib/ip-cliente";
 import { COOKIE_AULA, idDeMarca } from "@/lib/marca-salon";
 
 // ── Rate limit (en memoria, una sola réplica) ─────────────────────────────
-// Our front end does not pass the client address on, so this is in practice one
-// budget for everybody. Three classrooms of 40 acting within the same minute
+// Our front end does not pass the client address on, so this is one budget for
+// everybody: X-Forwarded-For is whatever the client wrote, and rotating it would
+// open new budgets. Declaring a proxy (see ipCliente) counts per address. Three classrooms of 40 acting within the same minute
 // need about 1800 requests. It is also what bounds guessing the session code.
 // Submissions are counted apart so nothing else can block them.
 const MAXIMO_POR_MINUTO = 3000;
@@ -27,7 +28,9 @@ function excedeLimite(request: NextRequest): boolean {
   const marca = idDeMarca(request.cookies.get(COOKIE_AULA)?.value);
   // Past its own bucket it counts with everyone else on the address
   if (marca && conMarca.sumar(`${grupo}:${marca}`, 60_000) <= MAXIMO_POR_MARCA) return false;
-  return peticiones.sumar(`${grupo}:${ipCliente(request.headers)}`, 60_000) > maximo;
+  const conProxy = process.env.TRUSTED_PROXY_HOPS || process.env.CLIENT_IP_HEADER;
+  const origen = conProxy ? ipCliente(request.headers) : "todos";
+  return peticiones.sumar(`${grupo}:${origen}`, 60_000) > maximo;
 }
 
 // ── Generación de nonce (Web Crypto — compatible con Edge runtime) ──────────
