@@ -7,8 +7,11 @@ import { ipCliente } from "@/lib/ip-cliente";
 import { COOKIE_AULA, idDeMarca } from "@/lib/marca-salon";
 
 // ── Rate limit (en memoria, una sola réplica) ─────────────────────────────
-// A whole classroom may share one address: 40 learners sending heartbeats stay
-// far below this. Submissions are counted apart so nothing else can block them.
+// Our front end does not pass the client address on, so this is in practice one
+// budget for everybody. Three classrooms of 40 acting within the same minute
+// need about 1800 requests. It is also what bounds guessing the session code.
+// Submissions are counted apart so nothing else can block them.
+const MAXIMO_POR_MINUTO = 3000;
 const peticiones = new Contador();
 // A browser that proved the session code spends its own bucket first, so one
 // machine flooding the shared address does not stop it. Kept apart from the
@@ -17,7 +20,7 @@ const conMarca = new Contador();
 const MAXIMO_POR_MARCA = 60;
 
 function excedeLimite(request: NextRequest): boolean {
-  const maximo = Number(process.env.RATE_LIMIT_PER_MINUTE) || 600;
+  const maximo = Number(process.env.RATE_LIMIT_PER_MINUTE) || MAXIMO_POR_MINUTO;
   const grupo = request.nextUrl.pathname.startsWith("/api/evaluacion/finalizar")
     ? "envio"
     : "general";

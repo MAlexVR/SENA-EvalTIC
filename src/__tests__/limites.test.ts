@@ -195,6 +195,14 @@ describe("learner request limits", () => {
     expect(estados.filter((e) => e === 429)).toEqual([]);
   });
 
+  it("allows 3000 requests a minute from one address unless told otherwise", async () => {
+    vi.stubEnv("RATE_LIMIT_PER_MINUTE", "");
+    const estados = [];
+    for (let i = 0; i < 3000; i++) estados.push(await pedir("/api/evaluacion/iniciar"));
+    expect(estados.filter((e) => e === 429)).toEqual([]);
+    expect(await pedir("/api/evaluacion/iniciar")).toBe(429);
+  });
+
   it("limits a flood, ignoring forged earlier hops, without blocking submissions", async () => {
     vi.stubEnv("RATE_LIMIT_PER_MINUTE", "5");
     for (let i = 0; i < 5; i++) await pedir("/api/evaluacion/iniciar");
