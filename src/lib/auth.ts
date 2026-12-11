@@ -42,7 +42,7 @@ export const authOptions: NextAuthOptions = {
           )
         );
         if (!comprobacion) {
-          intento.exito(); // not checked: it must not count as a failure
+          intento.devolver(); // not checked: it must not count as a failure
           throw new Error("IngresoOcupado");
         }
         const valid = await comprobacion;

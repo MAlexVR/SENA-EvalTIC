@@ -98,7 +98,10 @@ describe("instructor login throttling", () => {
   it("holds the limit for requests sent together", async () => {
     const login = await cargarLogin();
     const fin = await Promise.allSettled(Array.from({ length: 60 }, () => login(instructor.email, "mala")));
-    expect(fin.filter((r) => r.status === "rejected")).toHaveLength(10);
+    // One running and three waiting; the rest are turned away without being checked
+    expect(fin.filter((r) => r.status === "fulfilled")).toHaveLength(4);
+    // Those do not count as failures
+    await expect(login(instructor.email, CLAVE)).resolves.toMatchObject(dentro);
   }, 60_000);
 
   it("answers the same for an account that does not exist", async () => {

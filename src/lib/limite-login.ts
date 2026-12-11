@@ -54,6 +54,8 @@ export function equipoConocido(email: string, clave: string, cookies: unknown) {
 export interface Intento {
   /** The password was right */
   exito(): void;
+  /** The password was never checked: only this attempt is given back */
+  devolver(): void;
   /** The browser already signed in to this account */
   conocido?: boolean;
 }
@@ -72,7 +74,11 @@ export function reservarIntento(
   const equipo = clave ? equipoConocido(cuenta, clave, cookies) : null;
   if (equipo && reales.total(`e:${equipo}`) < MAXIMO.equipo) {
     reales.sumar(`e:${equipo}`, VENTANA_MS);
-    return { conocido: true, exito: () => reales.borrar(`e:${equipo}`) };
+    return {
+      conocido: true,
+      exito: () => reales.borrar(`e:${equipo}`),
+      devolver: () => reales.restar(`e:${equipo}`),
+    };
   }
 
   // Both are added up: the same email in other capitals finds no account, and
@@ -82,5 +88,6 @@ export function reservarIntento(
   // Only an existing account has a fingerprint
   const intentos = clave ? reales : inventadas;
   intentos.sumar(deCuenta, VENTANA_MS);
-  return { exito: () => intentos.restar(deCuenta) };
+  const devolver = () => intentos.restar(deCuenta);
+  return { exito: devolver, devolver };
 }
