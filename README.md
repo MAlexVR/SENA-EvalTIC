@@ -1,6 +1,6 @@
 # SENA EvalTIC
 
-![SENA](https://img.shields.io/badge/SENA-CEET-39A900?style=flat-square) ![Version](https://img.shields.io/badge/version-2.3.0-blue?style=flat-square) ![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js) ![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat-square&logo=typescript) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38BDF8?style=flat-square&logo=tailwindcss) ![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma) ![PostgreSQL](https://img.shields.io/badge/Neon-Postgres-4169E1?style=flat-square&logo=postgresql) ![NextAuth](https://img.shields.io/badge/NextAuth-v4-FFCF00?style=flat-square&logo=next.js)
+![SENA](https://img.shields.io/badge/SENA-CEET-39A900?style=flat-square) ![Version](https://img.shields.io/badge/version-2.3.1-blue?style=flat-square) ![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js) ![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat-square&logo=typescript) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38BDF8?style=flat-square&logo=tailwindcss) ![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma) ![PostgreSQL](https://img.shields.io/badge/Neon-Postgres-4169E1?style=flat-square&logo=postgresql) ![NextAuth](https://img.shields.io/badge/NextAuth-v4-FFCF00?style=flat-square&logo=next.js)
 
 Sistema interactivo de evaluación técnica en línea para aprendices del **SENA - Centro de Electricidad, Electrónica y Telecomunicaciones (CEET)**. Permite a los instructores aplicar evaluaciones dinámicas con selección aleatoria de preguntas, control de intentos múltiples, temporizador, generación de informes PDF, notificación por correo electrónico al instructor y un **panel de administración completo** para gestionar evaluaciones, fichas de aprendices, resultados e importación masiva desde SOFIA Plus.
 
@@ -221,9 +221,9 @@ ENCRYPTION_KEY=<64-hex-chars>
 
 | Variable | Por defecto | Para qué |
 |---|---|---|
-| `TRUSTED_PROXY_HOPS` | `1` | Proxies delante de la app que agregan su entrada a `X-Forwarded-For`. Se usa la que escribió el primero de ellos, contando desde la derecha. |
-| `CLIENT_IP_HEADER` | `x-forwarded-for` | Cabecera con la IP del cliente, por ejemplo `cf-connecting-ip` detrás de Cloudflare. |
-| `RATE_LIMIT_PER_MINUTE` | `600` | Solicitudes por IP y minuto a `/api/evaluacion/*`. Un salón completo puede compartir una IP. El navegador que ya probó el código de la sesión tiene además 60 propias. |
+| `TRUSTED_PROXY_HOPS` | sin definir | Declara cuántos proxies delante de la app agregan su entrada a `X-Forwarded-For`; se usa la que escribió el primero de ellos, contando desde la derecha. Sin esta variable ni `CLIENT_IP_HEADER`, la cabecera se ignora y el límite es un solo cupo para todos. |
+| `CLIENT_IP_HEADER` | sin definir | Declara la cabecera con la IP del cliente, por ejemplo `cf-connecting-ip` detrás de Cloudflare. Defina estas variables solo si el servidor frontal escribe o sobrescribe la cabecera. |
+| `RATE_LIMIT_PER_MINUTE` | `3000` | Solicitudes por minuto a `/api/evaluacion/*`, en total (o por IP si declaró un proxy); los envíos se cuentan aparte. El navegador que ya probó el código de la sesión tiene además 60 propias. |
 
 #### Imágenes en el servidor (opcional): `UPLOAD_DIR`
 
@@ -617,16 +617,21 @@ La plantilla descargable (`Detalle de ficha → Descargar plantilla aprendices`)
 - **Correo server-side**: el envío de correos al instructor ocurre dentro de `/api/evaluacion/finalizar` — no hay endpoint público de email abusable
 - **Cifrado de secretos**: la API key de Resend y el secret de Cloudinary se cifran con AES-256-GCM; sin `ENCRYPTION_KEY` no se guardan
 - **Código de la sesión**: 6 caracteres sin mayúsculas ni minúsculas distintas; un código errado responde igual que un documento desconocido y no viaja en direcciones ni registros. Los informes anteriores solo abren con el código vigente: cambiarlo anula uno filtrado
-- **Límites de intentos**: inicio de sesión de instructor (pasados 8 fallos por cuenta e IP, 50 por cuenta o 40 por IP en 15 minutos, cada intento espera 3 s y va de a uno por IP; un navegador que ya entró no se ve afectado), código de sesión (10 fallos por documento e IP cada 10 minutos; no hay bloqueo por IP sola) y solicitudes por IP
-- **Salón con IP compartida**: al probar el código de la sesión (inscrito en la ficha), el navegador recibe una marca firmada, `HttpOnly`, válida 8 horas, con 60 solicitudes por minuto propias (los envíos aparte), de modo que un equipo que inunde la IP compartida no lo detiene. Hay una sola bolsa por aprendiz y ficha; agotada, cuenta contra la IP como los demás\n- **Sesiones**: borrar un instructor, cambiar su contraseña o quitarle el rol de administrador surte efecto en la siguiente solicitud
+- **Límites de intentos**: el inicio de sesión de instructor se limita solo por cuenta (50 intentos fallidos cada 15 minutos para navegadores sin marca). Un navegador que ya ingresó a la cuenta tiene 8 propios, que nadie más puede gastar. No hay límite por IP ni bloqueo del aprendiz por códigos errados: todos pueden compartir una dirección y cualquiera que conociera un documento podría dejar fuera a su dueño
+- **Fuerza bruta contra el código**: la única barrera es el límite de solicitudes. El código tiene 31^6 ≈ 887 millones de combinaciones; a 3000 por minuto, y probando además con el documento de un inscrito, la probabilidad de acertar es 0,02 % en una hora, 0,16 % en una jornada de 8 horas y 15 % en 30 días seguidos (50 % en unos 103 días). Cada marca de navegador que tenga el atacante suma 60 por minuto, y cada asignación adicional de la ficha multiplica la probabilidad. Genere un código nuevo en cada sesión
+- **Salón con IP compartida**: al probar el código de la sesión (inscrito en la ficha), el navegador recibe una marca firmada, `HttpOnly`, válida 8 horas, con 60 solicitudes por minuto propias (los envíos aparte), de modo que un equipo que inunde la IP compartida no lo detiene. Hay una sola bolsa por aprendiz y ficha; agotada, cuenta contra la IP como los demás
+- **Sesiones**: borrar un instructor, cambiar su contraseña o quitarle el rol de administrador surte efecto en la siguiente solicitud
 - **Entradas acotadas**: las rutas públicas y la carga de imágenes dejan de leer al superar un tamaño fijo, y de las respuestas solo se guardan campos conocidos
 - **Modo prueba**: requiere token JWT de instructor para finalizar (no puede ser falsificado)
 - **Límites de upload**: JSON ≤ 5 MB, Excel ≤ 10 MB; validación de extensión y tipo MIME
 
 ### Lo que depende de la infraestructura y sus límites
 
-- El proxy HTTPS debe ser la única entrada a la app, sobrescribir o agregar `X-Forwarded-For` y limitar el tamaño de las solicitudes. Con otra cadena de proxies ajuste `TRUSTED_PROXY_HOPS` o `CLIENT_IP_HEADER`.
-- Contra una inundación, quien aún no ha probado el código desde su navegador (o usa una asignación sin código) sigue dependiendo del límite de la IP. Quien tenga el código y documentos de compañeros puede gastar las bolsas de ellos, que vuelven entonces al límite de la IP. La saturación de la red o del servidor no se resuelve en la aplicación: requiere el proxy, el firewall o ubicar el equipo. La marca es `Secure` en producción: sin HTTPS no se guarda.\n- Los contadores de intentos viven en memoria: valen para una sola réplica y se reinician con la app.
+- El proxy HTTPS debe ser la única entrada a la app y limitar el tamaño de las solicitudes. Si entrega la IP del cliente, declárelo con `TRUSTED_PROXY_HOPS` o `CLIENT_IP_HEADER`.
+- Contra una inundación, quien aún no ha probado el código desde su navegador (o usa una asignación sin código) depende del cupo compartido: unas 50 solicitudes por segundo lo agotan y responden 429 a todos ellos. Quien tenga el código y documentos de compañeros puede gastar las bolsas de ellos, que vuelven entonces al cupo compartido. La saturación de la red o del servidor no se resuelve en la aplicación: requiere el proxy, el firewall o ubicar el equipo. La marca es `Secure` en producción: sin HTTPS no se guarda.
+- Con un proxy declarado, el límite se agrupa por la dirección que este reporta: si deja pasar la cabecera escrita por el cliente, un atacante puede cambiarla en cada solicitud y evadir el límite. Quite esas variables si no está seguro.
+- Quien conozca el correo de un instructor puede bloquear por 15 minutos el ingreso desde navegadores sin marca. El inicio de sesión no tiene un límite global: la protección contra una avalancha de correos distintos corresponde al servidor frontal.
+- Los contadores de intentos viven en memoria: valen para una sola réplica y se reinician con la app.
 - El aprendiz se identifica con documento y código compartido en clase: quien esté en la sesión y conozca el documento de otro puede suplantarlo.
 - La publicación de respuestas espera a todas las fichas asignadas en ese momento. Una ficha asignada después, o las mismas preguntas copiadas a otra evaluación, no se pueden proteger: quien ya vio las respuestas puede compartirlas.
 

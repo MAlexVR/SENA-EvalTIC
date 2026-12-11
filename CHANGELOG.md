@@ -5,6 +5,18 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el v
 
 ---
 
+## [2.3.1] - 2026-12-11
+
+> Sin migraciones. Corrige los límites para instalaciones donde todos los usuarios llegan con una misma dirección.
+
+### Seguridad (cambia el comportamiento)
+- El inicio de sesión de instructor se limita **solo por cuenta** (50 intentos cada 15 minutos para navegadores sin marca). Se quitan los límites por IP y por cuenta e IP, que dejaban fuera a todos por los fallos de otros. El navegador que ya ingresó conserva su propio límite.
+- Se quita el bloqueo del aprendiz tras 10 códigos errados: con una dirección compartida, cualquiera que conociera su documento podía dejarlo fuera.
+- El límite por defecto de `/api/evaluacion/*` pasa de 600 a **3000 solicitudes por minuto** (`RATE_LIMIT_PER_MINUTE`). Es ahora la única barrera contra adivinar el código de la sesión: conviene generar uno nuevo en cada sesión.
+- El límite **ya no se separa por `X-Forwarded-For`**, que un cliente puede inventar para abrir cupos nuevos: es un solo cupo para todos. Quien tenga un proxy que sí entrega la IP debe declararlo con `TRUSTED_PROXY_HOPS=1` o `CLIENT_IP_HEADER`.
+
+---
+
 ## [2.3.0] - 2026-12-11
 
 > Requiere `npx prisma migrate deploy` (`20261211000000_codigo_sesion`). **Cada asignación existente recibe un código de sesión**: los instructores deben anunciarlo antes de la siguiente evaluación (Fichas). Quienes tengan la sesión de instructor abierta deben volver a entrar.
