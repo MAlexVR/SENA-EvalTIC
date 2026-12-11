@@ -151,6 +151,51 @@ describe("after the closing", () => {
   );
 });
 
+describe("per-RA detail while open", () => {
+  const conRA = (porRA: number) => {
+    const banco = ["R", "S"].flatMap((codigoRA) =>
+      Array.from({ length: porRA }, (_, i) => ({
+        id: `${codigoRA}${i}`, codigoRA, tipo: "verdadero_falso", texto: "t", respuestaCorrecta: ["verdadero"],
+      })),
+    );
+    const presentadas = banco.map((p) => ({ id: p.id, codigoRA: p.codigoRA, pregunta: p }));
+    const multi = { ...evaluacion, preguntas: banco, resultadosAprendizaje: [{ codigo: "S", nombre: "otro" }] };
+    const dadas = Object.fromEntries(banco.map((p) => [p.id, { preguntaId: p.id, respuestaIds: ["verdadero"] }]));
+    db.evaluacion.findUnique.mockResolvedValue(multi);
+    db.sesionEvaluacion.findUnique.mockResolvedValue({ iniciadoEn: INICIO, expiradoEn: hora(1), preguntasPresentadas: presentadas });
+    db.resultado.findFirst.mockResolvedValue({
+      ...guardado, evaluacion: multi, respuestas: dadas, preguntasPresentadas: presentadas,
+      resultadosRA: ["R", "S"].map((codigo) => ({ codigo, nombre: codigo, puntaje: 100, aprobado: true })),
+    });
+    return dadas;
+  };
+  const enviar = async (porRA: number) => {
+    const dadas = conRA(porRA);
+    const { POST } = await import("@/app/api/evaluacion/finalizar/route");
+    const res = await POST(post({
+      cedula: "1234", evaluacionId: "ev", fichaId: "fi", respuestasUsuario: dadas, intentoIniciadoEn: INICIO.toISOString(),
+    }));
+    return res.json();
+  };
+
+  it.each([
+    ["finishing", async () => enviar(2)],
+    ["downloading again", async () => (conRA(2), descargar())],
+  ])("is held back when an RA has too few questions: %s", async (_, pedir) => {
+    const { resultado } = await pedir();
+    expect(resultado.resultadosRA).toBeUndefined();
+    expect(resultado.puntajePorRA).toBeUndefined();
+    expect(resultado.claveOculta.sinDetalleRA).toBe(true);
+    expect(resultado.aprobado).toBeDefined();
+  });
+
+  it("is shown with enough questions in each", async () => {
+    const { resultado } = await enviar(3);
+    expect(resultado.resultadosRA).toHaveLength(2);
+    expect(resultado.claveOculta.sinDetalleRA).toBeUndefined();
+  });
+});
+
 describe("finding a report once the evaluation is closed", () => {
   const buscar = async (body: Record<string, string>) => {
     const { POST } = await import("@/app/api/evaluacion/mis-informes/route");

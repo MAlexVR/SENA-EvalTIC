@@ -11,12 +11,12 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el v
 
 ### Aprendices (cambia el comportamiento)
 - Para consultar, iniciar y descargar el informe se pide el **código de la sesión** de la asignación. Se genera solo; el instructor lo copia, lo cambia o lo desactiva. Un código errado responde igual que un documento desconocido.
-- Las **respuestas correctas** y la retroalimentación solo se publican cuando la evaluación se cierra para la ficha. Antes se muestran la nota, los puntajes por resultado de aprendizaje y las respuestas propias.
+- Las **respuestas correctas** y la retroalimentación solo se publican cuando la evaluación se cierra para la ficha. Antes se muestran la nota, las respuestas propias y los puntajes por resultado de aprendizaje, salvo que alguno haya tenido menos de 3 preguntas.
 - La portada permite descargar de nuevo el informe de una evaluación ya cerrada.
 
 ### Seguridad
-- No se aceptan respuestas después de vencido el intento (se conserva el margen de 30 segundos), ni sin identificar el inicio al que pertenecen.
-- Límite de intentos en el inicio de sesión de instructor; el límite de las rutas del aprendiz ya no se evita con cabeceras de precarga ni con IP inventadas, y no bloquea a un salón que comparte IP (`TRUSTED_PROXY_HOPS`, `CLIENT_IP_HEADER`, `RATE_LIMIT_PER_MINUTE`).
+- No se aceptan respuestas después de vencido el intento (se conserva el margen de 30 segundos), ni sin identificar el inicio al que pertenecen; lo mismo para los reportes de incidencias. El envío espera 10 segundos y se repite solo una vez, dentro del margen.
+- Pasado el límite de intentos del inicio de sesión de instructor, cada intento espera y va de a uno, sin bloquear la contraseña correcta. El límite de las rutas del aprendiz ya no se evita con cabeceras de precarga ni con IP inventadas, y no bloquea a un salón que comparte IP (`TRUSTED_PROXY_HOPS`, `CLIENT_IP_HEADER`, `RATE_LIMIT_PER_MINUTE`).
 - La sesión del instructor se comprueba contra la cuenta en cada solicitud.
 - Tamaño máximo de las solicitudes públicas y de la carga de imágenes; de las respuestas solo se guardan campos conocidos de las preguntas del intento.
 - Las celdas CSV que empiezan con salto de línea o signos de ancho completo también se neutralizan.

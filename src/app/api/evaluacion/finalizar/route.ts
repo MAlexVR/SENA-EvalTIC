@@ -14,7 +14,7 @@ import {
 import { preguntasDelIntento, tieneCopia, type Presentada } from "@/lib/intento";
 import { calcularPuntaje } from "@/lib/score";
 import { enviarCorreoResultado } from "@/lib/email";
-import { conClave, estadoClave, sinClave } from "@/lib/clave";
+import { conClave, detalleRaRevela, estadoClave, sinClave } from "@/lib/clave";
 import {
   listaRA,
   raSinCobertura,
@@ -71,11 +71,21 @@ function revisionDe(
   resultado: ReturnType<typeof calcularPuntaje>,
   preguntas: any[],
   clave: { disponible: boolean; desde: string | null },
+  presentadas: Presentada[] = [],
 ) {
   if (clave.disponible) return { resultado, preguntasCompletas: preguntas.map(conClave) };
+  const sinDetalleRA = detalleRaRevela(
+    (resultado as { resultadosRA?: { codigo: string }[] }).resultadosRA,
+    presentadas,
+  );
   return {
-    // Per-topic scores would tell which single question was right
-    resultado: { ...resultado, puntajePorTema: undefined, claveOculta: { desde: clave.desde } },
+    // Per-topic and thin per-RA scores would tell which question was right
+    resultado: {
+      ...resultado,
+      puntajePorTema: undefined,
+      ...(sinDetalleRA && { resultadosRA: undefined, puntajePorRA: undefined }),
+      claveOculta: { desde: clave.desde, ...(sinDetalleRA && { sinDetalleRA }) },
+    },
     preguntasCompletas: preguntas.map(sinClave),
   };
 }
@@ -446,7 +456,7 @@ export async function POST(request: NextRequest) {
       });
 
       return NextResponse.json({
-        ...revisionDe(resultado, preguntasEvaluadas, clave),
+        ...revisionDe(resultado, preguntasEvaluadas, clave, presentadas),
         paraRevision,
         incidenciasAntiplagio: incidenciasServidor,
       });

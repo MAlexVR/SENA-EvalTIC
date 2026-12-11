@@ -42,6 +42,20 @@ export async function estadoClave(
   return { disponible: !presentando, desde: null };
 }
 
+/** An RA score over one or two questions tells whether each was right. */
+const MINIMO_PREGUNTAS_POR_RA = 3;
+
+export function detalleRaRevela(
+  resultadosRA: { codigo: string }[] | null | undefined,
+  presentadas: { codigoRA?: string | null }[] | null | undefined,
+): boolean {
+  return !!resultadosRA?.some(
+    (ra) =>
+      (presentadas ?? []).filter((p) => p.codigoRA === ra.codigo).length <
+      MINIMO_PREGUNTAS_POR_RA,
+  );
+}
+
 /** The question as the exam screen showed it. */
 export const sinClave = (q: Pregunta) => sanitizarParaCliente(q, q.tipo);
 

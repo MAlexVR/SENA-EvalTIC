@@ -20,7 +20,7 @@ export interface EvaluacionResultado {
   revision?: EstadoRevision | null;
   // Present while the evaluation is open: no answers or verdicts per question.
   // `desde` is when it closes, if it has an end date
-  claveOculta?: { desde: string | null };
+  claveOculta?: { desde: string | null; sinDetalleRA?: boolean };
   // A stored report rebuilt without the questions the learner saw
   detalleDelBancoActual?: boolean;
 }

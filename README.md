@@ -342,7 +342,7 @@ Acceso en `/instructor/login`. Incluye enlace **← Volver al inicio** para regr
    Con varios resultados de aprendizaje, la selección incluye preguntas de todos; si el banco o la distribución no alcanzan, la evaluación no inicia y se informa el RA faltante. Las preguntas presentadas y no respondidas cuentan como 0 en su RA, se aprueba con mínimo 60 % en cada uno (el porcentaje mínimo global no aplica) y los puntajes por RA aparecen en resultados y en el PDF.
 7. Ve su nota, sus respuestas y los puntajes por RA, con PDF descargable (se abre con su número de documento), tarjeta de **integridad de sesión** (incidencias antiplagio); el instructor recibe el resultado por correo (al aprendiz no se le envía ningún correo)
 
-**Respuestas correctas:** se publican cuando la evaluación se cierra para la ficha (pasó la fecha de fin o se desactivó, y nadie de la ficha la está presentando). Antes, el servidor no envía claves, aciertos por pregunta, puntajes por tema ni retroalimentación.
+**Respuestas correctas:** se publican cuando la evaluación se cierra para la ficha (pasó la fecha de fin o se desactivó, y nadie de la ficha la está presentando). Antes, el servidor no envía claves, aciertos por pregunta, puntajes por tema ni retroalimentación; si algún resultado de aprendizaje tuvo menos de 3 preguntas, tampoco el puntaje por resultado.
 
 **Volver a descargar el informe:** en el paso 4, si ya hay un intento, aparece **«Descargar mi informe (último intento)»**. Cuando la ficha ya no está abierta, se usa **«Descargar el informe de una evaluación»** en la portada, con ficha, documento y código (el que usó o el vigente). Después del cierre ese informe trae las respuestas.
 

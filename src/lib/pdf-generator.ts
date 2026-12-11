@@ -723,7 +723,7 @@ export async function generatePDF(
     doc.setFontSize(8.5);
     doc.setFont(font, "italic");
     tc(doc, GRAY);
-    ctx.y = wrapText(ctx, avisoClave(oculta.desde), MARGIN, CONTENT_W, 4.5);
+    ctx.y = wrapText(ctx, avisoClave(oculta.desde, oculta.sinDetalleRA), MARGIN, CONTENT_W, 4.5);
     ctx.y += 4;
   }
 

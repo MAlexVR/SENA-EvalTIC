@@ -53,12 +53,16 @@ export function espaciosCompletar(
     });
 }
 
+export const AVISO_DETALLE_RA =
+  "Se aprueba con 60% o más en cada resultado de aprendizaje; ese detalle se publica al cierre.";
+
 /** When the answers appear, and how to get them. */
-export function avisoClave(desde: string | null) {
+export function avisoClave(desde: string | null, sinDetalleRA = false) {
   const cuando = desde
     ? ` (a partir del ${new Date(desde).toLocaleString("es-CO", { dateStyle: "long", timeStyle: "short" })})`
     : "";
-  return `Las respuestas correctas y la retroalimentación se publican cuando se cierre la evaluación para tu ficha${cuando}. Después, descarga de nuevo tu informe en la portada, en «Descargar el informe de una evaluación».`;
+  const porRA = sinDetalleRA ? ` ${AVISO_DETALLE_RA}` : "";
+  return `Las respuestas correctas y la retroalimentación se publican cuando se cierre la evaluación para tu ficha${cuando}. Después, descarga de nuevo tu informe en la portada, en «Descargar el informe de una evaluación».${porRA}`;
 }
 
 /** What the learner answered, from a question that carries no answers. */

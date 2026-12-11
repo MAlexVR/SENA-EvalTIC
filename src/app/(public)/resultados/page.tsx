@@ -7,6 +7,7 @@ import { APP_CONFIG } from "@/lib/config";
 import { Markdown } from "@/components/molecules/Markdown";
 import { textoPlano } from "@/lib/markdown";
 import {
+  AVISO_DETALLE_RA,
   avisoClave,
   espaciosCompletar,
   rangoAceptado,
@@ -582,6 +583,10 @@ export default function ResultadosPage() {
                 )}
               </div>
 
+              {oculta?.sinDetalleRA && (
+                <p className="text-xs text-center text-sena-gray-dark/80">{AVISO_DETALLE_RA}</p>
+              )}
+
               <div className="w-full grid grid-cols-3 divide-x divide-sena-gray-dark/20 border-t border-sena-gray-dark/20 pt-4">
                 <div className="flex flex-col items-center text-center px-2">
                   <span className="text-xs text-sena-gray-dark/70 font-bold uppercase mb-1">
@@ -733,7 +738,7 @@ export default function ResultadosPage() {
             </div>
             <CardDescription>
               {oculta
-                ? avisoClave(oculta.desde)
+                ? avisoClave(oculta.desde, oculta.sinDetalleRA)
                 : "Revisa cada pregunta, tu respuesta, la correcta y la retroalimentación."}
             </CardDescription>
           </CardHeader>

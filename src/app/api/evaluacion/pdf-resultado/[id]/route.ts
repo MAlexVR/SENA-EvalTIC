@@ -8,7 +8,7 @@ import {
   puedeVerInforme,
 } from "@/lib/codigo-acceso";
 import { ipCliente } from "@/lib/ip-cliente";
-import { conClave, estadoClave, sinClave } from "@/lib/clave";
+import { conClave, detalleRaRevela, estadoClave, sinClave } from "@/lib/clave";
 import { estadoRevision } from "@/lib/revision";
 import { tieneCopia, type Presentada } from "@/lib/intento";
 import { datosCurriculares } from "@/lib/resultados-aprendizaje";
@@ -103,6 +103,9 @@ export async function POST(
     fichaId: resultado.fichaId,
   });
 
+  const resultadosRA = (resultado.resultadosRA ?? undefined) as { codigo: string }[] | undefined;
+  const sinDetalleRA = !clave.disponible && detalleRaRevela(resultadosRA, copia);
+
   return NextResponse.json({
     resultado: {
       cedula: resultado.cedula,
@@ -118,10 +121,12 @@ export async function POST(
       intento: resultado.intento,
       presentadoEn: resultado.presentadoEn.toISOString(),
       respuestas: resultado.respuestas,
-      resultadosRA: resultado.resultadosRA ?? undefined,
+      resultadosRA: sinDetalleRA ? undefined : resultadosRA,
       revision: estadoRevision(resultado),
       detalleDelBancoActual,
-      ...(!clave.disponible && { claveOculta: { desde: clave.desde } }),
+      ...(!clave.disponible && {
+        claveOculta: { desde: clave.desde, ...(sinDetalleRA && { sinDetalleRA }) },
+      }),
       ...datosCurriculares(resultado.evaluacion),
       incidenciasAntiplagio: resultado.incidenciasAntiplagio,
     },
