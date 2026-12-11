@@ -1,6 +1,9 @@
 /** Reglas de integridad compartidas por las rutas y la pantalla de evaluación. */
 
 export const MARGEN_SEGUNDOS = 30;
+// Submitting: each try is given up early enough to send again inside the margin
+export const ESPERA_ENVIO_MS = 10_000;
+export const INTENTOS_ENVIO = 2;
 /** blur, visibilitychange y fullscreenchange de una misma salida llegan casi juntos. */
 export const VENTANA_INTERRUPCION_MS = 1000;
 
