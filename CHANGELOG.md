@@ -5,6 +5,27 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el v
 
 ---
 
+## [2.3.0] - 2026-12-11
+
+> Requiere `npx prisma migrate deploy` (`20261211000000_codigo_sesion`). **Cada asignación existente recibe un código de sesión**: los instructores deben anunciarlo antes de la siguiente evaluación (Fichas). Quienes tengan la sesión de instructor abierta deben volver a entrar.
+
+### Aprendices (cambia el comportamiento)
+- Para consultar, iniciar y descargar el informe se pide el **código de la sesión** de la asignación. Se genera solo; el instructor lo copia, lo cambia o lo desactiva. Un código errado responde igual que un documento desconocido.
+- Las **respuestas correctas** y la retroalimentación solo se publican cuando la evaluación se cierra para la ficha. Antes se muestran la nota, los puntajes por resultado de aprendizaje y las respuestas propias.
+- La portada permite descargar de nuevo el informe de una evaluación ya cerrada.
+
+### Seguridad
+- No se aceptan respuestas después de vencido el intento (se conserva el margen de 30 segundos), ni sin identificar el inicio al que pertenecen.
+- Límite de intentos en el inicio de sesión de instructor; el límite de las rutas del aprendiz ya no se evita con cabeceras de precarga ni con IP inventadas, y no bloquea a un salón que comparte IP (`TRUSTED_PROXY_HOPS`, `CLIENT_IP_HEADER`, `RATE_LIMIT_PER_MINUTE`).
+- La sesión del instructor se comprueba contra la cuenta en cada solicitud.
+- Tamaño máximo de las solicitudes públicas y de la carga de imágenes; de las respuestas solo se guardan campos conocidos de las preguntas del intento.
+- Las celdas CSV que empiezan con salto de línea o signos de ancho completo también se neutralizan.
+- Los errores no devuelven detalles internos ni registran datos personales; se quita `X-Powered-By` y se endurecen CSP y `Cross-Origin-Opener-Policy`.
+- Sin `NEXT_PUBLIC_USE_DB_BACKEND` en producción las rutas del aprendiz responden 503 en vez de usar el modo JSON.
+- Sin `ENCRYPTION_KEY` ya no se guardan secretos de integraciones en texto plano. Los guardados antes así siguen igual: vuelva a guardarlos o cámbielos.
+
+---
+
 ## [2.2.1] - 2026-12-10
 
 ### Seguridad

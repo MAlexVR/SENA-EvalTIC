@@ -1,6 +1,6 @@
 # SENA EvalTIC
 
-![SENA](https://img.shields.io/badge/SENA-CEET-39A900?style=flat-square) ![Version](https://img.shields.io/badge/version-2.2.1-blue?style=flat-square) ![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js) ![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat-square&logo=typescript) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38BDF8?style=flat-square&logo=tailwindcss) ![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma) ![PostgreSQL](https://img.shields.io/badge/Neon-Postgres-4169E1?style=flat-square&logo=postgresql) ![NextAuth](https://img.shields.io/badge/NextAuth-v4-FFCF00?style=flat-square&logo=next.js)
+![SENA](https://img.shields.io/badge/SENA-CEET-39A900?style=flat-square) ![Version](https://img.shields.io/badge/version-2.3.0-blue?style=flat-square) ![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js) ![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat-square&logo=typescript) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38BDF8?style=flat-square&logo=tailwindcss) ![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma) ![PostgreSQL](https://img.shields.io/badge/Neon-Postgres-4169E1?style=flat-square&logo=postgresql) ![NextAuth](https://img.shields.io/badge/NextAuth-v4-FFCF00?style=flat-square&logo=next.js)
 
 Sistema interactivo de evaluación técnica en línea para aprendices del **SENA - Centro de Electricidad, Electrónica y Telecomunicaciones (CEET)**. Permite a los instructores aplicar evaluaciones dinámicas con selección aleatoria de preguntas, control de intentos múltiples, temporizador, generación de informes PDF, notificación por correo electrónico al instructor y un **panel de administración completo** para gestionar evaluaciones, fichas de aprendices, resultados e importación masiva desde SOFIA Plus.
 
@@ -11,13 +11,13 @@ Sistema interactivo de evaluación técnica en línea para aprendices del **SENA
 | Característica              | Descripción                                                                                                                 |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | **Evaluación dinámica**     | Preguntas aleatorias del banco (configurable: sel. única, sel. múltiple, emparejamiento)                                   |
-| **Validación por cédula**   | Flujo de dos pasos: validar cédula + ficha → confirmar datos → iniciar                                                      |
+| **Acceso del aprendiz**     | Ficha + documento + código de la sesión → confirmar datos → iniciar                                                         |
 | **Control de intentos**     | Máx. intentos configurables por evaluación + intentos extra por aprendiz y evaluación; se persisten en Neon Postgres                     |
 | **Varios resultados de aprendizaje** | Una evaluación puede cubrir varios RA de una misma competencia; se aprueba con mínimo 60 % en cada uno |
 | **Sin retroceso**           | Una vez respondida una pregunta y avanzado, no es posible regresar                                                          |
 | **Temporizador**            | Límite configurable en minutos con cuenta regresiva visible                                                                  |
 | **Calificación automática** | Puntaje sobre 100 — nota de corte configurable (65 % por defecto)                                                           |
-| **Informe PDF**             | Generado en el cliente; incluye iconos SVG vectorizados, respuestas correctas, retroalimentación y desglose                 |
+| **Informe PDF**             | Generado en el cliente; las respuestas correctas y la retroalimentación solo aparecen cuando la evaluación se cierra        |
 | **Notificaciones por correo** | Resultado automático al instructor al finalizar cada evaluación; el sistema no envía correos a los aprendices |
 | **Interfaz Móvil**          | Diseño responsive con modales optimizados para pantallas pequeñas                                                           |
 | **Panel del instructor**    | Dashboard con métricas, gestión completa de evaluaciones, fichas, aprendices, resultados y exportación Excel                |
@@ -86,8 +86,9 @@ src/
 │       ├── evaluacion/
 │       │   ├── iniciar/               # Valida roster, cuenta intentos, retorna preguntas
 │       │   ├── finalizar/             # Registra resultado (o descarta si esPrueba)
-│       │   ├── validar-aprendiz/      # POST: busca aprendiz en roster por cédula+ficha; retorna ultimoResultadoId si agotó intentos
-│       │   ├── pdf-resultado/[id]/    # POST público: datos PDF del resultado (verificado por cédula)
+│       │   ├── validar-aprendiz/      # POST: busca aprendiz en roster por cédula+ficha+código; retorna ultimoResultadoId
+│       │   ├── pdf-resultado/[id]/    # POST público: datos PDF del resultado (cédula + código)
+│       │   ├── mis-informes/          # POST público: resultados anteriores por ficha+cédula+código
 │       │   └── validar-ficha/         # GET: valida que la ficha tenga alguna evaluación asignada y vigente
 │       └── instructor/
 │           ├── evaluaciones/          # CRUD + toggle activa
@@ -139,7 +140,7 @@ public/
 Instructor      → tiene Evaluacion[], Ficha[]
 Evaluacion      → tiene Asignacion[], Resultado[]  (maxIntentos configurable)
 Ficha           → tiene Aprendiz[], Asignacion[], Resultado[]  (número único por instructor)
-Asignacion      → ficha + evaluación, con activa, fechaInicio y fechaFin
+Asignacion      → ficha + evaluación, con activa, fechaInicio, fechaFin y codigoAcceso
 Aprendiz        → cédula por ficha
 IntentoExtra    → intentos extra por aprendiz y evaluación
 Resultado       → intento (1,2,3...) + esPrueba (true/false)
@@ -203,16 +204,26 @@ INSTRUCTOR_SEED_EMAIL=admin@tu-organizacion.edu.co
 INSTRUCTOR_SEED_NOMBRE=Administrador EvalTIC
 INSTRUCTOR_SEED_PASSWORD=tu-contraseña-segura   # 8+ chars, mayúscula, número, símbolo
 
-# Feature flag: "true" activa el backend Neon; "false" usa el flujo JSON legacy
+# "true" activa la base de datos; "false" usa el flujo JSON legacy.
+# En producción debe ser uno de los dos: sin él la evaluación responde 503
 NEXT_PUBLIC_USE_DB_BACKEND="true"
 
-# Cifrado AES-256-GCM para las API keys de Resend almacenadas en BD
+# Cifrado AES-256-GCM de la API key de Resend y el secret de Cloudinary.
+# Sin esta clave no se pueden guardar esos secretos
 # Generar con: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ENCRYPTION_KEY=<64-hex-chars>
 
 # Resend: NO se necesita variable global — cada instructor configura
 # su propia API key desde el panel en /instructor/perfil
 ```
+
+#### Proxy y límites (opcionales)
+
+| Variable | Por defecto | Para qué |
+|---|---|---|
+| `TRUSTED_PROXY_HOPS` | `1` | Proxies delante de la app que agregan su entrada a `X-Forwarded-For`. Se usa la que escribió el primero de ellos, contando desde la derecha. |
+| `CLIENT_IP_HEADER` | `x-forwarded-for` | Cabecera con la IP del cliente, por ejemplo `cf-connecting-ip` detrás de Cloudflare. |
+| `RATE_LIMIT_PER_MINUTE` | `600` | Solicitudes por IP y minuto a `/api/evaluacion/*`. Un salón completo puede compartir una IP. |
 
 #### Imágenes en el servidor (opcional): `UPLOAD_DIR`
 
@@ -242,6 +253,8 @@ npx prisma generate
 # Crea instructor admin + evaluación inicial + ficha de ejemplo
 npx prisma db seed
 ```
+
+> En una base ya creada, `npx prisma migrate deploy` aplica solo las migraciones pendientes.
 
 > La migración base crea el esquema completo desde cero. No migra datos de versiones anteriores: no la apliques sobre una base de datos existente.
 
@@ -289,6 +302,7 @@ Acceso en `/instructor/login`. Incluye enlace **← Volver al inicio** para regr
 - **Asignar evaluaciones** a una ficha existente o al crearla, quitar asignaciones sin perder aprendices ni resultados
 - Número de ficha con link al **detalle de ficha** (`/instructor/fichas/[id]`)
 - Activar/desactivar y fechas de vigencia por asignación (ficha + evaluación)
+- **Código de la sesión** por asignación: se genera solo, se anuncia en clase y se puede copiar, cambiar o desactivar
 
 ### Detalle de Ficha (`/instructor/fichas/[id]`)
 - Selector de evaluación: métricas, intentos y resultados se muestran por evaluación
@@ -321,15 +335,16 @@ Acceso en `/instructor/login`. Incluye enlace **← Volver al inicio** para regr
 
 1. Va a la raíz `/`: allí encuentra la consulta de su evaluación y lo que conviene saber antes, durante y al terminar
 2. Selecciona ficha en el dropdown (solo fichas con alguna evaluación asignada, activa y dentro de vigencia)
-3. Ingresa su número de cédula → sistema valida contra el roster; si tiene varias evaluaciones disponibles, elige una
+3. Ingresa su número de cédula y el código de la sesión → el sistema valida contra el roster; si tiene varias evaluaciones disponibles, elige una
 4. Ve pantalla de confirmación con nombre, ficha, competencia, RA e intentos restantes
 5. Ingresa (o confirma) su correo
 6. Inicia evaluación → responde preguntas → finaliza
    Con varios resultados de aprendizaje, la selección incluye preguntas de todos; si el banco o la distribución no alcanzan, la evaluación no inicia y se informa el RA faltante. Las preguntas presentadas y no respondidas cuentan como 0 en su RA, se aprueba con mínimo 60 % en cada uno (el porcentaje mínimo global no aplica) y los puntajes por RA aparecen en resultados y en el PDF.
-7. Ve resultados con PDF descargable (se abre con su número de documento), tarjeta de **integridad de sesión** (incidencias antiplagio); el instructor recibe el resultado por correo (al aprendiz no se le envía ningún correo)
+7. Ve su nota, sus respuestas y los puntajes por RA, con PDF descargable (se abre con su número de documento), tarjeta de **integridad de sesión** (incidencias antiplagio); el instructor recibe el resultado por correo (al aprendiz no se le envía ningún correo)
 
-**Si el aprendiz ya agotó sus intentos:**
-En el paso 4 se muestra el mensaje de intentos agotados y, si existe un resultado previo, aparece el botón **"Descargar mi informe (último intento)"** que genera el PDF directamente en el cliente sin necesidad de cuenta. La seguridad se garantiza verificando que la cédula ingresada coincida con la del resultado en la BD.
+**Respuestas correctas:** se publican cuando la evaluación se cierra para la ficha (pasó la fecha de fin o se desactivó, y nadie de la ficha la está presentando). Antes, el servidor no envía claves, aciertos por pregunta, puntajes por tema ni retroalimentación.
+
+**Volver a descargar el informe:** en el paso 4, si ya hay un intento, aparece **«Descargar mi informe (último intento)»**. Cuando la ficha ya no está abierta, se usa **«Descargar el informe de una evaluación»** en la portada, con ficha, documento y código (el que usó o el vigente). Después del cierre ese informe trae las respuestas.
 
 ---
 
@@ -588,7 +603,7 @@ La plantilla descargable (`Detalle de ficha → Descargar plantilla aprendices`)
 |---|---|
 | **Admin** | Todas las secciones + gestión de instructores |
 | **Instructor** | Dashboard, sus evaluaciones, fichas, aprendices, resultados |
-| **Aprendiz** | Flujo público: validar cédula → evaluación → resultados |
+| **Aprendiz** | Flujo público: ficha + documento + código → evaluación → resultados |
 
 ### Medidas de seguridad implementadas
 
@@ -598,11 +613,22 @@ La plantilla descargable (`Detalle de ficha → Descargar plantilla aprendices`)
 - **JWT sessions**: expiración de 8 horas (jornada laboral); cookies `httpOnly`, `sameSite: lax`, `secure` en producción
 - **Horizontal privilege escalation**: todas las queries filtran por `instructorId` — un instructor no puede acceder a recursos de otro
 - **RBAC**: flag `isAdmin` verificado en todas las rutas admin
-- **Headers HTTP**: `X-Frame-Options`, `X-Content-Type-Options`, `Strict-Transport-Security`, `Referrer-Policy`, `Permissions-Policy`, `Content-Security-Policy` configurados en `next.config.ts`
+- **Headers HTTP**: `X-Frame-Options`, `X-Content-Type-Options`, `Strict-Transport-Security`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy` en `next.config.ts` y `Content-Security-Policy` en `src/proxy.ts`
 - **Correo server-side**: el envío de correos al instructor ocurre dentro de `/api/evaluacion/finalizar` — no hay endpoint público de email abusable
-- **Cifrado de API keys**: las API keys de Resend se cifran con AES-256-GCM (requiere `ENCRYPTION_KEY`) antes de guardarse en BD
+- **Cifrado de secretos**: la API key de Resend y el secret de Cloudinary se cifran con AES-256-GCM; sin `ENCRYPTION_KEY` no se guardan
+- **Código de la sesión**: 6 caracteres sin mayúsculas ni minúsculas distintas; un código errado responde igual que un documento desconocido y no viaja en direcciones ni registros
+- **Límites de intentos**: inicio de sesión de instructor (8 por cuenta e IP, 50 por cuenta y 40 por IP cada 15 minutos), código de sesión (10 por documento y 300 por IP cada 10 minutos) y solicitudes por IP
+- **Sesiones**: borrar un instructor, cambiar su contraseña o quitarle el rol de administrador surte efecto en la siguiente solicitud
+- **Entradas acotadas**: las rutas públicas y la carga de imágenes dejan de leer al superar un tamaño fijo, y de las respuestas solo se guardan campos conocidos
 - **Modo prueba**: requiere token JWT de instructor para finalizar (no puede ser falsificado)
 - **Límites de upload**: JSON ≤ 5 MB, Excel ≤ 10 MB; validación de extensión y tipo MIME
+
+### Lo que depende de la infraestructura y sus límites
+
+- El proxy HTTPS debe ser la única entrada a la app, sobrescribir o agregar `X-Forwarded-For` y limitar el tamaño de las solicitudes. Con otra cadena de proxies ajuste `TRUSTED_PROXY_HOPS` o `CLIENT_IP_HEADER`.
+- Los contadores de intentos viven en memoria: valen para una sola réplica y se reinician con la app.
+- El aprendiz se identifica con documento y código compartido en clase: quien esté en la sesión y conozca el documento de otro puede suplantarlo.
+- La publicación de respuestas es por ficha: si otra ficha sigue presentando la misma evaluación, pueden compartirse.
 
 ---
 
@@ -627,7 +653,8 @@ z.number() + onChange={(e) => field.onChange(e.target.valueAsNumber)}
 ```
 
 ### Feature Flag `NEXT_PUBLIC_USE_DB_BACKEND`
-- `false` (legacy): lee archivos JSON locales — flujo original sin base de datos
+- `false` (legacy): lee archivos JSON locales — flujo original sin base de datos; nunca publica las respuestas
+- Sin definir, en producción las rutas del aprendiz responden 503
 - `true` (DB): valida aprendiz en roster, cuenta intentos, registra resultado en la base de datos
 - Debe ser `NEXT_PUBLIC_` para que sea consistente entre server y client (evita hydration mismatch)
 
