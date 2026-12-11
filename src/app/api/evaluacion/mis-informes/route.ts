@@ -1,12 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import {
-  MENSAJE_DEMASIADOS_FALLOS,
-  reservarAcceso,
-  puedeVerInforme,
-} from "@/lib/codigo-acceso";
+import { puedeVerInforme } from "@/lib/codigo-acceso";
 import { demasiadoGrande, leerJson } from "@/lib/cuerpo";
-import { ipCliente } from "@/lib/ip-cliente";
 import { registrarError } from "@/lib/registro";
 
 const schema = z.object({
@@ -28,12 +23,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Escribe tu ficha y tu documento." }, { status: 400 });
   }
   const { ficha, cedula, codigo } = parsed.data;
-
-  const ip = ipCliente(req.headers);
-  const acceso = reservarAcceso(ip, cedula);
-  if (!acceso) {
-    return NextResponse.json({ error: MENSAJE_DEMASIADOS_FALLOS }, { status: 429 });
-  }
 
   try {
     const { prisma } = await import("@/lib/prisma");
@@ -65,8 +54,6 @@ export async function POST(req: NextRequest) {
         presentadoEn: r.presentadoEn.toISOString(),
       });
     }
-    if (informes.length > 0) acceso.acierto();
-
     return NextResponse.json({ informes });
   } catch (error) {
     registrarError("Error al buscar informes", error);

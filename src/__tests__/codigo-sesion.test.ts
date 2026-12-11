@@ -6,7 +6,7 @@ const db = vi.hoisted(() => ({
   asignacion: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
   ficha: { findFirst: vi.fn(), create: vi.fn() },
   evaluacion: { findFirst: vi.fn(), findUnique: vi.fn() },
-  resultado: { count: vi.fn(), findFirst: vi.fn() },
+  resultado: { count: vi.fn(), findFirst: vi.fn(), findMany: vi.fn() },
   intentoExtra: { findUnique: vi.fn() },
   sesionEvaluacion: { count: vi.fn(), findUnique: vi.fn(), upsert: vi.fn() },
   incidenciaAntiplagio: { count: vi.fn() },
@@ -124,7 +124,7 @@ describe("lookup and start ask for the session code", () => {
   });
 });
 
-describe("guessing is rate limited", () => {
+describe("wrong codes block nobody", () => {
   it("lets 40 learners behind one address in, typos included", async () => {
     const cedulas = Array.from({ length: 40 }, (_, i) => `10${i}0000`);
     conAsignaciones(asignacion(CODIGO, cedulas));
@@ -135,27 +135,26 @@ describe("guessing is rate limited", () => {
     }
   });
 
-  it("stops one document after repeated failures, for a while", async () => {
-    for (let i = 0; i < 10; i++) await validar({ codigo: "ZZZZZZ" });
-    expect((await validar({ codigo: CODIGO })).status).toBe(429);
-    expect((await iniciar({ codigo: CODIGO })).status).toBe(429);
-    expect((await validar({ cedula: "9999", codigo: CODIGO })).status).toBe(200);
-    vi.advanceTimersByTime(10 * 60_000 + 1);
+  it("never blocks a learner, however many wrong codes were typed", async () => {
+    db.resultado.findMany.mockResolvedValue([]);
+    db.resultado.findFirst.mockResolvedValue(null);
+    const informes = (await import("@/app/api/evaluacion/mis-informes/route")).POST;
+    const pdf = (await import("@/app/api/evaluacion/pdf-resultado/[id]/route")).POST;
+    const cuerpo = { cedula: "1234", ficha: "2501234", codigo: "ZZZZZZ" };
+    for (let i = 0; i < 30; i++) {
+      expect((await validar({ codigo: "ZZZZZZ" })).status).toBe(200);
+      expect((await iniciar({ codigo: "ZZZZZZ" })).status).toBe(403);
+      expect((await informes(post(cuerpo))).status).toBe(200);
+      expect((await pdf(post(cuerpo), { params: Promise.resolve({ id: "r" }) })).status).toBe(404);
+    }
     expect((await validar({ codigo: CODIGO })).encontrado).toBe(true);
+    expect((await iniciar({ codigo: CODIGO })).status).toBe(200);
   });
 
   it("never refuses the right code because of what others on the address failed", async () => {
     for (let i = 0; i < 400; i++) await validar({ cedula: `55${i}`, codigo: "ZZZZZZ" });
     expect((await validar({ codigo: CODIGO })).encontrado).toBe(true);
     expect((await iniciar({ codigo: CODIGO })).status).toBe(200);
-  });
-
-  it("holds for guesses sent together", async () => {
-    const estados = await Promise.all(
-      Array.from({ length: 40 }, () => validar({ codigo: "ZZZZZZ" })),
-    );
-    expect(db.asignacion.findMany).toHaveBeenCalledTimes(10);
-    expect(estados.filter((e) => e.status === 429)).toHaveLength(30);
   });
 });
 

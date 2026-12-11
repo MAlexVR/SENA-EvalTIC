@@ -1,11 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { demasiadoGrande, leerJson } from "@/lib/cuerpo";
-import {
-  MENSAJE_DEMASIADOS_FALLOS,
-  reservarAcceso,
-} from "@/lib/codigo-acceso";
-import { ipCliente } from "@/lib/ip-cliente";
 import { APP_CONFIG } from "@/lib/config";
 import { prepareQuestionsForClient, prepararPreguntasPresentadas } from "@/lib/question-preparation";
 import { conInstantanea, preguntasDelIntento, type Presentada } from "@/lib/intento";
@@ -59,15 +54,8 @@ export async function POST(request: Request) {
         MENSAJE_NO_DISPONIBLE,
       } = await import("@/lib/asignaciones-db");
 
-      const ip = ipCliente(request.headers);
-      const acceso = reservarAcceso(ip, cedula);
-      if (!acceso) {
-        return NextResponse.json({ error: MENSAJE_DEMASIADOS_FALLOS }, { status: 429 });
-      }
-
       // 1-3. Resolver la asignación (vigencia y roster) entre todas las fichas con ese número
       const resolucion = await resolverParaAprendiz(ficha, cedula, asignacionId, codigo);
-      if (resolucion.tipo !== "no_inscrito") acceso.acierto();
 
       if (resolucion.tipo === "sin_asignacion") {
         return NextResponse.json({ error: MENSAJE_SIN_ASIGNACION }, { status: 404 });

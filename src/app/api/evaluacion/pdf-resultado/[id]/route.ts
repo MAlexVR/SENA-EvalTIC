@@ -2,12 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { APP_CONFIG } from "@/lib/config";
 import { demasiadoGrande, leerJson } from "@/lib/cuerpo";
-import {
-  MENSAJE_DEMASIADOS_FALLOS,
-  reservarAcceso,
-  puedeVerInforme,
-} from "@/lib/codigo-acceso";
-import { ipCliente } from "@/lib/ip-cliente";
+import { puedeVerInforme } from "@/lib/codigo-acceso";
 import { conClave, detalleRaRevela, estadoClave, sinClave } from "@/lib/clave";
 import { estadoRevision } from "@/lib/revision";
 import { tieneCopia, type Presentada } from "@/lib/intento";
@@ -32,12 +27,6 @@ export async function POST(
 
   if (!cedula) {
     return NextResponse.json({ error: "Cédula requerida" }, { status: 400 });
-  }
-
-  const ip = ipCliente(req.headers);
-  const acceso = reservarAcceso(ip, cedula);
-  if (!acceso) {
-    return NextResponse.json({ error: MENSAJE_DEMASIADOS_FALLOS }, { status: 429 });
   }
 
   const resultado = await prisma.resultado.findFirst({
@@ -95,8 +84,6 @@ export async function POST(
   const passingScore =
     (resultado.evaluacion.config as any)?.passingScorePercentage ??
     APP_CONFIG.passingScorePercentage;
-
-  acceso.acierto();
 
   const clave = await estadoClave(resultado.evaluacion, resultado.evaluacionId);
 
