@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { EvaluacionResultado } from "@/lib/score";
-import { ESPERA_ENVIO_MS, INTENTOS_ENVIO, type ReportePendiente } from "@/lib/integridad";
+import type { ReportePendiente } from "@/lib/integridad";
 
 export interface DatosAprendiz {
   nombres: string;
@@ -196,71 +196,57 @@ export const useEvaluacionStore = create<EvaluacionState>((set, get) => ({
     if (!state.testMode && !state.datosAprendiz) return;
 
     const ai = state.aprendizInfo;
-    const cuerpo = JSON.stringify({
-      cedula: state.datosAprendiz?.numeroDocumento ?? "PRUEBA",
-      tipoDocumento: state.datosAprendiz?.tipoDocumento ?? ai?.tipoDocumento ?? "CC",
-      nombres: state.datosAprendiz?.nombres ?? ai?.nombres ?? "",
-      apellidos: state.datosAprendiz?.apellidos ?? ai?.apellidos ?? "",
-      email: state.datosAprendiz?.correo ?? ai?.email ?? "",
-      programaFormacion: state.datosAprendiz?.programaFormacion ?? ai?.programa ?? "",
-      respuestasUsuario: state.respuestas,
-      fichaId: state.fichaId ?? undefined,
-      evaluacionId: state.evaluacionId ?? undefined,
-      tiempoUsado: state.tiempoTranscurrido,
-      intentoNumero: state.intentoNumero ?? undefined,
-      esPrueba: state.testMode,
-      incidenciasAntiplagio: incidenciasAntiplagio ?? 0,
-      intentoIniciadoEn: state.reanudacion?.intentoIniciadoEn,
-      incidenciasPendientes,
-    });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30_000);
+    try {
+      const resp = await fetch("/api/evaluacion/finalizar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          cedula: state.datosAprendiz?.numeroDocumento ?? "PRUEBA",
+          tipoDocumento: state.datosAprendiz?.tipoDocumento ?? ai?.tipoDocumento ?? "CC",
+          nombres: state.datosAprendiz?.nombres ?? ai?.nombres ?? "",
+          apellidos: state.datosAprendiz?.apellidos ?? ai?.apellidos ?? "",
+          email: state.datosAprendiz?.correo ?? ai?.email ?? "",
+          programaFormacion: state.datosAprendiz?.programaFormacion ?? ai?.programa ?? "",
+          respuestasUsuario: state.respuestas,
+          fichaId: state.fichaId ?? undefined,
+          evaluacionId: state.evaluacionId ?? undefined,
+          tiempoUsado: state.tiempoTranscurrido,
+          intentoNumero: state.intentoNumero ?? undefined,
+          esPrueba: state.testMode,
+          incidenciasAntiplagio: incidenciasAntiplagio ?? 0,
+          intentoIniciadoEn: state.reanudacion?.intentoIniciadoEn,
+          incidenciasPendientes,
+        }),
+      });
+      clearTimeout(timeoutId);
 
-    // A try without an answer is repeated by itself: the server consumes the
-    // attempt once, so sending twice can never store two results
-    const enviar = async () => {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), ESPERA_ENVIO_MS);
-      try {
-        const resp = await fetch("/api/evaluacion/finalizar", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          signal: controller.signal,
-          body: cuerpo,
-        });
-        return { resp, data: await resp.json() };
-      } finally {
-        clearTimeout(timeoutId);
+      const data = await resp.json();
+
+      if (!resp.ok) {
+        console.error("Error al finalizar evaluación:", data.error);
+        alert(data.error || "Ocurrió un error al enviar la evaluación.");
+        return;
       }
-    };
 
-    for (let intento = 1; ; intento++) {
-      try {
-        const { resp, data } = await enviar();
-
-        if (!resp.ok) {
-          console.error("Error al finalizar evaluación:", data.error);
-          alert(data.error || "Ocurrió un error al enviar la evaluación.");
-          return;
-        }
-
-        set({
-          estado: "resultados",
-          preguntasSeleccionadas:
-            data.preguntasCompletas || state.preguntasSeleccionadas,
-          // The server count is the one that gets stored
-          incidenciasAntiplagio: data.incidenciasAntiplagio ?? incidenciasAntiplagio ?? 0,
-          paraRevision: data.paraRevision ?? false,
-          resultado: data.resultado ?? null,
-        });
-        return;
-      } catch (error) {
-        if (intento < INTENTOS_ENVIO) continue;
-        console.error(error);
-        if (error instanceof Error && error.name === "AbortError") {
-          alert("La solicitud tardó demasiado. Verifica tu conexión e intenta de nuevo.");
-        } else {
-          alert("Error de red al enviar la evaluación. Verifica tu conexión e intenta de nuevo.");
-        }
-        return;
+      set({
+        estado: "resultados",
+        preguntasSeleccionadas:
+          data.preguntasCompletas || state.preguntasSeleccionadas,
+        // The server count is the one that gets stored
+        incidenciasAntiplagio: data.incidenciasAntiplagio ?? incidenciasAntiplagio ?? 0,
+        paraRevision: data.paraRevision ?? false,
+        resultado: data.resultado ?? null,
+      });
+    } catch (error) {
+      clearTimeout(timeoutId);
+      console.error(error);
+      if (error instanceof Error && error.name === "AbortError") {
+        alert("La solicitud tardó demasiado. Verifica tu conexión e intenta de nuevo.");
+      } else {
+        alert("Error de red al enviar la evaluación. Verifica tu conexión e intenta de nuevo.");
       }
     }
   },

@@ -16,7 +16,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el v
 
 ### Seguridad
 - No se aceptan respuestas después de vencido el intento (se conserva el margen de 30 segundos), ni sin identificar el inicio al que pertenecen; lo mismo para los reportes de incidencias. El envío espera 10 segundos y se repite solo una vez, dentro del margen.
-- Pasado el límite de intentos del inicio de sesión de instructor, cada intento espera y va de a uno, sin bloquear la contraseña correcta. El límite de las rutas del aprendiz ya no se evita con cabeceras de precarga ni con IP inventadas, y no bloquea a un salón que comparte IP (`TRUSTED_PROXY_HOPS`, `CLIENT_IP_HEADER`, `RATE_LIMIT_PER_MINUTE`).
+- El inicio de sesión de instructor tiene límites de 15 minutos (por cuenta y dirección, por dirección y por cuenta). Un navegador que ya ingresó a la cuenta tiene su propio límite y no lo bloquean los intentos de otros; la marca caduca a los 90 días o al cambiar la contraseña. El límite de las rutas del aprendiz ya no se evita con cabeceras de precarga ni con IP inventadas, y no bloquea a un salón que comparte IP (`TRUSTED_PROXY_HOPS`, `CLIENT_IP_HEADER`, `RATE_LIMIT_PER_MINUTE`).
 - La sesión del instructor se comprueba contra la cuenta en cada solicitud.
 - Tamaño máximo de las solicitudes públicas y de la carga de imágenes; de las respuestas solo se guardan campos conocidos de las preguntas del intento.
 - Las celdas CSV que empiezan con salto de línea o signos de ancho completo también se neutralizan.

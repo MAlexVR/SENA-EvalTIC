@@ -3,15 +3,10 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { ipCliente } from "@/lib/ip-cliente";
-import { reservarIntento } from "@/lib/limite-login";
-import { createHash } from "crypto";
+import { huella, reservarIntento } from "@/lib/limite-login";
 
 // Unknown accounts cost the same as a wrong password
 let senuelo: Promise<string> | undefined;
-
-/** Changes with the password, without putting its hash in the cookie. */
-const huella = (hash: string) =>
-  createHash("sha256").update(hash).digest("base64url").slice(0, 22);
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -24,28 +19,24 @@ export const authOptions: NextAuthOptions = {
       async authorize(credentials, req) {
         if (!credentials?.email || !credentials?.password) return null;
 
-        const intento = await reservarIntento(
+        const instructor = await prisma.instructor.findUnique({
+          where: { email: credentials.email },
+        });
+        const intento = reservarIntento(
           credentials.email,
           ipCliente(req?.headers),
           req?.headers?.cookie,
+          instructor ? huella(instructor.password) : "",
         );
         // next-auth hands this message to the sign-in form
         if (!intento) throw new Error("DemasiadosIntentos");
 
-        let instructor;
-        try {
-          instructor = await prisma.instructor.findUnique({
-            where: { email: credentials.email },
-          });
-          const valid = await bcrypt.compare(
-            credentials.password,
-            instructor?.password ?? (await (senuelo ??= bcrypt.hash("sin-cuenta", 12)))
-          );
-          if (!instructor || !valid) return null;
-          intento.exito();
-        } finally {
-          intento.fin();
-        }
+        const valid = await bcrypt.compare(
+          credentials.password,
+          instructor?.password ?? (await (senuelo ??= bcrypt.hash("sin-cuenta", 12)))
+        );
+        if (!instructor || !valid) return null;
+        intento.exito();
 
         return {
           id: instructor.id,

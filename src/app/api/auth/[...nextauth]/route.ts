@@ -1,20 +1,29 @@
 import NextAuth from "next-auth";
+import { decode } from "next-auth/jwt";
 import { authOptions } from "@/lib/auth";
 import { demasiadoGrande, leerCuerpo } from "@/lib/cuerpo";
-import { COOKIE_EQUIPO, DURACION_EQUIPO_S, marcaEquipo } from "@/lib/limite-login";
+import { COOKIE_EQUIPO, DURACION_EQUIPO_S, huella, marcaEquipo } from "@/lib/limite-login";
+import { prisma } from "@/lib/prisma";
 
 const handler = NextAuth(authOptions);
 
-/** The address that was signed in to, from the body next-auth also parses. */
-function emailDe(cuerpo: Uint8Array): string | null {
-  const texto = new TextDecoder().decode(cuerpo);
-  try {
-    return texto.startsWith("{")
-      ? JSON.parse(texto).email ?? null
-      : new URLSearchParams(texto).get("email");
-  } catch {
-    return null;
-  }
+/**
+ * The mark for the account that actually signed in, read from the session that
+ * was just issued: anything in the request body is chosen by the client.
+ */
+async function marcaDe(respuesta: Response) {
+  const token = respuesta.headers
+    .getSetCookie()
+    .map((c) => /next-auth\.session-token=([^;]+)/.exec(c)?.[1])
+    .find(Boolean);
+  if (!token) return null;
+  const sesion = await decode({ token, secret: process.env.NEXTAUTH_SECRET ?? "" });
+  if (!sesion?.instructorId) return null;
+  const cuenta = await prisma.instructor.findUnique({
+    where: { id: sesion.instructorId as string },
+    select: { email: true, password: true },
+  });
+  return cuenta && marcaEquipo(cuenta.email, huella(cuenta.password));
 }
 
 async function POST(req: Request, contexto: unknown) {
@@ -23,17 +32,16 @@ async function POST(req: Request, contexto: unknown) {
   if (!cuerpo) return demasiadoGrande();
   const respuesta: Response = await handler(req, contexto);
 
-  // A browser that gets in is not slowed by others guessing that password
-  const entro =
-    new URL(req.url).pathname.endsWith("/callback/credentials") &&
-    respuesta.headers.getSetCookie().some((c) => /next-auth\.session-token(\.0)?=[^;]/.test(c));
-  const email = entro ? emailDe(cuerpo) : null;
-  if (email) {
-    const seguro = process.env.NODE_ENV === "production" ? "; Secure" : "";
-    respuesta.headers.append(
-      "set-cookie",
-      `${COOKIE_EQUIPO}=${marcaEquipo(email)}; Path=/api/auth; Max-Age=${DURACION_EQUIPO_S}; HttpOnly; SameSite=Lax${seguro}`,
-    );
+  // A browser that gets in is not blocked by others guessing that password
+  if (new URL(req.url).pathname.endsWith("/callback/credentials")) {
+    const marca = await marcaDe(respuesta);
+    if (marca) {
+      const seguro = process.env.NODE_ENV === "production" ? "; Secure" : "";
+      respuesta.headers.append(
+        "set-cookie",
+        `${COOKIE_EQUIPO}=${marca}; Path=/api/auth; Max-Age=${DURACION_EQUIPO_S}; HttpOnly; SameSite=Lax${seguro}`,
+      );
+    }
   }
   return respuesta;
 }
