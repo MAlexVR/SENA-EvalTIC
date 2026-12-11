@@ -88,7 +88,7 @@ export default function EvaluacionPage() {
     setTabSwitches((n) => n + 1);
 
     // M3 — Reportar incidencia al servidor (sin bloquear la pantalla)
-    const { datosAprendiz, evaluacionId, fichaId } = useEvaluacionStore.getState();
+    const { datosAprendiz, evaluacionId, fichaId, reanudacion } = useEvaluacionStore.getState();
     const cedula = datosAprendiz?.numeroDocumento;
     if (!cedula || !evaluacionId || !fichaId) return;
     const id = nuevoIdReporte();
@@ -103,6 +103,7 @@ export default function EvaluacionPage() {
           fichaId,
           evento,
           id,
+          intentoIniciadoEn: reanudacion?.intentoIniciadoEn,
           clientTimestamp: Date.now(),
         }),
         keepalive: true,

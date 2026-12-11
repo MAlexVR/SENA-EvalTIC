@@ -11,6 +11,8 @@ const heartbeatSchema = z.object({
   clientTimestamp: z.number().optional(),
   // Lets the submission recognise a report that did arrive
   id: z.string().uuid().optional(),
+  // The start the browser was told when it got in with the session code
+  intentoIniciadoEn: z.string().max(40).optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -21,7 +23,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false }, { status: 400 });
   }
 
-  const { cedula, evaluacionId, fichaId, evento, id } = raw.data;
+  const { cedula, evaluacionId, fichaId, evento, id, intentoIniciadoEn } = raw.data;
   const clave = { cedula, evaluacionId, fichaId };
 
   const { prisma } = await import("@/lib/prisma");
@@ -29,7 +31,8 @@ export async function POST(req: NextRequest) {
   const sesion = await prisma.sesionEvaluacion.findUnique({
     where: { cedula_evaluacionId_fichaId: clave },
   });
-  if (!intentoActivo(sesion)) {
+  // Without that start a classmate could add incidents to someone else
+  if (!intentoActivo(sesion) || intentoIniciadoEn !== sesion.iniciadoEn.toISOString()) {
     return NextResponse.json({ ok: false }, { status: 409 });
   }
 

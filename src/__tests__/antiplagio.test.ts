@@ -28,9 +28,10 @@ const clave = { cedula: "1234567890", evaluacionId: "ev-1", fichaId: "fi" };
 const post = (url: string, body: unknown) =>
   new NextRequest(`http://test${url}`, { method: "POST", body: JSON.stringify(body) });
 
-const heartbeat = async (evento = "blur") => {
+/** `intentoIniciadoEn` is what the browser that started the attempt was told */
+const heartbeat = async (evento = "blur", intento: Record<string, unknown> = { intentoIniciadoEn: sesion(5).iniciadoEn.toISOString() }) => {
   const { POST } = await import("@/app/api/evaluacion/heartbeat/route");
-  return POST(post("/api/evaluacion/heartbeat", { ...clave, evento }));
+  return POST(post("/api/evaluacion/heartbeat", { ...clave, evento, ...intento }));
 };
 
 const iniciar = async () => {
@@ -110,6 +111,15 @@ describe("heartbeat", () => {
       expect(db.incidenciaAntiplagio.delete).not.toHaveBeenCalled();
     },
   );
+
+  it.each([
+    ["without naming the attempt", {}],
+    ["naming another one", { intentoIniciadoEn: "2020-01-01T00:00:00.000Z" }],
+  ])("refuses a report %s, so a classmate cannot add to it", async (_, intento) => {
+    db.sesionEvaluacion.findUnique.mockResolvedValue(sesion(5));
+    expect((await heartbeat("blur", intento)).status).toBe(409);
+    expect(db.incidenciaAntiplagio.create).not.toHaveBeenCalled();
+  });
 
   it("keeps a single record for the events of one interruption", async () => {
     db.sesionEvaluacion.findUnique.mockResolvedValue(sesion(5));

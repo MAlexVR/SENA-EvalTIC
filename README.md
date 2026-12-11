@@ -670,7 +670,7 @@ El parser detecta automáticamente la fila de encabezados (busca en las primeras
 
 - Sin selección de texto ni clic derecho; copiar, cortar, pegar, soltar texto e imprimir bloqueados.
 - Cuentan como incidencia: cambiar de pestaña o de ventana, salir de pantalla completa y presionar `Impr Pant` (cuando el navegador entrega la tecla). El aviso queda hasta que el aprendiz pulsa «Volver a la evaluación»; el tiempo sigue corriendo.
-- El servidor solo acepta reportes de un intento iniciado y vigente, y guarda un registro por interrupción. Los que no llegan viajan con el envío de las respuestas.
+- El servidor solo acepta reportes de un intento iniciado y vigente, enviados por el navegador que lo inició, y guarda un registro por interrupción. Los que no llegan viajan con el envío de las respuestas.
 - Las preguntas quedan congeladas al iniciar el intento: se califica lo que el aprendiz vio, aunque se edite el banco. Volver a iniciar un intento vigente lo retoma: mismo inicio, mismas preguntas e incidencias.
 - Marca de agua con el nombre y los últimos 4 dígitos del documento.
 
