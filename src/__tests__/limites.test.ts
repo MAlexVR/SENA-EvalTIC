@@ -77,36 +77,46 @@ describe("instructor login throttling", () => {
     return `evaltic-equipo=${marcaEquipo(email, huella(password))}`;
   };
 
-  it("blocks one account from one address after 8 failures, for 15 minutes", async () => {
+  it("blocks one account after 50 failures from anywhere, for 15 minutes", async () => {
     const login = await cargarLogin();
-    await fallar(login, 8, instructor.email);
+    await fallar(login, 49, instructor.email);
+    await expect(login(instructor.email, CLAVE)).resolves.toMatchObject(dentro);
+    // The success above did not use up the ceiling
+    await fallar(login, 1, instructor.email);
     await expect(login(` ${instructor.email.toUpperCase()}`, CLAVE)).rejects.toThrow("DemasiadosIntentos");
-    await expect(login(instructor.email, CLAVE, "10.0.0.2")).resolves.toMatchObject(dentro);
+    await expect(login(instructor.email, CLAVE, "10.0.0.2")).rejects.toThrow("DemasiadosIntentos");
     vi.advanceTimersByTime(15 * 60_000 + 1);
     await expect(login(instructor.email, CLAVE)).resolves.toMatchObject(dentro);
   });
 
+  it("does not block an account for what others on the shared address failed", async () => {
+    const login = await cargarLogin();
+    for (let i = 0; i < 10; i++) await fallar(login, 5, `otro${i}@sena.edu.co`);
+    await expect(login(instructor.email, CLAVE)).resolves.toMatchObject(dentro);
+  }, 60_000);
+
   it("holds the limit for requests sent together", async () => {
     const login = await cargarLogin();
-    const fin = await Promise.allSettled(Array.from({ length: 30 }, () => login(instructor.email, "mala")));
-    expect(fin.filter((r) => r.status === "rejected")).toHaveLength(22);
-  });
+    const fin = await Promise.allSettled(Array.from({ length: 60 }, () => login(instructor.email, "mala")));
+    expect(fin.filter((r) => r.status === "rejected")).toHaveLength(10);
+  }, 60_000);
 
   it("answers the same for an account that does not exist", async () => {
     const login = await cargarLogin();
-    await fallar(login, 8, "nadie@sena.edu.co");
+    await fallar(login, 50, "nadie@sena.edu.co");
     await expect(login("nadie@sena.edu.co", "mala")).rejects.toThrow("DemasiadosIntentos");
-  });
+  }, 60_000);
 
-  it("puts a ceiling on one account across many addresses", async () => {
-    const login = await cargarLogin();
-    for (let i = 0; i < 50; i++) await fallar(login, 1, instructor.email, `10.1.0.${i}`);
-    await expect(login(instructor.email, CLAVE, "10.2.0.1")).rejects.toThrow("DemasiadosIntentos");
+  it("keeps an account blocked however many other emails are tried", async () => {
+    const { reservarIntento } = await import("@/lib/limite-login");
+    for (let i = 0; i < 50; i++) reservarIntento(instructor.email, undefined, "huella");
+    for (let i = 0; i < 10_001; i++) reservarIntento(`inventado${i}@x.co`);
+    expect(reservarIntento(instructor.email, undefined, "huella")).toBeNull();
   });
 
   it("lets a known browser in while others are blocked, within its own limit", async () => {
     const login = await cargarLogin();
-    for (let i = 0; i < 50; i++) await fallar(login, 1, instructor.email, `10.1.0.${i}`);
+    await fallar(login, 50, instructor.email);
     const cookie = await marca();
     await expect(login(instructor.email, CLAVE, "10.0.0.1", cookie)).resolves.toMatchObject(dentro);
     for (let i = 0; i < 8; i++) await login(instructor.email, "mala", "10.0.0.1", cookie);
@@ -117,7 +127,7 @@ describe("instructor login throttling", () => {
     const login = await cargarLogin();
     const vieja = await marca();
     vi.advanceTimersByTime(91 * 24 * 60 * 60_000);
-    await fallar(login, 8, instructor.email);
+    await fallar(login, 50, instructor.email);
     for (const cookie of [vieja, await marca("otro@sena.edu.co"), await marca(instructor.email, "anterior"), "evaltic-equipo=a.1.b"]) {
       await expect(login(instructor.email, CLAVE, "10.0.0.1", cookie)).rejects.toThrow("DemasiadosIntentos");
     }

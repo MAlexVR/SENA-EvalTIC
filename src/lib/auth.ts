@@ -2,7 +2,6 @@ import { type NextAuthOptions, type Session } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
-import { ipCliente } from "@/lib/ip-cliente";
 import { huella, reservarIntento } from "@/lib/limite-login";
 
 // Unknown accounts cost the same as a wrong password
@@ -24,7 +23,6 @@ export const authOptions: NextAuthOptions = {
         });
         const intento = reservarIntento(
           credentials.email,
-          ipCliente(req?.headers),
           req?.headers?.cookie,
           instructor ? huella(instructor.password) : "",
         );

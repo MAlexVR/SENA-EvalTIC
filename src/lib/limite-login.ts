@@ -1,21 +1,22 @@
 /**
- * Sign-in throttling. A browser that never signed in to the account has firm
- * limits per account and address, per address and per account. One that did
- * carries a signed mark with its own limit, which nobody else can use up.
- * Existing and unknown accounts are treated alike.
+ * Sign-in throttling, counted per account only: our front end does not pass the
+ * client address on, so everybody arrives from the same one. A browser that
+ * already signed in carries a signed mark with its own limit, which nobody else
+ * can use up. Existing and unknown accounts are treated alike.
  */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "crypto";
 import { Contador } from "@/lib/contador";
 
 const VENTANA_MS = 15 * 60_000;
-// One person mistyping, one account attacked from many places, one place
-// trying many accounts
-const MAXIMO = { cuentaIp: 8, cuenta: 50, ip: 40 };
+const MAXIMO = { equipo: 8, cuenta: 50 };
 
 export const COOKIE_EQUIPO = "evaltic-equipo";
 export const DURACION_EQUIPO_S = 90 * 24 * 60 * 60;
 
-const intentos = new Contador();
+// Apart, so that trying thousands of invented emails cannot push the count of a
+// real account out of the bounded memory
+const reales = new Contador();
+const inventadas = new Contador();
 
 const normalizar = (email: string) => email.trim().toLowerCase().slice(0, 200);
 
@@ -61,31 +62,23 @@ export interface Intento {
  */
 export function reservarIntento(
   email: string,
-  ip: string,
   cookies?: unknown,
   clave = "",
 ): Intento | null {
   const cuenta = normalizar(email);
 
   const equipo = clave ? equipoConocido(cuenta, clave, cookies) : null;
-  if (equipo && intentos.total(`e:${equipo}`) < MAXIMO.cuentaIp) {
-    intentos.sumar(`e:${equipo}`, VENTANA_MS);
-    return { exito: () => intentos.borrar(`e:${equipo}`) };
+  if (equipo && reales.total(`e:${equipo}`) < MAXIMO.equipo) {
+    reales.sumar(`e:${equipo}`, VENTANA_MS);
+    return { exito: () => reales.borrar(`e:${equipo}`) };
   }
 
-  const deCuentaIp = `ci:${cuenta}|${ip}`;
-  const limites = [
-    [deCuentaIp, MAXIMO.cuentaIp],
-    [`c:${cuenta}`, MAXIMO.cuenta],
-    [`i:${ip}`, MAXIMO.ip],
-  ] as const;
-  if (limites.some(([k, max]) => intentos.total(k) >= max)) return null;
-  limites.forEach(([k]) => intentos.sumar(k, VENTANA_MS));
-  return {
-    exito() {
-      intentos.borrar(deCuentaIp);
-      intentos.restar(`c:${cuenta}`);
-      intentos.restar(`i:${ip}`);
-    },
-  };
+  // Both are added up: the same email in other capitals finds no account, and
+  // must still share the count, or the difference would give the account away
+  const deCuenta = `c:${cuenta}`;
+  if (reales.total(deCuenta) + inventadas.total(deCuenta) >= MAXIMO.cuenta) return null;
+  // Only an existing account has a fingerprint
+  const intentos = clave ? reales : inventadas;
+  intentos.sumar(deCuenta, VENTANA_MS);
+  return { exito: () => intentos.restar(deCuenta) };
 }

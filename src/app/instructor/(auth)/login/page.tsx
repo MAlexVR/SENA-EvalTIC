@@ -69,7 +69,7 @@ export default function InstructorLoginPage() {
     if (result?.error) {
       setError(
         result.error === "DemasiadosIntentos"
-          ? "Hay demasiados intentos de ingreso. Espera 15 minutos y vuelve a probar."
+          ? "Hay demasiados intentos de ingreso en esta cuenta. Espera 15 minutos o entra desde un equipo donde ya hayas ingresado."
           : "Correo o contraseña incorrectos. Verifica tus credenciales.",
       );
     } else if (result?.ok) {
