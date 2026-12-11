@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { NextRequest } from "next/server";
 
 const db = vi.hoisted(() => ({
-  sesionEvaluacion: { findUnique: vi.fn(), upsert: vi.fn() },
+  sesionEvaluacion: { count: vi.fn(), findUnique: vi.fn(), upsert: vi.fn() },
   incidenciaAntiplagio: { create: vi.fn(), findFirst: vi.fn(), delete: vi.fn(), count: vi.fn() },
   resultado: { count: vi.fn(), findFirst: vi.fn() },
 }));

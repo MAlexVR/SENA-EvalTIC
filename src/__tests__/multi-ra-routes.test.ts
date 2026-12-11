@@ -6,7 +6,7 @@ const db = vi.hoisted(() => ({
   evaluacion: { findUnique: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
   resultado: { count: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn() },
   intentoExtra: { findUnique: vi.fn() },
-  sesionEvaluacion: { upsert: vi.fn(), findUnique: vi.fn(), deleteMany: vi.fn() },
+  sesionEvaluacion: { count: vi.fn(), upsert: vi.fn(), findUnique: vi.fn(), deleteMany: vi.fn() },
   incidenciaAntiplagio: { findMany: vi.fn(), count: vi.fn() },
   aprendiz: { findUnique: vi.fn(), findFirst: vi.fn() },
 }));

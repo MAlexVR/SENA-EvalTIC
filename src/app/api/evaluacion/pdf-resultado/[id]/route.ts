@@ -9,11 +9,10 @@ import {
   puedeVerInforme,
 } from "@/lib/codigo-acceso";
 import { ipCliente } from "@/lib/ip-cliente";
-import { calcularCreditoPregunta } from "@/lib/score";
+import { conClave, estadoClave, sinClave } from "@/lib/clave";
 import { estadoRevision } from "@/lib/revision";
 import { tieneCopia, type Presentada } from "@/lib/intento";
 import { datosCurriculares } from "@/lib/resultados-aprendizaje";
-import { sanitizarParaCliente } from "@/lib/question-preparation";
 
 /**
  * Public endpoint — lets a student download their own result PDF.
@@ -48,6 +47,9 @@ export async function POST(
       evaluacion: {
         select: {
           preguntas: true,
+          activa: true,
+          fechaInicio: true,
+          fechaFin: true,
           config: true,
           competencia: true,
           codigoCompetencia: true,
@@ -68,7 +70,7 @@ export async function POST(
           evaluacionId: resultado.evaluacionId,
         },
       },
-      select: { codigoAcceso: true },
+      select: { codigoAcceso: true, activa: true, fechaInicio: true, fechaFin: true },
     }));
   // A wrong code answers like a report that does not exist
   if (!resultado || !puedeVerInforme(asignacion, resultado.codigoAcceso, body.codigo)) {
@@ -95,18 +97,10 @@ export async function POST(
     (resultado.evaluacion.config as any)?.passingScorePercentage ??
     APP_CONFIG.passingScorePercentage;
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  function sanitizarResultado(q: any): any {
-    const r = sanitizarParaCliente(q, q.tipo);
-    if (q.retroalimentacion) r.retroalimentacion = q.retroalimentacion;
-    // Without the answers the report cannot grade: send each question's credit
-    r.credito = calcularCreditoPregunta(
-      q,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      respuestasMap[String(q.id)] as any,
-    );
-    return r;
-  }
+  const clave = await estadoClave(asignacion, resultado.evaluacion, {
+    evaluacionId: resultado.evaluacionId,
+    fichaId: resultado.fichaId,
+  });
 
   return NextResponse.json({
     resultado: {
@@ -126,10 +120,12 @@ export async function POST(
       resultadosRA: resultado.resultadosRA ?? undefined,
       revision: estadoRevision(resultado),
       detalleDelBancoActual,
+      ...(!clave.disponible && { claveOculta: { desde: clave.desde } }),
       ...datosCurriculares(resultado.evaluacion),
       incidenciasAntiplagio: resultado.incidenciasAntiplagio,
     },
-    preguntas: preguntasEvaluadas.map(sanitizarResultado),
+    ficha: resultado.ficha,
+    preguntas: preguntasEvaluadas.map(clave.disponible ? conClave : sinClave),
     passingScore,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     umbralAntiplagio: (resultado.evaluacion.config as any)?.umbralAntiplagio ?? { medio: 2, alto: 3 },

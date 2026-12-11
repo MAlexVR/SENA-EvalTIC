@@ -4,7 +4,7 @@ import { leerDecimal, textoDecimal, rangoAceptado, espaciosCompletar, textosHots
 import { calcularCreditoPregunta } from "@/lib/score";
 
 const db = vi.hoisted(() => ({
-  asignacion: { findUnique: vi.fn() }, resultado: { findFirst: vi.fn() } }));
+  asignacion: { findUnique: vi.fn() }, resultado: { findFirst: vi.fn() }, sesionEvaluacion: { count: vi.fn() } }));
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 
 describe("decimal answers", () => {
@@ -67,12 +67,14 @@ describe("review of blanks and image zones", () => {
 });
 
 describe("learner re-download of the report", () => {
-  it("sends the credit of each question without its answers", async () => {
+  it("sends neither answers nor verdicts while the evaluation is open", async () => {
+    db.asignacion.findUnique.mockResolvedValue({ codigoAcceso: null, activa: true, fechaInicio: null, fechaFin: null });
     db.resultado.findFirst.mockResolvedValue({
       cedula: "1234",
       presentadoEn: new Date(),
       respuestas: { a: { preguntaId: "a", valorNumerico: 5 }, b: { preguntaId: "b", hotspotClick: { x: 90, y: 90 } } },
       evaluacion: {
+        activa: true,
         config: {},
         competencia: "C",
         codigoCompetencia: "1",
@@ -89,7 +91,8 @@ describe("learner re-download of the report", () => {
       params: Promise.resolve({ id: "r" }),
     });
     const { preguntas } = await res.json();
-    expect(preguntas.map((p: { credito: number }) => p.credito)).toEqual([1, 0]);
+    expect(preguntas[0]).not.toHaveProperty("credito");
+    expect(preguntas[0]).not.toHaveProperty("tolerancia");
     expect(preguntas[0]).not.toHaveProperty("respuestaCorrecta");
     expect(preguntas[1]).not.toHaveProperty("zonaCorrecta");
   });

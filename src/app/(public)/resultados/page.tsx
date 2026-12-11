@@ -6,7 +6,14 @@ import { useEvaluacionStore } from "@/stores/evaluacion-store";
 import { APP_CONFIG } from "@/lib/config";
 import { Markdown } from "@/components/molecules/Markdown";
 import { textoPlano } from "@/lib/markdown";
-import { espaciosCompletar, rangoAceptado, textoDecimal, textosHotspot } from "@/lib/detalle-respuesta";
+import {
+  avisoClave,
+  espaciosCompletar,
+  rangoAceptado,
+  textoDecimal,
+  textoSinClave,
+  textosHotspot,
+} from "@/lib/detalle-respuesta";
 import { calcularCreditoPregunta } from "@/lib/score";
 import {
   Card,
@@ -108,6 +115,8 @@ export default function ResultadosPage() {
     aprobado,
     puntajePorTema,
   } = displayResult;
+  // The server holds the answers back while the evaluation is open
+  const oculta = result.claveOculta;
 
   // Legacy (JSON) mode has no evaluation record: APP_CONFIG describes it
   const competencia =
@@ -503,7 +512,7 @@ export default function ResultadosPage() {
           </Card>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+        <div className={cn("grid grid-cols-1 gap-6 items-stretch", !oculta && "md:grid-cols-2")}>
           {/* Main Score Card */}
           <Card
             className={`border-t-[6px] shadow-lg ${aprobado ? "border-t-sena-green" : "border-t-red-500"}`}
@@ -606,6 +615,7 @@ export default function ResultadosPage() {
           </Card>
 
           {/* Performance by Topic — Horizontal Bars */}
+          {!oculta && (
           <Card className="border-t-[6px] border-t-sena-blue shadow-lg flex flex-col">
             <CardHeader className="pb-2">
               <CardTitle className="text-xl font-bold text-sena-blue text-center">
@@ -657,6 +667,7 @@ export default function ResultadosPage() {
               )}
             </CardContent>
           </Card>
+          )}
         </div>
 
         {/* Session integrity / antiplagio */}
@@ -721,13 +732,28 @@ export default function ResultadosPage() {
               )}
             </div>
             <CardDescription>
-              Revisa cada pregunta, tu respuesta, la correcta y la
-              retroalimentación.
+              {oculta
+                ? avisoClave(oculta.desde)
+                : "Revisa cada pregunta, tu respuesta, la correcta y la retroalimentación."}
             </CardDescription>
           </CardHeader>
           {showDetail && (
             <CardContent className="grid grid-cols-1 items-start gap-4 pt-0 xl:grid-cols-2">
               {preguntasSeleccionadas.map((q, index) => {
+                if (oculta) {
+                  return (
+                    <div key={q.id} className="min-w-0 break-words border-l-4 border-l-sena-blue rounded-lg p-4 space-y-2 bg-white">
+                      <h4 className="text-sm font-bold text-sena-blue">Pregunta {index + 1}</h4>
+                      <div className="text-sm text-sena-blue">
+                        <Markdown texto={q.enunciado ?? ""} enlaces />
+                      </div>
+                      <p className="text-sm">
+                        <span className="font-semibold text-sena-gray-dark">Tu respuesta: </span>
+                        {textoPlano(textoSinClave(q, respuestas[String(q.id)]))}
+                      </p>
+                    </div>
+                  );
+                }
                 const qResult = getQuestionResult(q);
                 const statusColor =
                   qResult.status === "correcta"

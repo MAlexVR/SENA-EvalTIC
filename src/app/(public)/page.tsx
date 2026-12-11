@@ -1,4 +1,5 @@
 import { FormularioRegistro } from "@/components/templates/FormularioRegistro";
+import { MisInformes } from "@/components/molecules/MisInformes";
 import { APP_CONFIG } from "@/lib/config";
 import { prisma } from "@/lib/prisma";
 import { fichasDisponibles } from "@/lib/asignaciones";
@@ -18,6 +19,9 @@ const REGLAS = [
     ? ["Con varios resultados de aprendizaje, apruebas con 60% o más en cada uno."]
     : []),
   "Al terminar ves tu nota y puedes descargar el informe en PDF. Para abrirlo, escribe tu número de documento de identidad.",
+  ...(conBaseDeDatos
+    ? ["Las respuestas correctas aparecen cuando se cierre la evaluación: descarga el informe de nuevo."]
+    : []),
 ];
 
 const ANTIPLAGIO: { titulo: string; detalle: string }[] = [
@@ -81,6 +85,11 @@ export default async function LandingPage() {
 
         <div className="lg:col-start-2 lg:row-start-1 lg:row-span-2">
           <FormularioRegistro fichas={fichas} />
+          {conBaseDeDatos && (
+            <div className="mt-3">
+              <MisInformes />
+            </div>
+          )}
         </div>
 
         <ul className="lg:col-start-1 lg:row-start-2 lg:self-start space-y-2 text-sm lg:text-base text-sena-gray-dark list-disc pl-5 marker:text-sena-green-dark">

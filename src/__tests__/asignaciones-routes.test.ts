@@ -8,7 +8,7 @@ const db = vi.hoisted(() => ({
   evaluacion: { findFirst: vi.fn(), delete: vi.fn() },
   resultado: { count: vi.fn(), findFirst: vi.fn() },
   intentoExtra: { findUnique: vi.fn() },
-  sesionEvaluacion: { upsert: vi.fn() },
+  sesionEvaluacion: { count: vi.fn(), upsert: vi.fn() },
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: db }));

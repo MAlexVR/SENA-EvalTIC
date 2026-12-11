@@ -14,7 +14,7 @@ import {
 import { preguntasDelIntento, tieneCopia, type Presentada } from "@/lib/intento";
 import { calcularPuntaje } from "@/lib/score";
 import { enviarCorreoResultado } from "@/lib/email";
-import { sanitizarParaCliente } from "@/lib/question-preparation";
+import { conClave, estadoClave, sinClave } from "@/lib/clave";
 import {
   listaRA,
   raSinCobertura,
@@ -31,20 +31,6 @@ const COMPLETED_EVALUATIONS_FILE = path.join(
   process.cwd(),
   "src/data/evaluaciones-completadas.json",
 );
-
-function sanitizarResultado(q: any): any {
-  const r = sanitizarParaCliente(q, q.tipo);
-  // Re-add fields needed for post-exam review (exam is complete — safe to expose)
-  if (q.retroalimentacion) r.retroalimentacion = q.retroalimentacion;
-  if (q.respuestaCorrecta !== undefined) r.respuestaCorrecta = q.respuestaCorrecta;
-  if (q.tolerancia !== undefined) r.tolerancia = q.tolerancia;
-  // emparejamiento: sanitizarParaCliente replaced pares with izquierdas/derechas; restore pares
-  if (q.pares !== undefined) r.pares = q.pares;
-  if (q.zonaCorrecta !== undefined) r.zonaCorrecta = q.zonaCorrecta;
-  // completar: restore per-segment correct answers
-  if (q.tipo === "completar" && Array.isArray(q.segmentos)) r.segmentos = q.segmentos;
-  return r;
-}
 
 const MENSAJE_SIN_SESION =
   "Esta evaluación ya fue enviada o la sesión no existe. Si no ves tu resultado, inicia de nuevo la evaluación.";
@@ -79,6 +65,20 @@ const finalizarSchema = z.object({
     .max(MAX_PENDIENTES, "Demasiadas incidencias pendientes")
     .optional(),
 });
+
+/** The learner's review: score and own answers; the key only once it is closed. */
+function revisionDe(
+  resultado: ReturnType<typeof calcularPuntaje>,
+  preguntas: any[],
+  clave: { disponible: boolean; desde: string | null },
+) {
+  if (clave.disponible) return { resultado, preguntasCompletas: preguntas.map(conClave) };
+  return {
+    // Per-topic scores would tell which single question was right
+    resultado: { ...resultado, puntajePorTema: undefined, claveOculta: { desde: clave.desde } },
+    preguntasCompletas: preguntas.map(sinClave),
+  };
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -305,7 +305,7 @@ export async function POST(request: NextRequest) {
 
         return NextResponse.json({
           resultado,
-          preguntasCompletas: preguntasEvaluadas.map(sanitizarResultado),
+          preguntasCompletas: preguntasEvaluadas.map(conClave),
           esPrueba: true,
           paraRevision,
           incidenciasAntiplagio: incidenciasServidor,
@@ -330,7 +330,13 @@ export async function POST(request: NextRequest) {
       }
 
       let guardado = false;
+      let clave: Awaited<ReturnType<typeof estadoClave>>;
       try {
+        const asignacion = await prisma.asignacion.findUnique({
+          where: { fichaId_evaluacionId: { fichaId, evaluacionId } },
+          select: { codigoAcceso: true, activa: true, fechaInicio: true, fechaFin: true },
+        });
+        clave = await estadoClave(asignacion, evaluacion, { evaluacionId, fichaId });
         // A3+B1 — Verificar límite de intentos y calcular intentoNumero server-side
         // One read gives both the used count and the next number: if two submits see
       // the same snapshot they pick the same number and the unique index rejects one.
@@ -392,6 +398,7 @@ export async function POST(request: NextRequest) {
             })),
             evaluacionId,
             fichaId,
+            codigoAcceso: asignacion?.codigoAcceso ?? null,
           },
         });
         guardado = true;
@@ -439,8 +446,7 @@ export async function POST(request: NextRequest) {
       });
 
       return NextResponse.json({
-        resultado,
-        preguntasCompletas: preguntasEvaluadas.map(sanitizarResultado),
+        ...revisionDe(resultado, preguntasEvaluadas, clave),
         paraRevision,
         incidenciasAntiplagio: incidenciasServidor,
       });
@@ -504,10 +510,10 @@ export async function POST(request: NextRequest) {
       registrarError("No se pudo guardar la evaluación en disco", fsError);
     }
 
-    return NextResponse.json({
-      resultado,
-      preguntasCompletas: preguntasEvaluadas.map(sanitizarResultado),
-    });
+    // The JSON mode has no closing: its answers are never published
+    return NextResponse.json(
+      revisionDe(resultado, preguntasEvaluadas, { disponible: false, desde: null }),
+    );
   } catch (error) {
     registrarError("Error al finalizar evaluación", error);
     return NextResponse.json(

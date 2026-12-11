@@ -23,8 +23,7 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useEvaluacionStore } from "@/stores/evaluacion-store";
 import { APP_CONFIG } from "@/lib/config";
-import type { EvaluacionResultado } from "@/lib/score";
-import { generatePDF, savePdf } from "@/lib/pdf-generator";
+import { descargarInforme } from "@/lib/descargar-informe";
 import {
   AlertCircle,
   Loader2,
@@ -217,60 +216,11 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
   const handleDownloadPDF = async () => {
     if (!aprendiz?.ultimoResultadoId) return;
     setDownloadingPdf(true);
+    setStartError(null);
     try {
-      const res = await fetch(
-        `/api/evaluacion/pdf-resultado/${aprendiz.ultimoResultadoId}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ cedula: cedula.trim(), codigo }),
-        },
-      );
-      if (!res.ok) return;
-      const { resultado, preguntas, umbralAntiplagio } = await res.json();
-
-      // Build result from DB-stored values — questions are sanitized (no respuestaCorrecta)
-      // so recalculating would yield 0. Use the authoritative persisted score.
-      const evaluacionResultado: EvaluacionResultado = {
-        puntajeTotal: resultado.puntaje,
-        aprobado: resultado.aprobado,
-        preguntasCorrectas: resultado.preguntasCorrectas,
-        preguntasIncorrectas: resultado.totalPreguntas - resultado.preguntasCorrectas,
-        preguntasParciales: 0,
-        totalPreguntas: resultado.totalPreguntas,
-        puntajePorTema: {},
-        resultadosRA: resultado.resultadosRA,
-        revision: resultado.revision,
-        detalleDelBancoActual: resultado.detalleDelBancoActual,
-        competencia: resultado.competencia,
-        aprendizajes: resultado.aprendizajes,
-      };
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const respuestas = resultado.respuestas as Record<string, any>;
-
-      const bytes = await generatePDF(
-        {
-          nombres: resultado.nombres,
-          apellidos: resultado.apellidos,
-          tipoDocumento: resultado.tipoDocumento,
-          numeroDocumento: resultado.cedula,
-          correo: resultado.email ?? "",
-          ficha: aprendiz.ficha.numero,
-          programaFormacion: aprendiz.ficha.programa,
-        },
-        evaluacionResultado,
-        resultado.tiempoUsado,
-        preguntas,
-        respuestas,
-        resultado.incidenciasAntiplagio,
-        umbralAntiplagio,
-      );
-      savePdf(
-        bytes,
-        `Evaluacion_${resultado.nombres.replace(/\s+/g, "")}_${resultado.cedula}_I${resultado.intento}.pdf`,
-      );
-    } catch {
-      // silently ignore
+      await descargarInforme(aprendiz.ultimoResultadoId, cedula.trim(), codigo);
+    } catch (e) {
+      setStartError(e instanceof Error ? e.message : "No se pudo descargar el informe.");
     } finally {
       setDownloadingPdf(false);
     }
@@ -480,22 +430,23 @@ export function FormularioRegistro({ fichas = [] }: FormularioRegistroProps) {
                   {instructorEmail && <strong>📧 {instructorEmail}</strong>}
                 </AlertDescription>
               </Alert>
-              {aprendiz.ultimoResultadoId && (
-                <Button
-                  onClick={handleDownloadPDF}
-                  disabled={downloadingPdf}
-                  variant="outline"
-                  className="w-full gap-2 border-sena-blue/30 text-sena-blue hover:bg-sena-blue/5"
-                >
-                  {downloadingPdf ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <FileDown className="w-4 h-4" />
-                  )}
-                  {downloadingPdf ? "Generando informe..." : "Descargar mi informe (último intento)"}
-                </Button>
-              )}
             </div>
+          )}
+
+          {aprendiz.ultimoResultadoId && (
+            <Button
+              onClick={handleDownloadPDF}
+              disabled={downloadingPdf}
+              variant="outline"
+              className="w-full gap-2 border-sena-blue/30 text-sena-blue hover:bg-sena-blue/5"
+            >
+              {downloadingPdf ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <FileDown className="w-4 h-4" />
+              )}
+              {downloadingPdf ? "Generando informe..." : "Descargar mi informe (último intento)"}
+            </Button>
           )}
 
           {/* Email input */}

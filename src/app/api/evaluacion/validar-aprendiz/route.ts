@@ -88,9 +88,9 @@ export async function POST(req: NextRequest) {
     const intentosPermitidos = evaluacion.maxIntentos + (await getIntentosExtra(aprendiz.id, evaluacion.id));
     const puedeIniciar = intentosUsados < intentosPermitidos;
 
-    // When attempts exhausted, fetch last resultado ID so the student can download their report
+    // The learner can fetch the last report again, with attempts left or not
     let ultimoResultadoId: string | null = null;
-    if (!puedeIniciar) {
+    if (intentosUsados > 0) {
       const ultimo = await prisma.resultado.findFirst({
         where: { cedula, evaluacionId: evaluacion.id, esPrueba: false },
         orderBy: { intento: "desc" },

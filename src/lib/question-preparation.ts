@@ -155,5 +155,33 @@ export function sanitizarParaCliente(pregunta: any, tipo: TipoPregunta): any {
       }
       break;
   }
+  return soloVisible(q);
+}
+
+// An allow list: a hand written bank may carry the answer under any other name
+const CAMPOS = [
+  "id", "tipo", "tema", "codigoRA", "enunciado", "texto", "instruccion", "unidad",
+  "imagen", "imagenAlt", "opciones", "izquierdas", "derechas", "elementos",
+  "categorias", "segmentos",
+];
+const SUBCAMPOS: Record<string, string[]> = {
+  opciones: ["id", "texto"],
+  elementos: ["id", "texto"],
+  categorias: ["id", "etiqueta"],
+  segmentos: ["tipo", "contenido", "id", "opciones"],
+};
+
+const elegir = (valor: any, campos: string[]) =>
+  Object.fromEntries(Object.entries(valor).filter(([k]) => campos.includes(k)));
+
+function soloVisible(pregunta: any): any {
+  const q: any = elegir(pregunta, CAMPOS);
+  for (const [campo, campos] of Object.entries(SUBCAMPOS)) {
+    if (Array.isArray(q[campo])) {
+      q[campo] = q[campo].map((v: any) =>
+        v && typeof v === "object" ? elegir(v, campos) : v,
+      );
+    }
+  }
   return q;
 }

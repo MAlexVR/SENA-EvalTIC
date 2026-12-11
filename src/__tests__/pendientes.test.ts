@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import * as XLSX from "xlsx";
 
 const db = vi.hoisted(() => ({
+  sesionEvaluacion: { count: vi.fn() },
   asignacion: { findUnique: vi.fn() },
   resultado: { findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn() },
   evaluacion: { findUnique: vi.fn() },

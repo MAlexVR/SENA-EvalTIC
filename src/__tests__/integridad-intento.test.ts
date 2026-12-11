@@ -8,7 +8,7 @@ import sharp from "sharp";
 const db = vi.hoisted(() => ({
   asignacion: { findUnique: vi.fn() },
   evaluacion: { findUnique: vi.fn() },
-  sesionEvaluacion: { findUnique: vi.fn(), upsert: vi.fn(), deleteMany: vi.fn(), create: vi.fn() },
+  sesionEvaluacion: { count: vi.fn(), findUnique: vi.fn(), upsert: vi.fn(), deleteMany: vi.fn(), create: vi.fn() },
   incidenciaAntiplagio: { findMany: vi.fn(), count: vi.fn() },
   resultado: { count: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn(), updateMany: vi.fn() },
   aprendiz: { findUnique: vi.fn() },
@@ -328,8 +328,8 @@ describe("re-downloading the report", () => {
   it("grades with the questions stored on the result, not the edited bank", async () => {
     db.resultado.findFirst.mockResolvedValue(fila({ preguntasPresentadas: [guardada("a")] }));
     const data = await pedir();
-    expect(data.preguntas[0].credito).toBe(1);
-    expect(data.preguntas[0]).not.toHaveProperty("respuestaCorrecta");
+    // Unassigned, so closed: the key is the stored one, not the edited bank's
+    expect(data.preguntas[0].respuestaCorrecta).toEqual(["verdadero"]);
     expect(data.resultado.detalleDelBancoActual).toBe(false);
   });
 

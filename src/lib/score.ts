@@ -18,6 +18,9 @@ export interface EvaluacionResultado {
   aprendizajes?: { codigo: string; nombre: string }[];
   // Antiplagio review state of a stored or just finished attempt
   revision?: EstadoRevision | null;
+  // Present while the evaluation is open: no answers or verdicts per question.
+  // `desde` is when it closes, if it has an end date
+  claveOculta?: { desde: string | null };
   // A stored report rebuilt without the questions the learner saw
   detalleDelBancoActual?: boolean;
 }

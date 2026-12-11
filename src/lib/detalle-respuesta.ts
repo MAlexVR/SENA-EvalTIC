@@ -53,6 +53,55 @@ export function espaciosCompletar(
     });
 }
 
+/** When the answers appear, and how to get them. */
+export function avisoClave(desde: string | null) {
+  const cuando = desde
+    ? ` (a partir del ${new Date(desde).toLocaleString("es-CO", { dateStyle: "long", timeStyle: "short" })})`
+    : "";
+  return `Las respuestas correctas y la retroalimentación se publican cuando se cierre la evaluación para tu ficha${cuando}. Después, descarga de nuevo tu informe en la portada, en «Descargar el informe de una evaluación».`;
+}
+
+/** What the learner answered, from a question that carries no answers. */
+export function textoSinClave(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  q: any,
+  r: RespuestaAprendiz | undefined,
+): string {
+  if (!r) return "No respondida";
+  type Item = { id: string | number; texto?: string; etiqueta?: string };
+  const items: Item[] = [...(q.opciones ?? []), ...(q.elementos ?? []), ...(q.categorias ?? [])];
+  const nombres = new Map(items.map((i) => [String(i.id), i.texto ?? i.etiqueta ?? ""]));
+  const nombre = (id: unknown) => nombres.get(String(id)) ?? String(id);
+  const lista = (v: string[]) => v.map(nombre).join("; ");
+
+  switch (q.tipo) {
+    case "verdadero_falso":
+      return r.respuestaIds?.[0] === "verdadero" ? "Verdadero" : r.respuestaIds?.[0] === "falso" ? "Falso" : "Sin respuesta";
+    case "numerica":
+      return r.valorNumerico == null ? "Sin respuesta" : `${textoDecimal(r.valorNumerico)}${q.unidad ? ` ${q.unidad}` : ""}`;
+    case "ordenamiento":
+      return (r.ordenamiento ?? []).map((id, i) => `${i + 1}. ${nombre(id)}`).join("; ") || "Sin respuesta";
+    case "clasificacion":
+      return (
+        Object.entries(r.clasificacion ?? {})
+          .map(([cat, ids]) => `${nombre(cat)}: ${ids.map(nombre).join(", ")}`)
+          .join("; ") || "Sin respuesta"
+      );
+    case "emparejamiento":
+      return Object.entries(r.emparejamientos ?? {}).map(([a, b]) => `${a} → ${b}`).join("; ") || "Sin respuesta";
+    case "completar":
+      return (
+        espaciosCompletar(q, r)
+          .map((e, i) => `Espacio ${i + 1}: ${e.respuesta || "—"}`)
+          .join("; ") || "Sin respuesta"
+      );
+    case "hotspot":
+      return textosHotspot({}, r).marcada;
+    default:
+      return lista(r.respuestaIds ?? []) || "Ninguna selección";
+  }
+}
+
 export function textosHotspot(
   pregunta: { zonaCorrecta?: { cx: number; cy: number; radio: number } },
   respuesta: RespuestaAprendiz | undefined,

@@ -5,7 +5,7 @@ import { NextRequest } from "next/server";
 const db = vi.hoisted(() => ({
   asignacion: { findUnique: vi.fn() },
   evaluacion: { findUnique: vi.fn() },
-  sesionEvaluacion: { findUnique: vi.fn(), deleteMany: vi.fn(), create: vi.fn(), upsert: vi.fn() },
+  sesionEvaluacion: { count: vi.fn(), findUnique: vi.fn(), deleteMany: vi.fn(), create: vi.fn(), upsert: vi.fn() },
   incidenciaAntiplagio: { findMany: vi.fn(), create: vi.fn() },
   resultado: { findMany: vi.fn(), findFirst: vi.fn(), create: vi.fn(), count: vi.fn() },
   aprendiz: { findUnique: vi.fn() },

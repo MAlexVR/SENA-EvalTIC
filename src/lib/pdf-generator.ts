@@ -2,7 +2,14 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { PDFDocument } from "@cantoo/pdf-lib";
 import { ETIQUETA_REVISION } from "@/lib/revision";
-import { espaciosCompletar, rangoAceptado, textoDecimal, textosHotspot } from "@/lib/detalle-respuesta";
+import {
+  avisoClave,
+  espaciosCompletar,
+  rangoAceptado,
+  textoDecimal,
+  textoSinClave,
+  textosHotspot,
+} from "@/lib/detalle-respuesta";
 import { textoPlano } from "@/lib/markdown";
 import { APP_CONFIG } from "./config";
 import { EvaluacionResultado, calcularCreditoPregunta } from "./score";
@@ -711,6 +718,15 @@ export async function generatePDF(
     ctx.y += 4;
   }
 
+  const oculta = resultado.claveOculta;
+  if (oculta) {
+    doc.setFontSize(8.5);
+    doc.setFont(font, "italic");
+    tc(doc, GRAY);
+    ctx.y = wrapText(ctx, avisoClave(oculta.desde), MARGIN, CONTENT_W, 4.5);
+    ctx.y += 4;
+  }
+
   preguntas.forEach((q, index) => {
     const qId = String(q.id);
     const ua = respuestas[qId];
@@ -720,9 +736,8 @@ export async function generatePDF(
     let correctTextStr = "";
     let creditoInfo = "";
 
-    if (ua) {
-      // A report without answer keys carries the credit computed by the server
-      const credito = (q as { credito?: number }).credito ?? calcularCreditoPregunta(q, ua);
+    if (ua && !oculta) {
+      const credito = calcularCreditoPregunta(q, ua);
       isCorrect = credito === 1 ? "Correcta" : credito > 0 ? "Parcial" : "Incorrecta";
 
       if (q.tipo === "seleccion_unica" || q.tipo === "seleccion_multiple") {
@@ -797,7 +812,16 @@ export async function generatePDF(
     ctx.y += 2;
 
     // Answer section
-    if (q.tipo === "verdadero_falso" && ua) {
+    if (oculta) {
+      ctx.y = checkPage(ctx, 10);
+      doc.setFontSize(8.5);
+      doc.setFont(font, "bold");
+      tc(doc, SENA_BLUE);
+      doc.text("Su respuesta:", MARGIN + 3, ctx.y);
+      doc.setFont(font, "normal");
+      tc(doc, BLACK);
+      ctx.y = wrapText(ctx, n(textoPlano(textoSinClave(q, ua))), MARGIN + 38, CONTENT_W - 41, 5);
+    } else if (q.tipo === "verdadero_falso" && ua) {
       const seleccionado: string | undefined = ua.respuestaIds?.[0];
       const correcto: string | undefined = (q.respuestaCorrecta as string[] | undefined)?.[0];
       const toLabel = (v: string | undefined) =>
@@ -841,38 +865,6 @@ export async function generatePDF(
       if (isCorrect !== "Correcta" && clave !== undefined) {
         correctTextStr = rangoAceptado(clave, (q as any).tolerancia ?? 0, unidad);
       }
-    } else if (
-      ua &&
-      (q as { credito?: number }).credito !== undefined &&
-      ["ordenamiento", "clasificacion", "emparejamiento"].includes(q.tipo)
-    ) {
-      // Public report: no answer key, so only what the learner answered
-      const texto = new Map<string, string>(
-        [...((q as any).elementos ?? []), ...((q as any).categorias ?? [])].map(
-          (e: any) => [e.id, e.texto ?? e.etiqueta],
-        ),
-      );
-      const nombre = (id: string) => texto.get(id) ?? id;
-      answerText = n(
-        q.tipo === "ordenamiento"
-          ? (ua.ordenamiento ?? []).map((id, i) => `${i + 1}. ${nombre(id)}`).join("; ")
-          : q.tipo === "clasificacion"
-            ? Object.entries(ua.clasificacion ?? {})
-                .map(([cat, ids]) => `${nombre(cat)}: ${(ids as string[]).map(nombre).join(", ")}`)
-                .join("; ")
-            : Object.entries(ua.emparejamientos ?? {})
-                .map(([izq, der]) => `${izq} → ${der}`)
-                .join("; "),
-      );
-      ctx.y = checkPage(ctx, 10);
-      doc.setFontSize(8.5);
-      doc.setFont(font, "bold");
-      tc(doc, SENA_BLUE);
-      doc.text("Su respuesta:", MARGIN + 3, ctx.y);
-      doc.setFont(font, "normal");
-      if (isCorrect === "Correcta") tc(doc, SENA_GREEN);
-      else tc(doc, RED);
-      ctx.y = wrapText(ctx, answerText || "(sin respuesta)", MARGIN + 38, CONTENT_W - 41, 5);
     } else if (q.tipo === "ordenamiento" && ua) {
       const elementos: Array<{ id: string; texto: string }> = (q as any).elementos ?? [];
       const idToTexto = Object.fromEntries(elementos.map((e) => [e.id, e.texto]));
@@ -1078,16 +1070,14 @@ export async function generatePDF(
       if (isCorrect !== "Correcta") correctTextStr = esperada;
     } else if (q.tipo === "completar" && ua) {
       const espacios = espaciosCompletar(q as any, ua);
-      // The public report has no answer key: it shows the question's status only
-      const conClave = (q as any).credito === undefined;
       const tableBody = espacios.map((e, i) => [
         `Espacio ${i + 1}`,
         n(e.respuesta || "(sin respuesta)"),
         e.ok ? "1" : "0",
-        n(conClave ? e.correcta : "-"),
+        n(e.correcta),
       ]);
 
-      if (isCorrect === "Parcial" && conClave) {
+      if (isCorrect === "Parcial") {
         creditoInfo = `${espacios.filter((e) => e.ok).length} de ${espacios.length} espacios correctos`;
       }
 
@@ -1254,19 +1244,21 @@ export async function generatePDF(
       ctx.y = wrapText(ctx, answerText, MARGIN + 38, CONTENT_W - 41, 5);
     }
 
-    // Result badge
-    ctx.y = checkPage(ctx, 7);
-    doc.setFont(font, "bold");
-    doc.setFontSize(8.5);
-    if (isCorrect === "Correcta") tc(doc, SENA_GREEN);
-    else if (isCorrect === "Incorrecta") tc(doc, RED);
-    else if (isCorrect === "Parcial") tc(doc, AMBER);
-    else tc(doc, GRAY);
-    const badgeLabel = isCorrect === "Parcial" && creditoInfo
-      ? `Resultado: ${isCorrect} (${creditoInfo})`
-      : `Resultado: ${isCorrect}`;
-    doc.text(badgeLabel, MARGIN + 3, ctx.y);
-    ctx.y += 5;
+    // Result badge: not while the answers are held back
+    if (!oculta) {
+      ctx.y = checkPage(ctx, 7);
+      doc.setFont(font, "bold");
+      doc.setFontSize(8.5);
+      if (isCorrect === "Correcta") tc(doc, SENA_GREEN);
+      else if (isCorrect === "Incorrecta") tc(doc, RED);
+      else if (isCorrect === "Parcial") tc(doc, AMBER);
+      else tc(doc, GRAY);
+      const badgeLabel = isCorrect === "Parcial" && creditoInfo
+        ? `Resultado: ${isCorrect} (${creditoInfo})`
+        : `Resultado: ${isCorrect}`;
+      doc.text(badgeLabel, MARGIN + 3, ctx.y);
+      ctx.y += 5;
+    }
 
     // Correct answer hint (selection questions only)
     if (correctTextStr) {
