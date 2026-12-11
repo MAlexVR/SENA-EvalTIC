@@ -5,6 +5,13 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el v
 
 ---
 
+## [2.3.2] - 2026-12-11
+
+- La pantalla de examen ya no obliga a desplazarse en las alturas habituales de computador; en pantallas bajas se compacta y se oculta el pie.
+- El encabezado y el pie vuelven al verde institucional claro.
+
+---
+
 ## [2.3.1] - 2026-12-11
 
 > Sin migraciones. Corrige los límites para instalaciones donde todos los usuarios llegan con una misma dirección.
