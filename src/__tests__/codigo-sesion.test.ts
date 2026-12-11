@@ -34,7 +34,7 @@ const asignacion = (codigoAcceso: string | null, cedulas = ["1234"], id = "a") =
     id: "fi",
     numero: "2501234",
     programa: "P",
-    aprendices: cedulas.includes(args?.include.ficha.select.aprendices.where.cedula)
+    aprendices: cedulas.includes(args?.include?.ficha.select.aprendices.where.cedula)
       ? [{ id: "ap", nombres: "Ana", apellidos: "Ruiz", tipoDocumento: "CC", email: null }]
       : [],
   },

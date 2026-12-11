@@ -20,7 +20,7 @@ const REGLAS = [
     : []),
   "Al terminar ves tu nota y puedes descargar el informe en PDF. Para abrirlo, escribe tu número de documento de identidad.",
   ...(conBaseDeDatos
-    ? ["Las respuestas correctas aparecen cuando se cierre la evaluación: descarga el informe de nuevo."]
+    ? ["Las respuestas correctas aparecen cuando la evaluación se cierre para todas las fichas: descarga el informe de nuevo."]
     : []),
 ];
 

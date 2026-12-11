@@ -1193,7 +1193,7 @@ export function PreguntaForm({
           {/* Retroalimentación */}
           <div className="grid gap-1.5">
             <Label className="text-xs font-semibold text-sena-blue">
-              Retroalimentación (opcional): el aprendiz la ve al terminar
+              Retroalimentación (opcional): el aprendiz la ve cuando la evaluación se cierra para todas sus fichas
             </Label>
             <textarea
               className="flex min-h-[60px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none"

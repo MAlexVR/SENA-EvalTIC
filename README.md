@@ -342,7 +342,7 @@ Acceso en `/instructor/login`. Incluye enlace **← Volver al inicio** para regr
    Con varios resultados de aprendizaje, la selección incluye preguntas de todos; si el banco o la distribución no alcanzan, la evaluación no inicia y se informa el RA faltante. Las preguntas presentadas y no respondidas cuentan como 0 en su RA, se aprueba con mínimo 60 % en cada uno (el porcentaje mínimo global no aplica) y los puntajes por RA aparecen en resultados y en el PDF.
 7. Ve su nota, sus respuestas y los puntajes por RA, con PDF descargable (se abre con su número de documento), tarjeta de **integridad de sesión** (incidencias antiplagio); el instructor recibe el resultado por correo (al aprendiz no se le envía ningún correo)
 
-**Respuestas correctas:** se publican cuando la evaluación se cierra para la ficha (pasó la fecha de fin o se desactivó, y nadie de la ficha la está presentando). Antes, el servidor no envía claves, aciertos por pregunta, puntajes por tema ni retroalimentación; si algún resultado de aprendizaje tuvo menos de 3 preguntas, tampoco el puntaje por resultado.
+**Respuestas correctas:** se publican cuando la evaluación se cierra para **todas** las fichas que la tienen asignada (en cada una pasó la fecha de fin, o se desactivó o quitó la asignación; o se desactivó la evaluación) y nadie la está presentando. Una sola ficha abierta, programada o sin fecha de fin las retiene para todas. Antes, el servidor no envía claves, aciertos por pregunta, puntajes por tema ni retroalimentación; si algún resultado de aprendizaje tuvo menos de 3 preguntas, tampoco el puntaje por resultado.
 
 **Volver a descargar el informe:** en el paso 4, si ya hay un intento, aparece **«Descargar mi informe (último intento)»**. Cuando la ficha ya no está abierta, se usa **«Descargar el informe de una evaluación»** en la portada, con ficha, documento y código (el que usó o el vigente). Después del cierre ese informe trae las respuestas.
 
@@ -628,7 +628,7 @@ La plantilla descargable (`Detalle de ficha → Descargar plantilla aprendices`)
 - El proxy HTTPS debe ser la única entrada a la app, sobrescribir o agregar `X-Forwarded-For` y limitar el tamaño de las solicitudes. Con otra cadena de proxies ajuste `TRUSTED_PROXY_HOPS` o `CLIENT_IP_HEADER`.
 - Contra una inundación, quien aún no ha probado el código desde su navegador (o usa una asignación sin código) sigue dependiendo del límite de la IP. Quien tenga el código y documentos de compañeros puede gastar las bolsas de ellos, que vuelven entonces al límite de la IP. La saturación de la red o del servidor no se resuelve en la aplicación: requiere el proxy, el firewall o ubicar el equipo. La marca es `Secure` en producción: sin HTTPS no se guarda.\n- Los contadores de intentos viven en memoria: valen para una sola réplica y se reinician con la app.
 - El aprendiz se identifica con documento y código compartido en clase: quien esté en la sesión y conozca el documento de otro puede suplantarlo.
-- La publicación de respuestas es por ficha: si otra ficha sigue presentando la misma evaluación, pueden compartirse.
+- La publicación de respuestas espera a todas las fichas asignadas en ese momento. Una ficha asignada después, o las mismas preguntas copiadas a otra evaluación, no se pueden proteger: quien ya vio las respuestas puede compartirlas.
 
 ---
 

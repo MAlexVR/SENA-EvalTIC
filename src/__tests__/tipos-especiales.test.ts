@@ -4,7 +4,7 @@ import { leerDecimal, textoDecimal, rangoAceptado, espaciosCompletar, textosHots
 import { calcularCreditoPregunta } from "@/lib/score";
 
 const db = vi.hoisted(() => ({
-  asignacion: { findUnique: vi.fn() }, resultado: { findFirst: vi.fn() }, sesionEvaluacion: { count: vi.fn() } }));
+  asignacion: { findUnique: vi.fn(), findMany: vi.fn() }, resultado: { findFirst: vi.fn() }, sesionEvaluacion: { count: vi.fn() } }));
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 
 describe("decimal answers", () => {
@@ -68,7 +68,9 @@ describe("review of blanks and image zones", () => {
 
 describe("learner re-download of the report", () => {
   it("sends neither answers nor verdicts while the evaluation is open", async () => {
-    db.asignacion.findUnique.mockResolvedValue({ codigoAcceso: null, activa: true, fechaInicio: null, fechaFin: null });
+    const abierta = { codigoAcceso: null, activa: true, fechaInicio: null, fechaFin: null };
+    db.asignacion.findUnique.mockResolvedValue(abierta);
+    db.asignacion.findMany.mockResolvedValue([abierta]);
     db.resultado.findFirst.mockResolvedValue({
       cedula: "1234",
       presentadoEn: new Date(),

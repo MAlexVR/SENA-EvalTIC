@@ -255,6 +255,11 @@ export function AsignacionesCell({ fichaId, fichaNumero, asignaciones, evaluacio
                   />
                 </div>
               ))}
+              <p className="text-xs text-sena-gray-dark/70">
+                Las respuestas correctas se publican cuando la evaluación se cierra para todas las
+                fichas que la tienen y nadie la presenta: una ficha abierta o sin fecha de fin las
+                retiene para todas.
+              </p>
             </div>
           )}
           <DialogFooter>

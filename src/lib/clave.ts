@@ -1,6 +1,7 @@
 /**
- * When a learner may see the answers: once the evaluation is closed for their
- * ficha. Until then nothing that tells them leaves the server.
+ * When a learner may see the answers: once the evaluation is closed for every
+ * ficha that has it and nobody is presenting it. Until then nothing that tells
+ * them leaves the server.
  */
 import { getEffectiveDates, type DateSource } from "@/lib/effective-dates";
 import { sanitizarParaCliente } from "@/lib/question-preparation";
@@ -26,18 +27,34 @@ export function cierreDeClave(
     : { cerrada: false, desde: fechaFin };
 }
 
-/** Also waits for whoever of the ficha is still presenting. */
+/**
+ * The same questions go to every ficha, so one that is still open, or anyone
+ * still presenting, keeps them hidden from all. `desde` is when the last open
+ * one ends, when they all have an end.
+ */
 export async function estadoClave(
-  asignacion: AsignacionClave | null | undefined,
   evaluacion: DateSource & { activa: boolean },
-  donde: { evaluacionId: string; fichaId: string },
+  evaluacionId: string,
 ): Promise<{ disponible: boolean; desde: string | null }> {
   const ahora = new Date();
-  const { cerrada, desde } = cierreDeClave(asignacion, evaluacion, ahora);
-  if (!cerrada) return { disponible: false, desde: desde?.toISOString() ?? null };
   const { prisma } = await import("@/lib/prisma");
+  const asignaciones = await prisma.asignacion.findMany({
+    where: { evaluacionId },
+    select: { activa: true, fechaInicio: true, fechaFin: true },
+  });
+  const abiertas = asignaciones
+    .map((a) => cierreDeClave(a, evaluacion, ahora))
+    .filter((c) => !c.cerrada);
+  if (abiertas.length > 0) {
+    const fines = abiertas.map((c) => c.desde?.getTime());
+    return {
+      disponible: false,
+      desde: fines.every((f) => f !== undefined) ? new Date(Math.max(...fines)).toISOString() : null,
+    };
+  }
   const presentando = await prisma.sesionEvaluacion.count({
-    where: { ...donde, expiradoEn: { gt: ahora } },
+    // The instructor's own test attempt does not count
+    where: { evaluacionId, fichaId: { not: "prueba" }, expiradoEn: { gt: ahora } },
   });
   return { disponible: !presentando, desde: null };
 }

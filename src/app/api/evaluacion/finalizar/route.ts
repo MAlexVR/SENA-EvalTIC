@@ -344,9 +344,9 @@ export async function POST(request: NextRequest) {
       try {
         const asignacion = await prisma.asignacion.findUnique({
           where: { fichaId_evaluacionId: { fichaId, evaluacionId } },
-          select: { codigoAcceso: true, activa: true, fechaInicio: true, fechaFin: true },
+          select: { codigoAcceso: true },
         });
-        clave = await estadoClave(asignacion, evaluacion, { evaluacionId, fichaId });
+        clave = await estadoClave(evaluacion, evaluacionId);
         // A3+B1 — Verificar límite de intentos y calcular intentoNumero server-side
         // One read gives both the used count and the next number: if two submits see
       // the same snapshot they pick the same number and the unique index rejects one.

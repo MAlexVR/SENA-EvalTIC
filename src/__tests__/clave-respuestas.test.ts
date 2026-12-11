@@ -38,6 +38,11 @@ const evaluacion = {
 };
 const abierta = { activa: true, codigoAcceso: "ABC234", fechaInicio: null, fechaFin: hora(48) };
 
+/** The assignment of the learner's ficha, plus the ones of other fichas. */
+const asignada = (propia: object | null, ...otras: object[]) => {
+  db.asignacion.findUnique.mockResolvedValue(propia);
+  db.asignacion.findMany.mockResolvedValue(propia ? [propia, ...otras] : otras);
+};
 const sinSecretos = (cuerpo: unknown) => {
   const texto = JSON.stringify(cuerpo);
   for (const secreto of SECRETOS) expect(texto).not.toContain(secreto);
@@ -71,7 +76,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(AHORA);
   db.evaluacion.findUnique.mockResolvedValue(evaluacion);
-  db.asignacion.findUnique.mockResolvedValue(abierta);
+  asignada(abierta);
   db.sesionEvaluacion.findUnique.mockResolvedValue({
     iniciadoEn: INICIO, expiradoEn: hora(1), preguntasPresentadas: preguntas.map((p) => ({ id: p.id, pregunta: p })),
   });
@@ -121,12 +126,42 @@ describe("before the closing", () => {
     expect(cuerpo.resultado.respuestas).toEqual(respuestas);
   });
 
-  it("stays hidden past the end while someone of the ficha is still presenting", async () => {
-    db.asignacion.findUnique.mockResolvedValue({ ...abierta, fechaFin: hora(-0.1) });
+  const cerrada = { ...abierta, fechaFin: hora(-1) };
+
+  it.each([
+    ["finishing", finalizar],
+    ["downloading again", () => descargar()],
+  ])("stays hidden while another ficha has it open: %s", async (_caso, pedir) => {
+    asignada(cerrada, { ...abierta, fechaFin: hora(5) }, { ...abierta, fechaFin: hora(72) });
+    const cuerpo = await pedir();
+    sinSecretos(cuerpo);
+    expect(cuerpo.resultado.claveOculta).toEqual({ desde: hora(72).toISOString() });
+    expect(db.asignacion.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { evaluacionId: "ev" } }));
+  });
+
+  it.each([
+    ["has no end", { ...abierta, fechaFin: null }],
+    ["has not started", { ...abierta, fechaInicio: hora(24), fechaFin: null }],
+  ])("gives no date when another ficha %s", async (_caso, otra) => {
+    asignada(cerrada, otra, { ...abierta, fechaFin: hora(72) });
+    const cuerpo = await descargar();
+    sinSecretos(cuerpo);
+    expect(cuerpo.resultado.claveOculta).toEqual({ desde: null });
+  });
+
+  it("stays hidden for a ficha no longer assigned while another has it open", async () => {
+    asignada(null, abierta);
+    db.resultado.findFirst.mockResolvedValue({ ...guardado, evaluacion });
+    sinSecretos(await finalizar());
+  });
+
+  it("stays hidden past the end while someone is still presenting it, in any ficha", async () => {
+    asignada({ ...abierta, fechaFin: hora(-0.1) });
     db.sesionEvaluacion.count.mockResolvedValue(1);
     sinSecretos(await descargar());
     expect(db.sesionEvaluacion.count).toHaveBeenCalledWith({
-      where: { evaluacionId: "ev", fichaId: "fi", expiradoEn: { gt: AHORA } },
+      // The instructor's own test attempt does not count
+      where: { evaluacionId: "ev", fichaId: { not: "prueba" }, expiradoEn: { gt: AHORA } },
     });
   });
 
@@ -137,7 +172,9 @@ describe("before the closing", () => {
 });
 
 describe("after the closing", () => {
-  beforeEach(() => db.asignacion.findUnique.mockResolvedValue({ ...abierta, fechaFin: hora(-1) }));
+  const cerrada = { ...abierta, fechaFin: hora(-1) };
+  // Every ficha: past its end, or its assignment switched off
+  beforeEach(() => asignada(cerrada, cerrada, { ...abierta, activa: false }));
 
   it.each([["finishing", finalizar], ["downloading again", () => descargar()]])(
     "%s shows the answers and feedback",

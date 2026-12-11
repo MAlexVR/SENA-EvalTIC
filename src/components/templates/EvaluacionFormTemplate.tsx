@@ -556,7 +556,7 @@ export function EvaluacionFormTemplate({
               </div>
               <p className="text-xs text-sena-gray-dark/70">
                 Vacías: sin límite mientras la evaluación esté activa. Si una ficha tiene fechas propias,
-                se usan las de la ficha.
+                se usan las de la ficha. Las respuestas correctas se publican cuando se cierra para todas sus fichas.
               </p>
             </Seccion>
           </div>

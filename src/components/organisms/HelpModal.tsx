@@ -66,7 +66,7 @@ export function HelpModal({ open, onOpenChange }: HelpModalProps) {
             {
               step: 6,
               title: "Resultados",
-              desc: "Al enviar ves tu nota y puedes descargar el informe en PDF, que se abre con tu número de documento. Las respuestas correctas y la retroalimentación aparecen cuando se cierre la evaluación para tu ficha: descarga entonces el informe de nuevo desde la portada, con tu ficha, documento y código de la sesión. Con varios resultados de aprendizaje necesitas mínimo 60% en cada uno. No se te envía ningún correo.",
+              desc: "Al enviar ves tu nota y puedes descargar el informe en PDF, que se abre con tu número de documento. Las respuestas correctas y la retroalimentación aparecen cuando la evaluación se cierre para todas las fichas que la tienen asignada y nadie la esté presentando, no solo para la tuya: descarga entonces el informe de nuevo desde la portada, con tu ficha, documento y código de la sesión. Con varios resultados de aprendizaje necesitas mínimo 60% en cada uno. No se te envía ningún correo.",
             },
           ].map((item) => (
             <div key={item.step} className="flex gap-3">

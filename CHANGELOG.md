@@ -11,7 +11,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) y el v
 
 ### Aprendices (cambia el comportamiento)
 - Para consultar, iniciar y descargar el informe se pide el **código de la sesión** de la asignación. Se genera solo; el instructor lo copia, lo cambia o lo desactiva. Un código errado responde igual que un documento desconocido.
-- Las **respuestas correctas** y la retroalimentación solo se publican cuando la evaluación se cierra para la ficha. Antes se muestran la nota, las respuestas propias y los puntajes por resultado de aprendizaje, salvo que alguno haya tenido menos de 3 preguntas.
+- Las **respuestas correctas** y la retroalimentación solo se publican cuando la evaluación se cierra para **todas** las fichas que la tienen asignada y nadie la está presentando. Antes se muestran la nota, las respuestas propias y los puntajes por resultado de aprendizaje, salvo que alguno haya tenido menos de 3 preguntas.
 - La portada permite descargar de nuevo el informe de una evaluación ya cerrada.
 
 ### Seguridad

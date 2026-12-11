@@ -70,7 +70,7 @@ export async function POST(
           evaluacionId: resultado.evaluacionId,
         },
       },
-      select: { codigoAcceso: true, activa: true, fechaInicio: true, fechaFin: true },
+      select: { codigoAcceso: true },
     }));
   // A wrong code answers like a report that does not exist
   if (!resultado || !puedeVerInforme(asignacion, resultado.codigoAcceso, body.codigo)) {
@@ -98,10 +98,7 @@ export async function POST(
 
   acceso.acierto();
 
-  const clave = await estadoClave(asignacion, resultado.evaluacion, {
-    evaluacionId: resultado.evaluacionId,
-    fichaId: resultado.fichaId,
-  });
+  const clave = await estadoClave(resultado.evaluacion, resultado.evaluacionId);
 
   const resultadosRA = (resultado.resultadosRA ?? undefined) as { codigo: string }[] | undefined;
   const sinDetalleRA = !clave.disponible && detalleRaRevela(resultadosRA, copia);

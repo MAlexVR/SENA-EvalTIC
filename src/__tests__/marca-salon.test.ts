@@ -36,7 +36,10 @@ const pedir = (ruta: string, body: unknown, cookie = "") =>
     method: "POST", body: JSON.stringify(body), headers: { "x-forwarded-for": "10.0.0.1", cookie },
   });
 const entrar = async (ruta: "validar-aprendiz" | "iniciar", body: Record<string, unknown> = {}) => {
-  const { POST } = await import(`@/app/api/evaluacion/${ruta}/route`);
+  const { POST } =
+    ruta === "iniciar"
+      ? await import("@/app/api/evaluacion/iniciar/route")
+      : await import("@/app/api/evaluacion/validar-aprendiz/route");
   const res: Response = await POST(pedir(ruta, { cedula: "1234", ficha: "2501234", codigo: CODIGO, ...body }));
   return res.headers.get("set-cookie") ?? "";
 };

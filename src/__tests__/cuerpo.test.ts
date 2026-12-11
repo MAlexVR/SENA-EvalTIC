@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
 const db = vi.hoisted(() => ({
-  asignacion: { findUnique: vi.fn() },
+  asignacion: { findUnique: vi.fn(), findMany: vi.fn(async () => []) },
   evaluacion: { findUnique: vi.fn() },
   sesionEvaluacion: { count: vi.fn(), findUnique: vi.fn(), deleteMany: vi.fn(), create: vi.fn(), upsert: vi.fn() },
   incidenciaAntiplagio: { findMany: vi.fn(), create: vi.fn() },

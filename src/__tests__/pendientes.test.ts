@@ -4,7 +4,7 @@ import * as XLSX from "xlsx";
 
 const db = vi.hoisted(() => ({
   sesionEvaluacion: { count: vi.fn() },
-  asignacion: { findUnique: vi.fn() },
+  asignacion: { findUnique: vi.fn(), findMany: vi.fn(async () => []) },
   resultado: { findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn() },
   evaluacion: { findUnique: vi.fn() },
   instructor: { findUnique: vi.fn() },
